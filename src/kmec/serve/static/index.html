@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공시 사건 분류</title>
+<style>
+  :root {
+    --page: #f6f6f4; --card: #ffffff; --line: #dcdcd8; --text: #1c1c1a; --soft: #66665f;
+    --accent: #2563a8; --accent-text: #ffffff; --good: #1f7a4d; --bad: #b3261e;
+    --demo-bg: #fbeecb; --demo-text: #6b4a00; --real-bg: #dcebfa; --real-text: #0c447c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #161615; --card: #20201f; --line: #3a3a37; --text: #ededea; --soft: #a3a39b;
+      --accent: #6aa5e6; --accent-text: #0b1b2e; --good: #5cc48e; --bad: #f08a80;
+      --demo-bg: #4a3a0c; --demo-text: #f7dc9a; --real-bg: #12365c; --real-text: #b9d8f7;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+         font: 15px/1.6 system-ui, "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; }
+  h2 { font-size: 15px; font-weight: 600; margin: 28px 0 10px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .badge { font-size: 13px; padding: 2px 10px; border-radius: 6px; }
+  .badge.demo { background: var(--demo-bg); color: var(--demo-text); }
+  .badge.real { background: var(--real-bg); color: var(--real-text); }
+  .soft { color: var(--soft); font-size: 13px; }
+  .right { margin-left: auto; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  button { font: inherit; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--card); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--soft); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  button.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  input[type="date"] { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line);
+                       background: var(--card); color: var(--text); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card .label { font-size: 13px; color: var(--soft); }
+  .card .number { font-size: 24px; font-weight: 600; margin: 2px 0; }
+  .card .note { font-size: 13px; color: var(--soft); overflow-wrap: anywhere; }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  #message { margin-top: 16px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
+             background: var(--card); overflow-wrap: anywhere; }
+  #message:empty { display: none; }
+  .bars { display: grid; grid-template-columns: 140px minmax(0, 1fr) 48px; gap: 6px 12px; align-items: center; }
+  .bars .track { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .bars .fill { height: 100%; background: var(--accent); }
+  .bars .count { text-align: right; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line);
+          border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+  thead th { border-top: 0; font-size: 13px; font-weight: 500; color: var(--soft); }
+  td.nowrap { white-space: nowrap; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>공시 사건 분류</h1>
+    <span id="dataset-badge" class="badge demo">견본 자료</span>
+    <span id="key-state" class="soft right"></span>
+  </header>
+
+  <div class="bar" role="group" aria-label="자료 종류">
+    <span class="soft">자료</span>
+    <button id="choose-demo" type="button">견본 자료</button>
+    <button id="choose-real" type="button">실제 공시</button>
+    <span id="period" class="hidden">
+      <label class="soft" for="first">받을 기간</label>
+      <input id="first" type="date"> ~ <input id="last" type="date" aria-label="종료일">
+    </span>
+    <span id="demo-note" class="soft">지어낸 공시입니다. 인증키 없이 돕니다.</span>
+  </div>
+
+  <div class="bar" role="group" aria-label="실행">
+    <button id="run-all" type="button" class="primary">▶ 한 바퀴 실행</button>
+    <button id="run-collect" type="button">수집</button>
+    <button id="run-normalize" type="button">정제</button>
+    <button id="run-label" type="button">규칙 라벨</button>
+    <button id="run-tests" type="button" class="right">시험 실행</button>
+  </div>
+
+  <div id="message" role="status" aria-live="polite"></div>
+
+  <div class="cards">
+    <div class="card"><div class="label">① 수집</div><div class="number" id="collect-number">–</div>
+      <div class="note" id="collect-note"></div></div>
+    <div class="card"><div class="label">② 정제</div><div class="number" id="normalize-number">–</div>
+      <div class="note" id="normalize-note"></div></div>
+    <div class="card"><div class="label">③ 규칙 라벨</div><div class="number" id="label-number">–</div>
+      <div class="note" id="label-note"></div></div>
+    <div class="card"><div class="label">코드 시험</div><div class="number" id="tests-number">–</div>
+      <div class="note" id="tests-note">아직 돌리지 않았습니다</div></div>
+  </div>
+
+  <h2>범주별 건수</h2>
+  <div id="categories" class="bars"></div>
+
+  <h2>사건 목록 <span id="events-note" class="soft"></span></h2>
+  <table>
+    <thead><tr><th>날짜</th><th>회사</th><th>범주</th><th>제목</th><th>근거 낱말</th></tr></thead>
+    <tbody id="events"></tbody>
+  </table>
+</main>
+
+<script>
+"use strict";
+
+const STEP_BUTTONS = { "run-collect": ["collect"], "run-normalize": ["normalize"], "run-label": ["label_rules"],
+                       "run-all": ["collect", "normalize", "label_rules"] };
+const STEP_NAMES = { collect: "수집", normalize: "정제", label_rules: "규칙 라벨" };
+const view = { dataset: "demo", busy: false };
+const byId = (id) => document.getElementById(id);
+
+function setText(id, text, tone) {
+  const element = byId(id);
+  element.textContent = text;
+  element.classList.remove("good", "bad");
+  if (tone) element.classList.add(tone);
+}
+
+function showMessage(text, tone) { setText("message", text, tone); }
+
+function shortTime(stamp) {
+  if (!stamp) return "";
+  const when = new Date(stamp);
+  const twoDigits = (number) => String(number).padStart(2, "0");
+  return twoDigits(when.getMonth() + 1) + "-" + twoDigits(when.getDate()) + " " +
+         twoDigits(when.getHours()) + ":" + twoDigits(when.getMinutes());
+}
+
+function setBusy(busy) {
+  view.busy = busy;
+  for (const button of document.querySelectorAll("button")) button.disabled = busy;
+}
+
+// ── 서버와 주고받기 ─────────────────────────────────────────────────────────
+
+async function ask(path, body) {
+  const options = body === undefined
+    ? { cache: "no-store" }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const response = await fetch(path, options);
+  const answer = await response.json();
+  if (!response.ok) {
+    const detail = typeof answer.detail === "string" ? answer.detail : "요청이 맞지 않습니다";
+    throw new Error(detail);
+  }
+  return answer;
+}
+
+async function refresh() {
+  render(await ask("/api/status?dataset=" + view.dataset));
+}
+
+// ── 그리기 ──────────────────────────────────────────────────────────────────
+
+function stepNote(step) {
+  if (step.state === "never") return ["아직 돌리지 않았습니다", null];
+  if (step.state === "running") return ["실행 중이거나, 실행 도중에 꺼졌습니다", null];
+  if (step.state === "failed") return ["멈춤 · " + shortTime(step.finished_at) + " · " + step.error, "bad"];
+  return ["끝남 · " + shortTime(step.finished_at), "good"];
+}
+
+function renderSteps(status) {
+  const counts = status.counts;
+  const [collect, normalize, label] = status.steps;
+
+  setText("collect-number", counts.raw + "건");
+  setText("collect-note", ...stepNote(collect));
+
+  setText("normalize-number", "문서 " + counts.documents);
+  const [normalizeNote, normalizeTone] = stepNote(normalize);
+  const adds = counts.raw === counts.documents + counts.excluded;
+  const sum = "뺀 것 " + counts.excluded + " · 합 " + counts.raw + (adds ? " 맞음" : " 안 맞음");
+  setText("normalize-note", normalize.state === "done" ? sum + " · " + shortTime(normalize.finished_at) : normalizeNote,
+          normalize.state === "done" && !adds ? "bad" : normalizeTone);
+
+  setText("label-number", counts.labels + "건");
+  const [labelNote, labelTone] = stepNote(label);
+  setText("label-note", label.state === "done" ? "라벨러 " + status.labeler + " · " + shortTime(label.finished_at) : labelNote,
+          labelTone);
+}
+
+function renderCategories(categories) {
+  const container = byId("categories");
+  container.replaceChildren();
+  const largest = Math.max(1, ...categories.map((category) => category.count));
+  for (const category of categories) {
+    const name = document.createElement("div");
+    name.textContent = category.name;
+    const track = document.createElement("div");
+    track.className = "track";
+    const fill = document.createElement("div");
+    fill.className = "fill";
+    fill.style.width = Math.round(category.count / largest * 100) + "%";
+    track.append(fill);
+    const count = document.createElement("div");
+    count.className = "count";
+    count.textContent = category.count + "건";
+    container.append(name, track, count);
+  }
+}
+
+function renderEvents(events, labeled) {
+  const body = byId("events");
+  body.replaceChildren();
+  setText("events-note", events.length === 0 ? "" :
+    events.length < labeled ? "최근 " + events.length + "건 (모두 " + labeled + "건)" : "모두 " + events.length + "건");
+  if (events.length === 0) {
+    const row = body.insertRow();
+    const cell = row.insertCell();
+    cell.colSpan = 5;
+    cell.className = "soft";
+    cell.textContent = "아직 없습니다. 위의 ‘한 바퀴 실행’을 눌러 보세요.";
+    return;
+  }
+  for (const event of events) {
+    const row = body.insertRow();
+    const cells = [event.date, event.company, event.category_name, event.title, event.evidence || "–"];
+    cells.forEach((text, index) => {
+      const cell = row.insertCell();
+      cell.textContent = text;
+      if (index < 3) cell.className = "nowrap";
+    });
+  }
+}
+
+function render(status) {
+  const isDemo = status.dataset === "demo";
+  const badge = byId("dataset-badge");
+  badge.textContent = isDemo ? "견본 자료" : "실제 공시";
+  badge.className = "badge " + (isDemo ? "demo" : "real");
+  byId("choose-demo").classList.toggle("chosen", isDemo);
+  byId("choose-real").classList.toggle("chosen", !isDemo);
+  byId("period").classList.toggle("hidden", isDemo);
+  byId("demo-note").classList.toggle("hidden", !isDemo);
+  setText("key-state", "DART 인증키: " + (status.has_api_key ? "있음" : "없음"));
+  renderSteps(status);
+  renderCategories(status.by_category);
+  renderEvents(status.events, status.counts.labels);
+}
+
+// ── 단추 ────────────────────────────────────────────────────────────────────
+
+function describeOutcomes(answer) {
+  const stopped = answer.outcomes.find((outcome) => outcome.status === "failed");
+  if (stopped) return [STEP_NAMES[stopped.step] + "에서 멈췄습니다: " + stopped.error, "bad"];
+  const names = answer.outcomes.map((outcome) => STEP_NAMES[outcome.step]).join(" → ");
+  return [names + " 끝났습니다.", "good"];
+}
+
+async function doWhileBusy(waitingText, work) {
+  if (view.busy) return;
+  setBusy(true);
+  showMessage(waitingText);
+  try {
+    showMessage(...await work());
+  } catch (error) {
+    showMessage(error.message, "bad");
+  } finally {
+    setBusy(false);
+    refresh().catch((error) => showMessage(error.message, "bad"));
+  }
+}
+
+function runSteps(steps) {
+  const isReal = view.dataset === "real";
+  const order = { dataset: view.dataset, steps: steps,
+                  first: isReal ? byId("first").value || null : null,
+                  last: isReal ? byId("last").value || null : null };
+  return doWhileBusy("실행 중입니다…", async () => describeOutcomes(await ask("/api/run", order)));
+}
+
+function runTests() {
+  return doWhileBusy("코드 시험을 돌리고 있습니다. 20초쯤 걸립니다…", async () => {
+    const report = await ask("/api/tests", {});
+    setText("tests-number", report.passed + " 통과", report.ok ? "good" : "bad");
+    setText("tests-note", "실패 " + report.failed + (report.seconds === null ? "" : " · " + report.seconds + "초"));
+    if (report.ok) return ["코드 시험 " + report.passed + "개가 모두 통과했습니다.", "good"];
+    const names = report.failed_tests.length ? " (" + report.failed_tests.join(", ") + ")" : "";
+    return ["코드 시험이 통과하지 못했습니다: " + report.summary + names, "bad"];
+  });
+}
+
+function chooseDataset(dataset) {
+  if (view.busy) return;
+  view.dataset = dataset;
+  showMessage("");
+  refresh().catch((error) => showMessage(error.message, "bad"));
+}
+
+for (const [id, steps] of Object.entries(STEP_BUTTONS)) byId(id).addEventListener("click", () => runSteps(steps));
+byId("run-tests").addEventListener("click", runTests);
+byId("choose-demo").addEventListener("click", () => chooseDataset("demo"));
+byId("choose-real").addEventListener("click", () => chooseDataset("real"));
+refresh().catch((error) => showMessage(error.message, "bad"));
+</script>
+</body>
+</html>

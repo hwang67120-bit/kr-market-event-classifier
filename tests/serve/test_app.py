@@ -1,0 +1,262 @@
+"""실행 화면의 주소들을 시험한다. 인터넷을 쓰지 않는다."""
+import shutil
+from datetime import date
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from kmec.domain.settings import load_settings
+from kmec.serve import app as app_module
+from kmec.serve.app import MAX_REAL_DAYS_PER_RUN, create_app
+from kmec.serve.code_tests import CodeTestReport
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ALL_STEPS = ["collect", "normalize", "label_rules"]
+PASSING = CodeTestReport(ok=True, passed=7, failed=0, seconds=1.5, summary="7 passed in 1.50s",
+                         failed_tests=())
+SECRET_KEY = "0123456789abcdef0123456789abcdef01234567"   # 지어낸 값
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    """실제 설정 파일을 복사해 만든 임시 저장소. 자료는 이 안에만 쌓이고, 인증키는 없다."""
+    shutil.copytree(REPO_ROOT / "configs", tmp_path / "repo" / "configs")
+    monkeypatch.chdir(tmp_path / "repo")
+    monkeypatch.delenv("KMEC_CONFIG_DIR", raising=False)
+    monkeypatch.delenv("DART_API_KEY", raising=False)
+    return tmp_path / "repo"
+
+
+@pytest.fixture
+def settings(repo):
+    return load_settings(repo / "configs")
+
+
+@pytest.fixture
+def app(settings):
+    return create_app(settings, code_tests=lambda: PASSING)
+
+
+@pytest.fixture
+def client(app):
+    return TestClient(app)
+
+
+def run(client, dataset="demo", steps=ALL_STEPS, **period):
+    return client.post("/api/run", json={"dataset": dataset, "steps": steps, **period})
+
+
+# ── 화면 ──────────────────────────────────────────────────────────────────────
+
+def test_page_is_served(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "공시 사건 분류" in response.text
+
+
+def test_page_loads_nothing_from_other_sites(client):
+    """인터넷이 없어도 화면이 그대로 떠야 한다."""
+    page = client.get("/").text
+    assert "http://" not in page and "https://" not in page
+
+
+def test_page_has_every_button(client):
+    page = client.get("/").text
+    for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<"):
+        assert label in page
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_api_description_pages_are_off(client, path):
+    assert client.get(path).status_code == 404
+
+
+# ── 현황 ──────────────────────────────────────────────────────────────────────
+
+def test_status_starts_empty_and_creates_nothing(client, repo):
+    status = client.get("/api/status").json()
+    assert status["dataset"] == "demo"
+    assert status["counts"] == {"raw": 0, "documents": 0, "excluded": 0, "labels": 0}
+    assert [step["state"] for step in status["steps"]] == ["never", "never", "never"]
+    assert status["events"] == []
+    assert not (repo / "data").exists()
+
+
+def test_status_of_an_unknown_dataset_is_refused(client):
+    response = client.get("/api/status", params={"dataset": "sample"})
+    assert response.status_code == 400
+    assert "자료 종류" in response.json()["detail"]
+
+
+# ── 실행 ──────────────────────────────────────────────────────────────────────
+
+def test_demo_cycle_from_the_screen(client):
+    response = run(client)
+    assert response.status_code == 200
+    answer = response.json()
+    assert answer["all_done"] is True
+    assert [(outcome["step"], outcome["status"]) for outcome in answer["outcomes"]] == [
+        ("collect", "done"), ("normalize", "done"), ("label_rules", "done")]
+
+    status = client.get("/api/status", params={"dataset": "demo"}).json()
+    counts = status["counts"]
+    assert counts == {"raw": 40, "documents": 38, "excluded": 2, "labels": 38}
+    assert counts["raw"] == counts["documents"] + counts["excluded"]
+    assert sum(category["count"] for category in status["by_category"]) == counts["labels"]
+    assert [step["state"] for step in status["steps"]] == ["done", "done", "done"]
+    assert len(status["events"]) == 38
+
+
+def test_demo_cycle_leaves_real_data_untouched(client, settings):
+    run(client)
+    real = client.get("/api/status", params={"dataset": "real"}).json()
+    assert real["counts"] == {"raw": 0, "documents": 0, "excluded": 0, "labels": 0}
+    assert not settings.db_file.exists()
+    assert not settings.raw_dir.exists()
+
+
+def test_one_step_from_the_screen(client):
+    answer = run(client, steps=["collect"]).json()
+    assert [(outcome["step"], outcome["status"]) for outcome in answer["outcomes"]] == [("collect", "done")]
+    counts = client.get("/api/status").json()["counts"]
+    assert counts == {"raw": 40, "documents": 0, "excluded": 0, "labels": 0}
+
+
+def test_real_collect_without_a_key_shows_where_and_why_it_stopped(client):
+    response = run(client, "real", first="2026-01-02", last="2026-01-02")
+    assert response.status_code == 200
+    answer = response.json()
+    assert answer["all_done"] is False
+    assert [(outcome["step"], outcome["status"]) for outcome in answer["outcomes"]] == [
+        ("collect", "failed"), ("normalize", "skipped"), ("label_rules", "skipped")]
+    assert answer["outcomes"][0]["error"].startswith("MissingSecret: DART_API_KEY")
+
+    collect_step = client.get("/api/status", params={"dataset": "real"}).json()["steps"][0]
+    assert collect_step["state"] == "failed"
+    assert collect_step["error"].startswith("MissingSecret")
+
+
+def test_real_steps_after_collect_run_without_a_period(client):
+    answer = run(client, "real", steps=["normalize", "label_rules"]).json()
+    assert answer["all_done"] is True
+
+
+@pytest.mark.parametrize("order, expected", [
+    ({"dataset": "sample", "steps": ALL_STEPS}, "자료 종류"),
+    ({"dataset": "demo", "steps": []}, "단계"),
+    ({"dataset": "demo", "steps": ["predict"]}, "모르는 단계"),
+    ({"dataset": "demo", "steps": ["normalize", "collect"]}, "순서"),
+    ({"dataset": "demo", "steps": ALL_STEPS, "first": "2026-01-02", "last": "2026-01-02"}, "견본"),
+    ({"dataset": "real", "steps": ALL_STEPS}, "시작일과 종료일"),
+    ({"dataset": "real", "steps": ["collect"], "first": "2026-01-02"}, "시작일과 종료일"),
+    ({"dataset": "real", "steps": ALL_STEPS, "first": "2026-01-03", "last": "2026-01-02"}, "보다 뒤"),
+    ({"dataset": "real", "steps": ALL_STEPS, "first": "2026-01-01", "last": "2026-02-01"}, "31일까지만"),
+])
+def test_orders_that_make_no_sense_are_refused_before_anything_runs(client, repo, order, expected):
+    response = client.post("/api/run", json=order)
+    assert response.status_code == 400
+    assert expected in response.json()["detail"]
+    assert not (repo / "data").exists()
+
+
+def test_real_period_limit_is_one_month(client):
+    assert MAX_REAL_DAYS_PER_RUN == 31
+    # 31일은 받는다 (인증키가 없으니 수집에서 멈추지만, 기간 때문에 거절되지는 않는다)
+    response = run(client, "real", first="2026-01-01", last="2026-01-31")
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("body", [{}, {"dataset": "demo"}, {"dataset": "demo", "steps": "collect"},
+                                  {"dataset": "demo", "steps": ALL_STEPS, "first": "어제"}])
+def test_malformed_orders_are_refused(client, repo, body):
+    assert client.post("/api/run", json=body).status_code == 422
+    assert not (repo / "data").exists()
+
+
+# ── 다른 사이트가 몰래 누르지 못하게 ──────────────────────────────────────────
+
+@pytest.mark.parametrize("path", ["/api/run", "/api/tests"])
+def test_only_json_requests_may_start_work(repo, path):
+    called = []
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: called.append(1)))
+    form = client.post(path, data={"dataset": "demo", "steps": "collect"})
+    plain = client.post(path, content='{"dataset": "demo", "steps": ["collect"]}',
+                        headers={"content-type": "text/plain"})
+    assert (form.status_code, plain.status_code) == (415, 415)
+    assert called == []
+    assert not (repo / "data").exists()
+
+
+# ── 한 번에 한 가지 일 ────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("path, body", [("/api/run", {"dataset": "demo", "steps": ALL_STEPS}),
+                                        ("/api/tests", {})])
+def test_work_is_refused_while_other_work_is_running(app, client, repo, path, body):
+    assert app.state.busy.acquire(blocking=False)
+    try:
+        response = client.post(path, json=body)
+    finally:
+        app.state.busy.release()
+    assert response.status_code == 409
+    assert "끝나지 않았습니다" in response.json()["detail"]
+    assert not (repo / "data").exists()
+
+
+def test_work_can_start_again_after_a_refused_order(app, client):
+    assert client.post("/api/run", json={"dataset": "demo", "steps": []}).status_code == 400
+    assert run(client).status_code == 200
+    assert not app.state.busy.locked()
+
+
+# ── 코드 시험 ─────────────────────────────────────────────────────────────────
+
+def test_tests_button_reports_the_result(client):
+    response = client.post("/api/tests", json={})
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "passed": 7, "failed": 0, "seconds": 1.5,
+                               "summary": "7 passed in 1.50s", "failed_tests": []}
+
+
+def test_tests_button_runs_the_tests_of_this_repository(settings, monkeypatch):
+    asked = []
+
+    def fake_run_code_tests(repo_dir):
+        asked.append(repo_dir)
+        return PASSING
+
+    monkeypatch.setattr(app_module, "run_code_tests", fake_run_code_tests)
+    TestClient(create_app(settings)).post("/api/tests", json={})
+    assert asked == [settings.repo_dir]
+
+
+# ── 인증키 ────────────────────────────────────────────────────────────────────
+
+def test_key_is_reported_as_present_but_never_shown(client, monkeypatch):
+    assert client.get("/api/status").json()["has_api_key"] is False
+    monkeypatch.setenv("DART_API_KEY", SECRET_KEY)
+    response = client.get("/api/status", params={"dataset": "real"})
+    assert response.json()["has_api_key"] is True
+    assert SECRET_KEY not in response.text
+
+
+def test_key_in_the_env_file_counts_as_present(client, repo):
+    (repo / ".env").write_text(f"DART_API_KEY={SECRET_KEY}\n", encoding="utf-8")
+    response = client.get("/api/status")
+    assert response.json()["has_api_key"] is True
+    assert SECRET_KEY not in response.text
+
+
+def test_period_dates_reach_the_cycle(client, monkeypatch):
+    """화면이 보낸 날짜가 그대로 한 바퀴에 전해진다."""
+    seen = []
+    real_plan_job = app_module.plan_job
+
+    def recording_plan_job(settings, dataset, first, last):
+        seen.append((dataset, first, last))
+        return real_plan_job(settings, dataset, first, last)
+
+    monkeypatch.setattr(app_module, "plan_job", recording_plan_job)
+    run(client, "real", steps=["collect"], first="2026-01-02", last="2026-01-05")
+    assert seen == [("real", date(2026, 1, 2), date(2026, 1, 5))]

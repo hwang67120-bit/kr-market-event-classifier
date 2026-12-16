@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from kmec.domain.document import Document
+from kmec.domain.document import Document, news_doc_id
 from kmec.domain.label import Label
 from kmec.store.clock import utc_stamp
 from kmec.store.db import Conflict, add_document, connect
@@ -12,6 +12,7 @@ from kmec.store.labels import (
     count_labels,
     count_labels_by_category,
     get_label,
+    latest_labeled_documents,
     most_common_titles,
 )
 from kmec.store.runs import start_run
@@ -116,3 +117,55 @@ def test_most_common_titles_of_one_category(conn, documents):
     assert most_common_titles(conn, RULE, "other", 1) == [("사업보고서", 2)]
     assert most_common_titles(conn, RULE, "other", 0) == []
     assert most_common_titles(conn, RULE, "legal", 10) == []
+
+
+# ── 라벨이 붙은 문서를 최근 것부터 ────────────────────────────────────────────
+
+def dated_filing(number: int, day: date) -> Document:
+    return Document(f"dart:{day:%Y%m%d}{number:06d}", "dart", "000001", "가나다전자", "사업보고서", day)
+
+
+@pytest.fixture
+def three_days(conn):
+    """사흘에 걸친 공시 네 건. 모두 규칙 라벨이 붙어 있다."""
+    made = [dated_filing(1, date(2026, 1, 2)), dated_filing(2, date(2026, 1, 5)),
+            dated_filing(3, date(2026, 1, 5)), dated_filing(4, date(2026, 1, 3))]
+    for document in made:
+        add_document(conn, document, document.doc_id.removeprefix("dart:"))
+        add_label(conn, label_for(document, "other"), NOW)
+    return made
+
+
+def test_latest_labeled_documents_come_newest_first(conn, three_days):
+    first, second, third, fourth = three_days
+    found = latest_labeled_documents(conn, RULE, "dart", 10)
+    assert [labeled.document for labeled in found] == [third, second, fourth, first]
+
+
+def test_latest_labeled_documents_carry_the_document_and_its_label(conn, documents):
+    label = label_for(documents[0], "financing", "유상증자")
+    add_label(conn, label, NOW)
+    (found,) = latest_labeled_documents(conn, RULE, "dart", 10)
+    assert (found.document, found.label) == (documents[0], label)
+
+
+def test_latest_labeled_documents_stop_at_the_limit(conn, three_days):
+    assert len(latest_labeled_documents(conn, RULE, "dart", 2)) == 2
+    assert latest_labeled_documents(conn, RULE, "dart", 0) == []
+
+
+def test_latest_labeled_documents_skip_documents_without_this_labelers_label(conn, documents):
+    add_label(conn, label_for(documents[0], "financing"), NOW)
+    add_label(conn, label_for(documents[1], "other", labeler="llm:test:p1"), NOW)
+    found = latest_labeled_documents(conn, RULE, "dart", 10)
+    assert [labeled.document for labeled in found] == [documents[0]]
+
+
+def test_latest_labeled_documents_keep_to_one_source(conn, documents):
+    news = Document(news_doc_id("https://news.example.com/1"), "news", "000001", "가나다전자",
+                    "가나다전자, 신제품 공개", date(2026, 1, 9))
+    add_document(conn, news, "https://news.example.com/1")
+    add_label(conn, label_for(news, "other"), NOW)
+    add_label(conn, label_for(documents[0], "financing"), NOW)
+    assert [labeled.document for labeled in latest_labeled_documents(conn, RULE, "dart", 10)] == [documents[0]]
+    assert [labeled.document for labeled in latest_labeled_documents(conn, RULE, "news", 10)] == [news]

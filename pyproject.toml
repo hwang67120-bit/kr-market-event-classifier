@@ -8,10 +8,10 @@ version = "0.0.1"
 description = "한국 상장사 공시와 뉴스 제목의 사건 종류를 분류하는 서비스"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = ["fastapi>=0.168", "uvicorn>=0.58"]   # 실행 화면(kmec.serve)에만 쓴다
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.29"]   # httpx: 실행 화면의 시험이 쓴다
 
 [tool.setuptools.packages.find]
 where = ["src"]

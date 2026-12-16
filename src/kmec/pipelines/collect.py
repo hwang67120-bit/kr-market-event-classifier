@@ -22,6 +22,8 @@ from kmec.store.db import connect
 from kmec.store.raw_files import append_raw
 from kmec.store.runs import current_commit, record_run
 
+DART_KEY_NAME = "DART_API_KEY"   # 인증키를 찾을 환경 변수 이름
+
 
 class RequestBudgetExceeded(RuntimeError):
     """이번 실행에 허락된 요청 수를 다 썼다."""
@@ -81,7 +83,7 @@ def collect_dart(settings: Settings, conn: sqlite3.Connection, client: FilingLis
 
 def make_dart_client(settings: Settings) -> DartClient:
     """설정과 인증키로 DART 수집기를 만든다. 인증키가 없으면 MissingSecret."""
-    api_key = secret("DART_API_KEY", env_file=settings.env_file)
+    api_key = secret(DART_KEY_NAME, env_file=settings.env_file)
     return DartClient(
         api_key,
         throttle=Throttle(settings.dart.min_interval_seconds),

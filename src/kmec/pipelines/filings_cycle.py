@@ -23,8 +23,10 @@ from kmec.domain.settings import Settings, find_config_dir, load_settings
 from kmec.label.rules import load_rules
 from kmec.pipelines.collect import collect_dart, make_dart_client
 from kmec.pipelines.label_rules import FILING_SOURCE, label_filings_by_rules
+from kmec.pipelines.label_rules import RUN_KIND as LABEL_RULES_RUN_KIND
 from kmec.pipelines.normalize import normalize_source
 from kmec.store.db import connect
+from kmec.store.runs import current_commit, fail_run, start_run
 
 # 자료 종류
 DEMO, REAL = "demo", "real"
@@ -35,6 +37,9 @@ DATASET_NAMES = {DEMO: "견본", REAL: "실제"}
 COLLECT, NORMALIZE, LABEL_RULES = "collect", "normalize", "label_rules"
 STEPS = (COLLECT, NORMALIZE, LABEL_RULES)
 STEP_NAMES = {COLLECT: "수집", NORMALIZE: "정제", LABEL_RULES: "규칙 라벨"}
+# 단계마다 실행 기록에 남는 종류 이름
+STEP_RUN_KINDS = {COLLECT: "collect_dart", NORMALIZE: f"normalize_{FILING_SOURCE}",
+                  LABEL_RULES: LABEL_RULES_RUN_KIND}
 
 # 단계의 결과
 DONE, FAILED, SKIPPED = "done", "failed", "skipped"
@@ -64,26 +69,56 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def settings_for(settings: Settings, dataset: str) -> Settings:
+    """그 자료 종류의 자료 폴더를 가리키는 설정. 견본은 실제 자료와 다른 폴더를 쓴다."""
+    if dataset == DEMO:
+        return settings.for_demo()
+    if dataset == REAL:
+        return settings
+    raise ValueError(f"자료 종류는 {list(DATASETS)} 중 하나여야 합니다: {dataset!r}")
+
+
 def plan_job(settings: Settings, dataset: str,
              first: date | None = None, last: date | None = None) -> FilingsJob:
     """자료 종류에 맞는 한 바퀴를 준비한다. 아직 아무것도 실행하지 않는다."""
-    if dataset == DEMO:
-        if first is not None or last is not None:
-            raise ValueError("견본 자료는 기간을 고르지 않습니다. 견본 파일에 든 날짜를 모두 받습니다.")
-        filings = load_demo_filings(settings.demo_filings_file)
-        return FilingsJob(DEMO, settings.for_demo(), filings.first_day, filings.last_day,
-                          make_client=partial(DemoDartClient, filings))
+    data_settings = settings_for(settings, dataset)
     if dataset == REAL:
-        return FilingsJob(REAL, settings, first, last, make_client=partial(make_dart_client, settings))
-    raise ValueError(f"자료 종류는 {list(DATASETS)} 중 하나여야 합니다: {dataset!r}")
+        return FilingsJob(REAL, data_settings, first, last,
+                          make_client=partial(make_dart_client, settings))
+    if first is not None or last is not None:
+        raise ValueError("견본 자료는 기간을 고르지 않습니다. 견본 파일에 든 날짜를 모두 받습니다.")
+    filings = load_demo_filings(settings.demo_filings_file)
+    return FilingsJob(DEMO, data_settings, filings.first_day, filings.last_day,
+                      make_client=partial(DemoDartClient, filings))
 
 
 # ── 단계 하나씩 ───────────────────────────────────────────────────────────────
 
+def _describe(error: Exception) -> str:
+    return f"{type(error).__name__}: {error}"[:_MAX_ERROR_LENGTH]
+
+
+def _prepare_collect(job: FilingsJob, conn: sqlite3.Connection,
+                     now: Callable[[], datetime]) -> FilingListSource:
+    """수집할 기간이 있는지 보고 수집기를 만든다.
+
+    여기서 멈추면(예: 인증키 없음) 수집의 실행 기록이 시작되기 전이라 흔적이 남지 않는다.
+    나중에 화면이 "수집에서 멈췄다"를 다시 보여 줄 수 있게, 멈춘 사실을 실행 기록에 직접 남긴다.
+    """
+    try:
+        if job.first is None or job.last is None:
+            raise ValueError("수집할 기간(시작일과 종료일)이 없습니다")
+        return job.make_client()
+    except Exception as error:
+        run_id = start_run(conn, STEP_RUN_KINDS[COLLECT], now(),
+                           current_commit(job.settings.repo_dir), {"stopped_before_start": True})
+        fail_run(conn, run_id, now(), _describe(error))
+        raise
+
+
 def _collect(job: FilingsJob, conn: sqlite3.Connection, now: Callable[[], datetime]) -> dict:
-    if job.first is None or job.last is None:
-        raise ValueError("수집할 기간(시작일과 종료일)이 없습니다")
-    return collect_dart(job.settings, conn, job.make_client(), job.first, job.last, now=now)
+    client = _prepare_collect(job, conn, now)
+    return collect_dart(job.settings, conn, client, job.first, job.last, now=now)
 
 
 def _normalize(job: FilingsJob, conn: sqlite3.Connection, now: Callable[[], datetime]) -> dict:
@@ -97,10 +132,6 @@ def _label_by_rules(job: FilingsJob, conn: sqlite3.Connection, now: Callable[[],
 
 
 _STEP_RUNNERS = {COLLECT: _collect, NORMALIZE: _normalize, LABEL_RULES: _label_by_rules}
-
-
-def _describe(error: Exception) -> str:
-    return f"{type(error).__name__}: {error}"[:_MAX_ERROR_LENGTH]
 
 
 def _run_one_step(job: FilingsJob, conn: sqlite3.Connection, step: str,

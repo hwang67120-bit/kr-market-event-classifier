@@ -134,7 +134,7 @@ def _document_values(doc: Document, raw_key: str) -> tuple:
     )
 
 
-def _to_document(row: sqlite3.Row) -> Document:
+def document_from_row(row: sqlite3.Row) -> Document:
     return Document(
         doc_id=row["doc_id"], source=row["source"], stock_code=row["stock_code"],
         corp_name=row["corp_name"], title=row["title"],
@@ -169,7 +169,7 @@ def add_document(conn: sqlite3.Connection, doc: Document, raw_key: str) -> bool:
 
 def get_document(conn: sqlite3.Connection, doc_id: str) -> Document | None:
     row = conn.execute("SELECT * FROM document WHERE doc_id = ?", (doc_id,)).fetchone()
-    return _to_document(row) if row is not None else None
+    return document_from_row(row) if row is not None else None
 
 
 def iter_documents(conn: sqlite3.Connection, source: str | None = None,
@@ -189,7 +189,7 @@ def iter_documents(conn: sqlite3.Connection, source: str | None = None,
     if where:
         sql += " WHERE " + " AND ".join(where)
     for row in conn.execute(sql + " ORDER BY pub_date, doc_id", values):
-        yield _to_document(row)
+        yield document_from_row(row)
 
 
 def count_documents(conn: sqlite3.Connection, source: str) -> int:

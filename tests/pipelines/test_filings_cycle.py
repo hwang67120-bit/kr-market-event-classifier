@@ -176,6 +176,16 @@ def test_real_cycle_without_a_key_stops_at_collect(settings):
     assert [outcome.counts for outcome in outcomes] == [{}, {}, {}]
 
 
+def test_collect_that_could_not_even_start_is_still_recorded(settings):
+    """인증키가 없어 수집기를 만들지 못한 것도 실행 기록에 남는다. 화면이 나중에 다시 보여 준다."""
+    run_steps(plan_job(settings, REAL, D1, D1), now=lambda: NOW)
+    with closing(connect(settings.db_file)) as conn:
+        stopped = last_run(conn, "collect_dart")
+    assert (stopped["status"], stopped["config"]) == ("failed", {"stopped_before_start": True})
+    assert stopped["error"].startswith("MissingSecret: DART_API_KEY")
+    assert stopped["finished_at"] == "2026-01-06T00:00:00+00:00"
+
+
 def test_real_collect_without_a_period_stops_with_a_reason(settings):
     outcomes = run_steps(plan_job(settings, REAL), now=lambda: NOW)
     assert statuses(outcomes)[0] == (COLLECT, FAILED)

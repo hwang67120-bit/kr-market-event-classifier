@@ -5,11 +5,20 @@
 - 이미 붙은 라벨은 다른 내용으로 덮어쓰지 않는다. 조건이 바뀌었으면 라벨러 이름을 바꿔 새로 붙인다.
 """
 import sqlite3
+from dataclasses import dataclass
 from datetime import datetime
 
+from kmec.domain.document import Document
 from kmec.domain.label import Label
 from kmec.store.clock import utc_stamp
-from kmec.store.db import Conflict
+from kmec.store.db import Conflict, document_from_row
+
+
+@dataclass(frozen=True, slots=True)
+class LabeledDocument:
+    """문서 한 건과, 한 라벨러가 거기에 붙인 라벨."""
+    document: Document
+    label: Label
 
 
 def _to_label(row: sqlite3.Row) -> Label:
@@ -71,3 +80,16 @@ def most_common_titles(conn: sqlite3.Connection, labeler: str, category: str,
         (labeler, category, limit),
     )
     return [(title, count) for title, count in rows]
+
+
+def latest_labeled_documents(conn: sqlite3.Connection, labeler: str, source: str,
+                             limit: int) -> list[LabeledDocument]:
+    """그 라벨러가 라벨을 붙인 그 출처의 문서를, 최근 날짜부터 limit건까지 돌려준다."""
+    rows = conn.execute(
+        "SELECT document.*, label.labeler, label.category, label.category_version, label.evidence"
+        " FROM label JOIN document USING (doc_id)"
+        " WHERE label.labeler = ? AND document.source = ?"
+        " ORDER BY document.pub_date DESC, document.doc_id DESC LIMIT ?",
+        (labeler, source, limit),
+    )
+    return [LabeledDocument(document_from_row(row), _to_label(row)) for row in rows]

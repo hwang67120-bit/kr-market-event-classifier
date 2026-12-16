@@ -2,7 +2,27 @@
 
 한국 상장사의 공시와 뉴스 제목을 매일 모아 "무슨 사건인지"를 분류하고 화면으로 보여 주는 서비스입니다.
 
-**상태: 1주 차 조각 5(규칙 라벨)의 코드까지 만들었습니다. 실제 호출은 아직 하지 않았고(인증키 발급 전), 받은 자료도 측정한 숫자도 없습니다.**
+**상태: MVP(가장 작은 완성품)까지 만들었습니다. 견본 공시(지어낸 공시)로 수집 → 정제 → 규칙 라벨 한 바퀴가 돌고, 그 결과가 화면에 나옵니다. 실제 호출은 아직 하지 않았고(인증키 발급 전), 받은 자료도 측정한 숫자도 없습니다.**
+
+## 바로 해 보기 (인증키 없이)
+
+저장소 폴더에서 화면을 띄우고, 브라우저에서 `http://127.0.0.1:8000`을 엽니다.
+
+```bash
+bash scripts/ui.sh
+```
+
+"한 바퀴 실행"을 누르면 견본 공시 40건이 들어오고(수집), 문서로 바뀌고(정제), 범주가 붙어(규칙 라벨) 화면에 나옵니다. 견본 공시의 회사 이름과 종목 코드는 지어낸 것입니다.
+
+- "시험 실행"은 코드 시험을 모두 돌려 통과한 수를 보여 줍니다.
+- 기본으로는 띄운 컴퓨터에서만 열립니다. 집 안의 다른 컴퓨터에서 보려면 `bash scripts/ui.sh --lan`으로 띄웁니다.
+- 인증키를 `.env`에 넣으면 같은 화면에서 "실제 공시"를 골라 받을 수 있습니다.
+
+처음 한 번은 패키지를 설치합니다.
+
+```bash
+uv pip install --python .venv/bin/python fastapi uvicorn pytest httpx
+```
 
 ## 하는 것과 하지 않는 것
 
@@ -14,6 +34,8 @@
 전체 계획은 [docs/plan.md](docs/plan.md)에 있습니다. 왜 만드는지, 완성 기준, 성공 기준, 시험 방법이 들어 있습니다. 성공 기준의 숫자는 측정 전에 이 문서에 확정해 둡니다.
 
 어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다.
+
+MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
 결정한 것과 버린 것은 [docs/decisions.md](docs/decisions.md)에 날짜와 함께 적습니다.
 
@@ -27,19 +49,20 @@
 | `src/kmec/label` | 규칙 라벨, LLM 라벨 |
 | `src/kmec/train` | 학습 |
 | `src/kmec/evaluate` | 평가, 오류 분석 |
-| `src/kmec/serve` | API, 화면 |
+| `src/kmec/serve` | 실행 화면 |
 | `src/kmec/pipelines` | 위 계층을 순서대로 묶는 실행 진입점 |
 | `tests/` | 시험 |
-| `configs/` | 설정값 |
+| `configs/` | 설정값, 견본 공시 |
+| `scripts/` | 한 줄짜리 실행 파일 |
 | `docs/` | 계획, 결정 기록, 보고서 |
 | `results/` | 집계 숫자 (받은 원본은 올리지 않습니다) |
 
-계층은 한쪽으로만 부릅니다: `domain` ← `store` ← `collect`·`label`·`train`·`evaluate` ← `pipelines`·`serve`. 이 규칙은 `tests/test_layers.py`가 검사합니다.
+계층은 한쪽으로만 부릅니다: `domain` ← `store` ← `collect`·`label`·`train`·`evaluate` ← `pipelines` ← `serve`. 이 규칙은 `tests/test_layers.py`가 검사합니다.
 
 ## 시험 실행
 
 ```bash
-python -m pytest
+.venv/bin/python -m pytest
 ```
 
 인터넷과 GPU 없이 돕니다.
@@ -49,6 +72,12 @@ python -m pytest
 저장소 폴더에서 실행합니다. 패키지를 설치하지 않고 쓰므로 `PYTHONPATH=src`를 앞에 붙입니다.
 
 ```bash
+# 견본 공시로 한 바퀴: 수집 → 정제 → 규칙 라벨 (인증키와 인터넷이 필요 없음)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.filings_cycle --demo
+# 실제 공시로 한 바퀴 (인증키는 .env 에)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.filings_cycle --from 2026-01-02 --to 2026-01-02
+
+# 아래는 단계를 하나씩 돌리는 명령
 # 공시 목록 받기 (인증키는 .env 에)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
 

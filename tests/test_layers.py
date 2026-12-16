@@ -1,6 +1,6 @@
 """계층이 정해진 방향으로만 부르는지 검사한다 (docs/plan.md 14번).
 
-domain <- store <- collect, label, train, evaluate <- pipelines, serve
+domain <- store <- collect, label, train, evaluate <- pipelines <- serve
 아래 계층이 위 계층을 부르면 이 시험이 실패한다.
 """
 import ast
@@ -17,8 +17,9 @@ ALLOWED = {
     "label": {"domain", "store"},
     "train": {"domain", "store"},
     "evaluate": {"domain", "store"},
-    "serve": {"domain", "store", "collect", "label", "train", "evaluate"},
     "pipelines": {"domain", "store", "collect", "label", "train", "evaluate"},
+    # 화면의 단추가 실행 묶음(pipelines)을 부른다. 거꾸로는 부르지 않는다.
+    "serve": {"domain", "store", "collect", "label", "train", "evaluate", "pipelines"},
 }
 
 
