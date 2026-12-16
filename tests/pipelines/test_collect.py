@@ -193,7 +193,7 @@ def test_main_reads_the_key_from_the_env_file_and_collects(repo, monkeypatch, ca
     ["dart", "--from", "2026-01-02"],                        # 종료일 없음
     ["dart", "--from", "2026-13-01", "--to", "2026-01-02"],  # 없는 날짜
     ["dart", "--from", "1월 2일", "--to", "2026-01-02"],      # 날짜가 아님
-    ["news", "--from", "2026-01-02", "--to", "2026-01-02"],  # 아직 없는 출처
+    ["prices", "--from", "2026-01-02", "--to", "2026-01-02"],  # 아직 없는 출처
 ])
 def test_main_rejects_bad_arguments(repo, monkeypatch, argv):
     monkeypatch.chdir(repo)

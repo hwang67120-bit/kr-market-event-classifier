@@ -4,6 +4,7 @@ from pathlib import Path
 from kmec.domain.categories import load_categories
 from kmec.domain.periods import Periods, PeriodsNotSet, load_periods
 from kmec.domain.settings import load_settings
+from kmec.domain.stocks import load_stocks
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 
@@ -28,3 +29,16 @@ def test_real_split_file_is_either_unset_or_valid():
     except PeriodsNotSet:
         return  # 아직 정하지 않은 상태. 잘못 적힌 파일이면 다른 오류가 나서 실패한다.
     assert isinstance(periods, Periods)
+
+
+def test_real_stock_list_loads_and_fits_in_one_run():
+    settings = load_settings(CONFIGS)
+    stocks = load_stocks(settings.stocks_file)
+    assert len(stocks) >= 1
+    # 종목마다 쪽 수 상한까지 받아도 실행 한 번의 요청 수 상한을 넘지 않아야 끝까지 돈다.
+    assert len(stocks) * settings.naver.max_pages_per_stock <= settings.naver.max_requests_per_run
+
+
+def test_real_naver_limits_stay_far_below_the_free_quota():
+    naver = load_settings(CONFIGS).naver
+    assert naver.max_requests_per_day <= 25000 // 10      # 무료로 부를 수 있는 하루 횟수의 10분의 1 이하

@@ -1,6 +1,6 @@
-"""바깥 API를 부를 때 함께 쓰는 것: 요청 간격, 다시 시도, JSON 받기.
+"""바깥 API를 부를 때 함께 쓰는 것: 요청 간격, 요청 수 상한, 다시 시도, JSON 받기.
 
-오류 글에는 주소의 물음표 뒤쪽을 넣지 않는다. 인증키가 거기에 들어 있기 때문이다.
+오류 글에는 주소의 물음표 뒤쪽과 요청 머리(헤더)를 넣지 않는다. 인증키가 거기에 들어 있기 때문이다.
 """
 import json
 import time
@@ -24,11 +24,12 @@ class HttpError(RuntimeError):
         self.retryable = retryable
 
 
-def get_json(url: str, params: dict[str, str], timeout: float) -> dict:
-    """GET으로 불러 JSON 묶음을 돌려준다."""
+def get_json(url: str, params: dict[str, str], timeout: float,
+             headers: dict[str, str] | None = None) -> dict:
+    """GET으로 불러 JSON 묶음을 돌려준다. headers는 함께 보낼 요청 머리(인증 정보 등)다."""
     request = urllib.request.Request(
         url + "?" + urllib.parse.urlencode(params),
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})},
     )
     # 원래 오류에는 인증키가 든 전체 주소가 들어 있다. 그 오류가 새 오류에 딸려 가지 않도록
     # except 안에서 올리지 않고, 필요한 것만 꺼내 밖에서 새로 올린다.
@@ -75,6 +76,28 @@ class Throttle:
             if remaining > 0:
                 self._sleep(remaining)
         self._last = self._clock()
+
+
+class RequestBudgetSpent(RuntimeError):
+    """보낼 수 있는 요청 수를 다 썼다. 다시 시도하지 않는다."""
+
+
+class RequestBudget:
+    """보낼 수 있는 요청 수의 상한. 요청을 보내기 직전에 spend()를 부른다.
+
+    상한에 닿은 뒤에는 spend()가 오류를 내므로, 그 요청은 나가지 않는다.
+    """
+
+    def __init__(self, limit: int):
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValueError(f"상한은 0 이상의 정수여야 합니다: {limit!r}")
+        self.limit = limit
+        self.spent = 0
+
+    def spend(self) -> None:
+        if self.spent >= self.limit:
+            raise RequestBudgetSpent(f"요청 {self.spent}번으로 요청 수 상한({self.limit})에 닿았습니다")
+        self.spent += 1
 
 
 def call_with_retries(call: Callable[[], T], *, attempts: int, base_delay: float = 2.0,

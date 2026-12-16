@@ -34,6 +34,15 @@ timeout_seconds = 30
 attempts = 3
 corp_classes = ["Y", "K"]
 max_requests_per_run = 2000
+
+[naver]
+min_interval_seconds = 1.0
+page_size = 100
+timeout_seconds = 30
+attempts = 3
+max_pages_per_stock = 3
+max_requests_per_run = 100
+max_requests_per_day = 1000
 """
 
 
@@ -80,6 +89,7 @@ def test_relative_data_dir_is_under_the_repository(tmp_path):
     assert settings.categories_file == configs.resolve() / "categories.toml"
     assert settings.split_file == configs.resolve() / "split.toml"
     assert settings.rules_file == configs.resolve() / "label_rules.toml"
+    assert settings.stocks_file == configs.resolve() / "stocks.toml"
     assert settings.prompt_file == configs.resolve() / "prompts" / "label_p1.toml"
     assert settings.raw_dir == settings.data_dir / "raw"
     assert settings.db_file == settings.data_dir / "kmec.db"
@@ -117,10 +127,13 @@ def test_local_file_cannot_add_unknown_names(tmp_path, local):
     BASE.replace('data_dir = "data"', "data_dir = 3"),         # 글자가 아님
     BASE.split("[dart]")[0],                                   # [dart] 없음
     BASE.replace("page_count = 100\n", ""),                    # dart 항목 하나 빠짐
+    BASE.split("[naver]")[0],                                  # [naver] 없음
+    BASE.replace("page_size = 100\n", ""),                     # naver 항목 하나 빠짐
     BASE.replace('[llm]', '[lm]'),                             # [llm] 없음
     BASE.replace("num_ctx = 2048\n", ""),                      # llm 항목 하나 빠짐
     BASE.replace("num_ctx = 2048\n", "num_ctx = 2048\nnum_gpu = 1\n"),   # llm에 모르는 항목
-    BASE + "extra = 1\n",                                      # dart에 모르는 항목
+    BASE + "extra = 1\n",                                      # naver에 모르는 항목
+    BASE.replace("corp_classes", "extra = 1\ncorp_classes"),   # dart에 모르는 항목
     BASE + "\n[news]\nx = 1\n",                                # 모르는 표
 ])
 def test_base_must_be_complete_and_known(tmp_path, base):
@@ -160,6 +173,48 @@ def test_dart_settings_are_read(tmp_path):
 def test_out_of_range_dart_values_are_rejected(tmp_path, line):
     with pytest.raises(InvalidSettings):
         load_settings(make_configs(tmp_path, local=f"[dart]\n{line}\n"))
+
+
+# ── 네이버 설정의 범위 ────────────────────────────────────────────────────────
+
+def test_naver_settings_are_read(tmp_path):
+    naver = load_settings(make_configs(tmp_path)).naver
+    assert (naver.min_interval_seconds, naver.page_size, naver.timeout_seconds) == (1.0, 100, 30)
+    assert (naver.attempts, naver.max_pages_per_stock) == (3, 3)
+    assert (naver.max_requests_per_run, naver.max_requests_per_day) == (100, 1000)
+
+
+@pytest.mark.parametrize("line", [
+    "min_interval_seconds = 0.4",        # 초당 두 번보다 잦음
+    'min_interval_seconds = "1"',
+    "page_size = 101",                   # 네이버 최대값 초과
+    "page_size = 0",
+    "page_size = 50.5",
+    "timeout_seconds = 0",
+    "attempts = 0",
+    "attempts = 11",
+    "max_pages_per_stock = 11",          # 네이버는 한 검색어에 10쪽(1,000건)까지만 준다
+    "max_pages_per_stock = 0",
+    "max_requests_per_day = 25001",      # 무료로 부를 수 있는 하루 횟수 초과
+    "max_requests_per_day = 0",
+    "max_requests_per_day = true",
+    "max_requests_per_run = 0",
+    "max_requests_per_run = 1001",       # 하루 치(1000)보다 많음
+    "max_requests_per_day = 99",         # 실행 한 번 치(100)보다 적음
+])
+def test_out_of_range_naver_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, local=f"[naver]\n{line}\n"))
+
+
+@pytest.mark.parametrize("lines, expected", [
+    ("max_requests_per_day = 25000\nmax_requests_per_run = 25000", (25000, 25000)),   # 무료 한도 끝까지
+    ("max_requests_per_day = 1\nmax_requests_per_run = 1", (1, 1)),
+    ("max_pages_per_stock = 10\npage_size = 1", (100, 1000)),
+])
+def test_naver_values_at_the_edges_are_accepted(tmp_path, lines, expected):
+    naver = load_settings(make_configs(tmp_path, local=f"[naver]\n{lines}\n")).naver
+    assert (naver.max_requests_per_run, naver.max_requests_per_day) == expected
 
 
 # ── LLM 설정의 범위 ───────────────────────────────────────────────────────────

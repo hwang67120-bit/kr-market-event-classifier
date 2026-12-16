@@ -18,6 +18,11 @@ _DART_CORP_CLASSES = {"Y", "K", "N", "E"}
 _DART_MAX_PAGE_COUNT = 100
 _DART_DAILY_LIMIT = 20000
 
+# 네이버가 정한 값 (NAVER API HUB 문서 '뉴스 검색 결과 조회', 2026-12-17 확인)
+_NAVER_MAX_PAGE_SIZE = 100
+_NAVER_MAX_PAGES = 10          # 한 검색어로 1,000건까지만 준다 = 100건씩 10쪽
+_NAVER_DAILY_LIMIT = 25000     # 무료로 부를 수 있는 하루 횟수. 매일 다 써도 한 달 한도(775,000건)를 넘지 않는다
+
 _SERVER_URL = re.compile(r"https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?")   # 주소와 포트까지. 뒤에 경로를 붙이지 않는다
 _MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\-]*")
 
@@ -66,6 +71,31 @@ class DartSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class NaverSettings:
+    """네이버 뉴스 검색을 부를 때 쓰는 값. 요청 수 상한은 무료 한도 안에서만 쓰기 위한 것이다."""
+    min_interval_seconds: float
+    page_size: int               # 한 번에 받는 기사 수
+    timeout_seconds: float
+    attempts: int
+    max_pages_per_stock: int
+    max_requests_per_run: int
+    max_requests_per_day: int    # 하루는 한국 날짜로 센다
+
+    def __post_init__(self) -> None:
+        def number(name: str, low: float, high: float, whole: bool) -> None:
+            _require_number(self, "naver", name, low, high, whole=whole)
+
+        number("min_interval_seconds", 0.5, 3600, whole=False)
+        number("page_size", 1, _NAVER_MAX_PAGE_SIZE, whole=True)
+        number("timeout_seconds", 1, 600, whole=False)
+        number("attempts", 1, 10, whole=True)
+        number("max_pages_per_stock", 1, _NAVER_MAX_PAGES, whole=True)
+        number("max_requests_per_day", 1, _NAVER_DAILY_LIMIT, whole=True)
+        # 실행 한 번이 하루 치보다 많이 보낼 수는 없다.
+        number("max_requests_per_run", 1, self.max_requests_per_day, whole=True)
+
+
+@dataclass(frozen=True, slots=True)
 class LlmSettings:
     """LLM 서버(Ollama)에 물을 때 쓰는 값 (docs/design.md 8번)."""
     base_url: str
@@ -102,6 +132,7 @@ class Settings:
     config_dir: Path
     data_dir: Path
     dart: DartSettings
+    naver: NaverSettings
     llm: LlmSettings
 
     @property
@@ -115,6 +146,11 @@ class Settings:
     @property
     def split_file(self) -> Path:
         return self.config_dir / "split.toml"
+
+    @property
+    def stocks_file(self) -> Path:
+        """뉴스를 받을 종목 목록."""
+        return self.config_dir / "stocks.toml"
 
     @property
     def rules_file(self) -> Path:
@@ -192,6 +228,10 @@ def _llm_settings(table: object) -> LlmSettings:
     return LlmSettings(**_require_exact_names(table, LlmSettings, "llm"))
 
 
+def _naver_settings(table: object) -> NaverSettings:
+    return NaverSettings(**_require_exact_names(table, NaverSettings, "naver"))
+
+
 def _dart_settings(table: object) -> DartSettings:
     table = _require_exact_names(table, DartSettings, "dart")
     classes = table["corp_classes"]
@@ -206,12 +246,13 @@ def load_settings(config_dir: Path) -> Settings:
     local_file = config_dir / "local.toml"
     if local_file.is_file():
         _merge_local(merged, _read(local_file))
-    unknown = set(merged) - {"paths", "dart", "llm"}
+    unknown = set(merged) - {"paths", "dart", "naver", "llm"}
     if unknown:
         raise InvalidSettings(f"모르는 표가 있습니다: {sorted(unknown)}")
     try:
         data_dir = merged["paths"]["data_dir"]
         dart_table = merged["dart"]
+        naver_table = merged["naver"]
         llm_table = merged["llm"]
     except (KeyError, TypeError) as error:
         raise InvalidSettings(f"설정에 빠진 항목이 있습니다: {error}") from None
@@ -222,7 +263,8 @@ def load_settings(config_dir: Path) -> Settings:
     if not data_path.is_absolute():
         data_path = config_dir.parent / data_path
     return Settings(config_dir=config_dir, data_dir=data_path.resolve(),
-                    dart=_dart_settings(dart_table), llm=_llm_settings(llm_table))
+                    dart=_dart_settings(dart_table), naver=_naver_settings(naver_table),
+                    llm=_llm_settings(llm_table))
 
 
 # ── 비밀 값 ───────────────────────────────────────────────────────────────────

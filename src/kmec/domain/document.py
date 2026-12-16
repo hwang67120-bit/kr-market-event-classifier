@@ -7,12 +7,11 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, time
 
+from kmec.domain.stocks import STOCK_CODE_PATTERN
+
 SOURCES = ("dart", "news")
 
-# 가정 (공식 문서로 확인하지 못함, 첫 실제 호출 때 확인한다):
-# - 종목 코드는 6자리이고 숫자 또는 영문 대문자다.
-# - DART 접수번호는 숫자 14자리다.
-_STOCK_CODE = re.compile(r"[0-9A-Z]{6}")
+# 가정 (공식 문서로 확인하지 못함): DART 접수번호는 숫자 14자리다.
 _RCEPT_NO = re.compile(r"[0-9]{14}")
 
 
@@ -54,7 +53,7 @@ class Document:
             raise InvalidDocument(
                 f"문서 번호는 '{prefix}'로 시작하고 뒤에 값이 있어야 합니다: {self.doc_id!r}"
             )
-        if not isinstance(self.stock_code, str) or not _STOCK_CODE.fullmatch(self.stock_code):
+        if not isinstance(self.stock_code, str) or not STOCK_CODE_PATTERN.fullmatch(self.stock_code):
             raise InvalidDocument(f"종목 코드는 6자리여야 합니다: {self.stock_code!r}")
         for field_name in ("corp_name", "title"):
             value = getattr(self, field_name)

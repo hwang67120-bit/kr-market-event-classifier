@@ -4,7 +4,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from kmec.collect.http import USER_AGENT, HttpError, Throttle, call_with_retries, get_json
+from kmec.collect.http import (
+    USER_AGENT,
+    HttpError,
+    RequestBudget,
+    RequestBudgetSpent,
+    Throttle,
+    call_with_retries,
+    get_json,
+)
 
 SECRET = "SECRET-VALUE-0123456789"
 
@@ -48,6 +56,39 @@ def test_calls_are_spaced_by_at_least_the_interval():
 def test_negative_interval_is_rejected():
     with pytest.raises(ValueError):
         Throttle(-1)
+
+
+# ── 요청 수 상한 ──────────────────────────────────────────────────────────────
+
+def test_a_budget_lets_through_exactly_its_limit():
+    budget = RequestBudget(2)
+    budget.spend()
+    budget.spend()
+    with pytest.raises(RequestBudgetSpent) as caught:
+        budget.spend()
+    assert (budget.spent, budget.limit) == (2, 2)      # 막힌 것은 세지 않는다
+    assert "상한(2)" in str(caught.value)
+
+
+def test_a_budget_of_zero_lets_nothing_through():
+    budget = RequestBudget(0)
+    with pytest.raises(RequestBudgetSpent):
+        budget.spend()
+    assert budget.spent == 0
+
+
+@pytest.mark.parametrize("limit", [-1, 1.5, "3", None, True])
+def test_a_budget_needs_a_whole_number_that_is_not_negative(limit):
+    with pytest.raises(ValueError):
+        RequestBudget(limit)
+
+
+def test_a_spent_budget_is_not_retried():
+    budget = RequestBudget(0)
+    slept = []
+    with pytest.raises(RequestBudgetSpent):
+        call_with_retries(budget.spend, attempts=3, sleep=slept.append)
+    assert slept == []
 
 
 # ── 다시 시도 ─────────────────────────────────────────────────────────────────
@@ -110,9 +151,11 @@ def test_attempts_must_be_positive():
 
 class Handler(BaseHTTPRequestHandler):
     seen = []
+    seen_headers = []
 
     def do_GET(self):
         Handler.seen.append((self.path, self.headers.get("User-Agent")))
+        Handler.seen_headers.append(dict(self.headers))
         if self.path.startswith("/ok"):
             self._send(200, json.dumps({"status": "000", "말": "한글"}).encode("utf-8"))
         elif self.path.startswith("/list"):
@@ -153,6 +196,23 @@ def test_get_json_sends_params_and_reads_utf8(server):
     path, agent = Handler.seen[-1]
     assert path.startswith("/ok?a=1&")
     assert agent == USER_AGENT
+
+
+def test_get_json_sends_extra_headers_and_keeps_its_own(server):
+    get_json(f"{server}/ok", {"a": "1"}, timeout=5, headers={"X-Test-Key": SECRET})
+    sent = Handler.seen_headers[-1]
+    assert sent["X-Test-Key"] == SECRET
+    assert sent["User-Agent"] == USER_AGENT and sent["Accept"] == "application/json"
+    assert SECRET not in Handler.seen[-1][0]           # 주소에는 넣지 않는다
+
+
+@pytest.mark.parametrize("path", ["/busy", "/missing", "/html", "/list"])
+def test_errors_never_contain_the_headers(server, path):
+    with pytest.raises(HttpError) as caught:
+        get_json(f"{server}{path}", {"a": "1"}, timeout=5, headers={"X-Test-Key": SECRET})
+    error = caught.value
+    assert SECRET not in str(error) and SECRET not in repr(error)
+    assert error.__cause__ is None and error.__context__ is None
 
 
 @pytest.mark.parametrize("path, status, retryable", [

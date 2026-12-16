@@ -96,6 +96,15 @@ def last_run(conn: sqlite3.Connection, kind: str, status: str | None = None) -> 
     return get_run(conn, row[0]) if row is not None else None
 
 
+def runs_started_since(conn: sqlite3.Connection, kind: str, since: datetime) -> list[dict]:
+    """그 종류의 실행 가운데 since 또는 그 뒤에 시작한 것들. 시작한 순서대로."""
+    rows = conn.execute(
+        "SELECT run_id FROM run WHERE kind = ? AND started_at >= ? ORDER BY run_id",
+        (kind, utc_stamp(since)),
+    ).fetchall()
+    return [get_run(conn, row[0]) for row in rows]
+
+
 @contextmanager
 def record_run(conn: sqlite3.Connection, kind: str, *, code_commit: str | None = None,
                config: dict | None = None,

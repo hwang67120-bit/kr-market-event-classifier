@@ -14,6 +14,7 @@ from kmec.store.runs import (
     get_run,
     last_run,
     record_run,
+    runs_started_since,
     start_run,
 )
 
@@ -141,6 +142,28 @@ def test_last_run_picks_the_latest_of_a_kind(conn):
     assert last_run(conn, "normalize")["run_id"] == other
     assert last_run(conn, "train") is None
     assert last_run(conn, "normalize", status="ok") is None
+
+
+def test_runs_started_since_a_moment_are_listed_in_order(conn):
+    early = start_run(conn, "collect_news", T1 - timedelta(seconds=1))
+    at_the_moment = start_run(conn, "collect_news", T1, config={"request_limit": 5})
+    later = start_run(conn, "collect_news", T2)
+    finish_run(conn, later, T2, {"requests": 3})
+    start_run(conn, "collect_dart", T2)                                   # 다른 종류
+    found = runs_started_since(conn, "collect_news", T1)
+    assert [run["run_id"] for run in found] == [at_the_moment, later]     # 그 시각에 시작한 것도 든다
+    assert early not in [run["run_id"] for run in found]
+    assert found[0]["config"] == {"request_limit": 5} and found[1]["counts"] == {"requests": 3}
+    assert runs_started_since(conn, "collect_news", T2 + timedelta(seconds=1)) == []
+
+
+def test_runs_started_since_compares_moments_not_text(conn):
+    """초 아래 자리가 있는 시각과 없는 시각, 시간대가 다른 시각이 섞여도 순서가 맞아야 한다."""
+    whole_second = start_run(conn, "collect_news", T1)
+    a_bit_later = start_run(conn, "collect_news", T1 + timedelta(microseconds=5))
+    seoul = timezone(timedelta(hours=9))
+    assert [r["run_id"] for r in runs_started_since(conn, "collect_news", T1 + timedelta(microseconds=1))] == [a_bit_later]
+    assert [r["run_id"] for r in runs_started_since(conn, "collect_news", T1.astimezone(seoul))] == [whole_second, a_bit_later]
 
 
 def test_current_commit_of_this_repository():
