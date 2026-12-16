@@ -45,6 +45,13 @@ def test_spaces_around_values_are_dropped(tmp_path):
     '[[stocks]]\ncode = "000001"\nname = "  "\n',                    # 빈 이름
     '[[stocks]]\ncode = "000001"\nname = "시험전자"\nquery = ""\n',   # 빈 검색어
     '[[stocks]]\ncode = "000001"\nname = "시험전자"\nmarket = "Y"\n', # 모르는 항목
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nlookalikes = "시험전자서비스"\n',      # 목록이 아님
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nlookalikes = [1]\n',                  # 글자가 아님
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nlookalikes = ["  "]\n',               # 빈 이름
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nlookalikes = ["다른회사"]\n',          # 회사 이름이 들어 있지 않음
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nlookalikes = ["시험전자"]\n',          # 회사 이름 그대로
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nquery = "시험"\nlookalikes = ["시험"]\n',  # 검색어 그대로
+    '[[stocks]]\ncode = "000001"\nname = "시험전자"\nlookalikes = ["시험전자판매", "시험전자판매"]\n',  # 겹침
     TWO_STOCKS + '\n[[stocks]]\ncode = "000001"\nname = "다른회사"\n',               # 코드가 겹침
     TWO_STOCKS + '\n[[stocks]]\ncode = "000003"\nname = "시험전자"\n',               # 검색어가 겹침
     TWO_STOCKS + '\n[[stocks]]\ncode = "000003"\nname = "셋째"\nquery = "시험홀딩스"\n',  # 검색어가 겹침
@@ -58,3 +65,46 @@ def test_a_wrong_stock_list_is_refused(tmp_path, text):
 def test_fifty_stocks_are_accepted(tmp_path):
     text = "".join(f'[[stocks]]\ncode = "{n:06d}"\nname = "회사{n}"\n' for n in range(50))
     assert len(load_stocks(write(tmp_path, text))) == 50
+
+
+# ── 비슷한 다른 이름 ──────────────────────────────────────────────────────────
+
+def test_lookalikes_are_read(tmp_path):
+    text = ('[[stocks]]\ncode = "000001"\nname = "시험자동차"\nquery = "시험차"\n'
+            'lookalikes = [" 시험차증권 ", "시험자동차부품"]\n')
+    assert load_stocks(write(tmp_path, text)) == (
+        Stock("000001", "시험자동차", "시험차", lookalikes=("시험차증권", "시험자동차부품")),)
+    assert load_stocks(write(tmp_path, TWO_STOCKS))[0].lookalikes == ()     # 적지 않으면 없음
+
+
+CAR = Stock("000001", "시험자동차", "시험차", lookalikes=("시험차증권", "시험차증권우"))
+
+
+@pytest.mark.parametrize("title, named", [
+    ("시험차, 신차 출시", True),
+    ("시험자동차, 주주총회 소집", True),                # 검색어가 아니라 정식 이름으로 쓴 제목
+    ("오늘 시험차가 공장을 열었다", True),              # 이름 뒤에 조사
+    ("코스피 상승 마감", False),
+    ("시험 차량 판매 증가", False),                     # 띄어 쓴 것은 이름이 아니다
+    ("시험차증권, 대표이사 선임", False),               # 비슷한 다른 이름뿐
+    ("시험차증권우 상장", False),                       # 더 긴 비슷한 이름도 통째로 뺀다
+    ("시험차·시험차증권, 같은 날 주주총회", True),       # 둘 다 있으면 이 회사 기사다
+    ("시험차증권, 시험자동차 지분 매입", True),
+    ("시험시험차증권차 판매", False),                   # 비슷한 이름을 뺀 자리의 양옆이 붙어 이름이 되면 안 된다
+    ("", False),
+])
+def test_a_stock_is_named_only_outside_its_lookalikes(title, named):
+    assert CAR.is_named_in(title) is named
+
+
+def test_the_lookalike_found_in_a_title_is_reported():
+    assert CAR.lookalike_in("시험차증권, 대표이사 선임") == "시험차증권"
+    assert CAR.lookalike_in("시험차, 신차 출시") is None
+    assert Stock("000002", "시험전자", "시험전자").lookalike_in("시험전자서비스") is None
+
+
+def test_names_skip_repeats_and_blanks():
+    assert Stock("000001", "시험전자", "시험전자").names == ("시험전자",)
+    assert Stock("000001", "시험자동차", "시험차").names == ("시험자동차", "시험차")
+    assert Stock("000001", "시험전자", "").names == ("시험전자",)
+    assert Stock("000001", "시험전자", "").is_named_in("아무 제목") is False     # 빈 이름은 어디에도 없다

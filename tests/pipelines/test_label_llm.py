@@ -156,7 +156,7 @@ def test_limit_labels_only_that_many_and_reports_the_rest(settings, conn, catego
 
 
 def test_only_the_asked_source_is_labeled(settings, conn, categories, filings):
-    news = Document(news_doc_id("https://example.invalid/1"), "news", "000001", "시험회사1",
+    news = Document(news_doc_id("000001", "https://example.invalid/1"), "news", "000001", "시험회사1",
                     "뉴스 제목", date(2026, 1, 1))
     add_document(conn, news, "https://example.invalid/1")
     client = FakeClient([said("other")] * 5)
@@ -165,7 +165,7 @@ def test_only_the_asked_source_is_labeled(settings, conn, categories, filings):
 
 
 def test_news_is_labeled_when_news_is_asked_for(settings, conn, categories, filings):
-    news = Document(news_doc_id("https://example.invalid/1"), "news", "000001", "시험회사1",
+    news = Document(news_doc_id("000001", "https://example.invalid/1"), "news", "000001", "시험회사1",
                     "뉴스 제목", date(2026, 1, 1))
     add_document(conn, news, "https://example.invalid/1")
     client = FakeClient([said("legal")])

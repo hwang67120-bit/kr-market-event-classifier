@@ -130,7 +130,7 @@ def news_requests_left(settings: Settings, conn: sqlite3.Connection, now: dateti
     return max(0, min(settings.naver.max_requests_per_run, left_today))
 
 
-def _news_record(stock: Stock, item: NewsItem) -> tuple[str, dict]:
+def news_record(stock: Stock, item: NewsItem) -> tuple[str, dict]:
     """원본 파일에 쓸 (키, 내용). 같은 기사가 두 종목에 걸리면 종목마다 한 줄씩 남는다."""
     return f"{stock.code}:{item.link}", {
         "stock_code": stock.code, "corp_name": stock.name, "query": stock.query,
@@ -144,7 +144,7 @@ def _store_news(settings: Settings, stock: Stock, items: Sequence[NewsItem],
     """기사를 나온 날(한국 날짜)별 원본 파일에 덧붙인다. (새로 쓴 건수, 이미 있던 건수)를 돌려준다."""
     records_by_day: dict[date, list[tuple[str, dict]]] = defaultdict(list)
     for item in items:
-        records_by_day[item.published_day].append(_news_record(stock, item))
+        records_by_day[item.published_day].append(news_record(stock, item))
     added = skipped = 0
     for day, records in sorted(records_by_day.items()):
         appended = append_raw(settings.raw_dir, NEWS_SOURCE, day, records, fetched_at=fetched_at)

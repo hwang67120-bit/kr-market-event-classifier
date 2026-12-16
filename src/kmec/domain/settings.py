@@ -153,6 +153,11 @@ class Settings:
         return self.config_dir / "stocks.toml"
 
     @property
+    def news_traps_file(self) -> Path:
+        """뉴스 정제를 재는 함정 자료 (답을 아는 지어낸 제목)."""
+        return self.config_dir / "news_traps.toml"
+
+    @property
     def rules_file(self) -> Path:
         return self.config_dir / "label_rules.toml"
 

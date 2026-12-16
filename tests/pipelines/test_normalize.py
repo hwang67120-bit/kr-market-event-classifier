@@ -125,7 +125,47 @@ def test_main_stops_on_a_damaged_raw_file(repo, settings):
     conn.close()
 
 
-@pytest.mark.parametrize("argv", [[], ["news"], ["dart", "--unknown"]])
+NEWS_STOCKS = '[[stocks]]\ncode = "000001"\nname = "시험자동차"\nquery = "시험차"\nlookalikes = ["시험차증권"]\n'
+
+
+def news_raw(number, title):
+    """수집이 뉴스 원본 파일에 쓰는 모양의 (키, 내용). 제목은 지어낸 것이다."""
+    link = f"https://news.example.invalid/read/{number}"
+    return f"000001:{link}", {
+        "stock_code": "000001", "corp_name": "시험자동차", "query": "시험차", "title": title,
+        "link": link, "originallink": link, "published_at": "2026-01-02T10:00:00+09:00"}
+
+
+def test_news_is_normalized_with_the_stock_list(repo, settings, conn, capsys):
+    (repo / "configs" / "stocks.toml").write_text(NEWS_STOCKS, encoding="utf-8")
+    append_raw(settings.raw_dir, "news", D1, [
+        news_raw(1, "<b>시험차</b>, 신차 출시"), news_raw(2, "코스피 상승 마감"),
+        news_raw(3, "시험차증권, 유상증자 결정")], NOW)
+    counts = normalize_source(settings, conn, "news", now=lambda: NOW)
+    assert counts["check"] == {
+        "raw_keys": 3, "documents": 1, "excluded": 2,
+        "excluded_by_reason": {"no_company_name": 1, "other_company_name": 1}}
+    assert counts["raw"]["blank"] == {"stock_code": 0, "corp_name": 0, "title": 0, "link": 0}
+    # 어떤 기준으로 가렸는지 실행 기록에 남는다.
+    assert last_run(conn, "normalize_news")["config"] == {
+        "source": "news", "lookalikes": {"000001": ["시험차증권"]}}
+    assert count_documents(conn, "dart") == 0
+    conn.close()
+
+    assert normalize_pipeline.main(["news", "--stocks", "000001"]) == 0
+    out = capsys.readouterr().out
+    assert "검사 통과: 원본 3 = 문서 1 + 뺀 것 2" in out
+    assert "뺀 사유 no_company_name: 1" in out and "뺀 사유 other_company_name: 1" in out
+    assert "000001 시험자동차: 1" in out
+
+
+def test_the_filing_run_record_keeps_its_shape(settings, conn):
+    collect_two_days(settings, conn)
+    normalize_source(settings, conn, "dart", now=lambda: NOW)
+    assert last_run(conn, "normalize_dart")["config"] == {"source": "dart"}
+
+
+@pytest.mark.parametrize("argv", [[], ["prices"], ["dart", "--unknown"]])
 def test_main_rejects_bad_arguments(repo, argv):
     with pytest.raises(SystemExit):
         normalize_pipeline.main(argv)

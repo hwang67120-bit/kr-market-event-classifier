@@ -4,6 +4,7 @@
     code = "000001"
     name = "회사 이름"
     query = "검색어"     # 적지 않으면 회사 이름으로 검색한다
+    lookalikes = ["회사 이름증권"]   # 이 회사 이름이 들어 있지만 다른 회사인 이름들. 없으면 적지 않는다
 """
 import re
 import tomllib
@@ -14,7 +15,7 @@ from pathlib import Path
 STOCK_CODE_PATTERN = re.compile(r"[0-9A-Z]{6}")
 
 _MAX_STOCKS = 50   # 종목 하나가 요청 여러 번이므로, 목록이 길면 요청 수 상한에 금방 닿는다
-_STOCK_FIELDS = {"code", "name", "query"}
+_STOCK_FIELDS = {"code", "name", "query", "lookalikes"}
 
 
 class InvalidStocks(ValueError):
@@ -26,6 +27,22 @@ class Stock:
     code: str
     name: str
     query: str   # 뉴스를 찾을 때 쓰는 검색어
+    lookalikes: tuple[str, ...] = ()   # 비슷한 다른 이름. 예: "현대차"에게 "현대차증권"
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """기사 제목에서 이 회사를 부르는 이름들."""
+        return tuple(dict.fromkeys(name for name in (self.name, self.query) if name))
+
+    def lookalike_in(self, title: str) -> str | None:
+        """제목에 든 비슷한 다른 이름. 없으면 None."""
+        return next((name for name in self.lookalikes if name in title), None)
+
+    def is_named_in(self, title: str) -> bool:
+        """제목이 이 회사를 이름으로 부르는가. 이름이 비슷한 다른 이름 안에만 있으면 아니다."""
+        for lookalike in self.lookalikes:
+            title = title.replace(lookalike, " ")
+        return any(name in title for name in self.names)
 
 
 def _text(table: dict, name: str, position: int) -> str:
@@ -33,6 +50,20 @@ def _text(table: dict, name: str, position: int) -> str:
     if not isinstance(value, str) or not value.strip():
         raise InvalidStocks(f"{position}번째 종목의 {name}이 비어 있습니다")
     return value.strip()
+
+
+def _lookalikes(values: object, names: tuple[str, ...], position: int) -> tuple[str, ...]:
+    """비슷한 다른 이름은 회사 이름을 품고 있어야 한다. 그렇지 않으면 적을 이유가 없다."""
+    if not isinstance(values, list) or not all(isinstance(v, str) and v.strip() for v in values):
+        raise InvalidStocks(f"{position}번째 종목의 lookalikes는 글자들의 목록이어야 합니다: {values!r}")
+    lookalikes = tuple(value.strip() for value in values)
+    for lookalike in lookalikes:
+        if lookalike in names or not any(name in lookalike for name in names):
+            raise InvalidStocks(f"{position}번째 종목의 lookalikes에는 회사 이름이 든 다른 이름만 적습니다: "
+                                f"{lookalike!r}")
+    if len(set(lookalikes)) != len(lookalikes):
+        raise InvalidStocks(f"{position}번째 종목의 lookalikes가 겹칩니다: {list(lookalikes)}")
+    return lookalikes
 
 
 def _stock(table: object, position: int) -> Stock:
@@ -43,7 +74,8 @@ def _stock(table: object, position: int) -> Stock:
         raise InvalidStocks(f"{position}번째 종목의 코드는 6자리여야 합니다: {code!r}")
     name = _text(table, "name", position)
     query = _text(table, "query", position) if "query" in table else name
-    return Stock(code=code, name=name, query=query)
+    return Stock(code=code, name=name, query=query,
+                 lookalikes=_lookalikes(table.get("lookalikes", []), (name, query), position))
 
 
 def _require_no_repeats(stocks: list[Stock], field_name: str) -> None:

@@ -2,6 +2,7 @@
 
     PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart
     PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart --stocks 000001,000002
+    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize news
 
 저장소 폴더에서 실행한다. 인터넷을 쓰지 않는다. 몇 번을 다시 돌려도 결과가 같다.
 건수가 맞지 않으면(원본 ≠ 문서 + 뺀 것) 실패로 끝난다.
@@ -13,25 +14,40 @@ from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
 
 from kmec.collect.checks import raw_summary, verify_counts
-from kmec.collect.normalize import normalize
+from kmec.collect.normalize import Converter, news_converter, normalize
 from kmec.domain.settings import Settings, find_config_dir, load_settings
+from kmec.domain.stocks import load_stocks
 from kmec.store.db import connect, documents_per_stock
 from kmec.store.runs import current_commit, record_run
 
 # 출처마다 빈 칸을 세어 볼 항목
-_BLANK_FIELDS = {"dart": ("stock_code", "corp_name", "report_nm")}
+_BLANK_FIELDS = {
+    "dart": ("stock_code", "corp_name", "report_nm"),
+    "news": ("stock_code", "corp_name", "title", "link"),
+}
+NEWS_SOURCE = "news"
 
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _converter_and_config(settings: Settings, source: str) -> tuple[Converter | None, dict]:
+    """그 출처의 정제 함수와, 실행 기록에 남길 정제 기준."""
+    if source != NEWS_SOURCE:
+        return None, {"source": source}
+    stocks = load_stocks(settings.stocks_file)
+    lookalikes = {stock.code: list(stock.lookalikes) for stock in stocks if stock.lookalikes}
+    return news_converter(stocks), {"source": source, "lookalikes": lookalikes}
+
+
 def normalize_source(settings: Settings, conn: sqlite3.Connection, source: str, *,
                      now: Callable[[], datetime] = _utc_now) -> dict:
     """원본 → 문서. 끝나면 건수를 검사하고, 맞지 않으면 실행을 실패로 남긴다."""
+    convert, config = _converter_and_config(settings, source)
     with record_run(conn, f"normalize_{source}", code_commit=current_commit(settings.repo_dir),
-                    config={"source": source}, clock=now) as run:
-        result = normalize(conn, settings.raw_dir, source)
+                    config=config, clock=now) as run:
+        result = normalize(conn, settings.raw_dir, source, convert)
         run.counts.update(result.as_counts())
         raw = raw_summary(settings.raw_dir, source, _BLANK_FIELDS.get(source, ()))
         run.counts["raw"] = {k: v for k, v in raw.items() if k != "per_day"}

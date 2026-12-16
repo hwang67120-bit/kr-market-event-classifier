@@ -1,0 +1,347 @@
+# 함정 자료: 뉴스 정제가 제대로 가려 내는지 재려고 넣는, 답을 아는 제목.
+#
+# 여기 적힌 제목은 모두 지어낸 것이다. 실제 기사가 아니고, 적힌 일은 실제로 일어난 일이 아니다.
+# 검사: PYTHONPATH=src .venv/bin/python -m kmec.pipelines.news_traps
+#
+# stock  : configs/stocks.toml 에 있는 종목 코드. 이 종목을 검색해서 나온 기사인 것처럼 넣는다.
+# title  : 제목. 네이버가 주는 모양 그대로 넣는다 (<b> 꼬리표, &quot; 같은 글자 포함).
+# expect : keep = 문서로 남아야 한다 (진짜) / drop = 걸러져야 한다 (가짜)
+# kind   : 함정 종류. 종류별로 점수를 따로 낸다.
+#
+# 함정을 더할 때는 [[traps]] 네 줄을 그대로 베껴 아래에 붙이고 값만 바꾼다.
+
+# ── 진짜: 남아야 한다 ─────────────────────────────────────────────────────────
+
+[[traps]]
+stock = "005930"
+title = "삼성전자, 신형 메모리 반도체 양산 시작"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "000660"
+title = "SK하이닉스, 공장 증설 투자 결정"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "373220"
+title = "LG에너지솔루션, 완성차 업체와 배터리 공급계약 체결"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "207940"
+title = "삼성바이오로직스, 위탁생산 계약 수주"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "005380"
+title = "현대차, 내년 신차 출시 계획 발표"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "068270"
+title = "셀트리온, 신약 판매 허가 신청"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "105560"
+title = "KB금융, 주당 배당금 결정"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "005490"
+title = "포스코홀딩스, 자사주 소각 결정"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "012450"
+title = "한화에어로스페이스, 해외 수출 계약 체결"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "329180"
+title = "HD현대중공업, 대형 선박 수주"
+expect = "keep"
+kind = "회사의 사건"
+
+[[traps]]
+stock = "005930"
+title = "<b>삼성전자</b>, &quot;주주총회 소집 결의&quot; 공시"
+expect = "keep"
+kind = "꾸밈 글자가 붙은 제목"
+
+[[traps]]
+stock = "005380"
+title = "[단독] <b>현대차</b>, 임원 인사 단행"
+expect = "keep"
+kind = "꾸밈 글자가 붙은 제목"
+
+[[traps]]
+stock = "068270"
+title = "<b>셀트리온</b> &amp; 협력사, 공동 연구 협약"
+expect = "keep"
+kind = "꾸밈 글자가 붙은 제목"
+
+[[traps]]
+stock = "005930"
+title = "<b>삼성</b><b>전자</b>, 분기 배당 결정"
+expect = "keep"
+kind = "꾸밈 글자가 붙은 제목"
+
+[[traps]]
+stock = "005380"
+title = "현대차가 전기차 공장 가동을 시작했다"
+expect = "keep"
+kind = "이름 뒤에 조사가 붙은 제목"
+
+[[traps]]
+stock = "000660"
+title = "SK하이닉스의 설비 투자 계획 공개"
+expect = "keep"
+kind = "이름 뒤에 조사가 붙은 제목"
+
+[[traps]]
+stock = "068270"
+title = "셀트리온은 왜 생산 시설을 늘리나"
+expect = "keep"
+kind = "이름 뒤에 조사가 붙은 제목"
+
+[[traps]]
+stock = "005380"
+title = "현대자동차, 정기 주주총회 소집 공고"
+expect = "keep"
+kind = "정식 이름으로 쓴 제목"
+
+[[traps]]
+stock = "005490"
+title = "POSCO홀딩스, 이사회 개최 결과 공시"
+expect = "keep"
+kind = "정식 이름으로 쓴 제목"
+
+[[traps]]
+stock = "105560"
+title = "KB금융지주, 사외이사 후보 추천"
+expect = "keep"
+kind = "정식 이름으로 쓴 제목"
+
+[[traps]]
+stock = "005380"
+title = "현대차·현대차증권, 같은 날 주주총회 개최"
+expect = "keep"
+kind = "비슷한 이름과 함께 나온 제목"
+
+[[traps]]
+stock = "068270"
+title = "셀트리온, 셀트리온제약과 공동 판매 계약"
+expect = "keep"
+kind = "비슷한 이름과 함께 나온 제목"
+
+[[traps]]
+stock = "005930"
+title = "삼성전자·SK하이닉스, 반도체 설비 투자 계획 발표"
+expect = "keep"
+kind = "두 회사가 함께 나온 제목"
+
+[[traps]]
+stock = "000660"
+title = "삼성전자·SK하이닉스, 반도체 설비 투자 계획 발표"
+expect = "keep"
+kind = "두 회사가 함께 나온 제목"
+
+# 아래 네 개는 지금 정제가 놓친다 (제목에 정식 이름이 그대로 있을 때만 남기기 때문이다).
+[[traps]]
+stock = "373220"
+title = "LG엔솔, 배터리 공급계약 체결"
+expect = "keep"
+kind = "줄이거나 띄어 쓴 이름"
+
+[[traps]]
+stock = "000660"
+title = "하이닉스, 신규 설비 투자 결정"
+expect = "keep"
+kind = "줄이거나 띄어 쓴 이름"
+
+[[traps]]
+stock = "000660"
+title = "SK 하이닉스, 분기 배당 결정"
+expect = "keep"
+kind = "줄이거나 띄어 쓴 이름"
+
+[[traps]]
+stock = "207940"
+title = "삼성바이오, 신규 공장 착공"
+expect = "keep"
+kind = "줄이거나 띄어 쓴 이름"
+
+# ── 가짜: 걸러져야 한다 ───────────────────────────────────────────────────────
+
+[[traps]]
+stock = "005930"
+title = "코스피, 외국인 매수에 상승 마감"
+expect = "drop"
+kind = "회사 이름이 없는 시장 기사"
+
+[[traps]]
+stock = "000660"
+title = "반도체 업종 강세…지수 사흘째 오름세"
+expect = "drop"
+kind = "회사 이름이 없는 시장 기사"
+
+[[traps]]
+stock = "105560"
+title = "금융주 일제히 상승…배당 기대감"
+expect = "drop"
+kind = "회사 이름이 없는 시장 기사"
+
+[[traps]]
+stock = "373220"
+title = "이차전지 관련주 동반 약세"
+expect = "drop"
+kind = "회사 이름이 없는 시장 기사"
+
+[[traps]]
+stock = "012450"
+title = "방산 업종, 수출 기대에 강세"
+expect = "drop"
+kind = "회사 이름이 없는 시장 기사"
+
+[[traps]]
+stock = "329180"
+title = "조선 업종 수주 호조 이어져"
+expect = "drop"
+kind = "회사 이름이 없는 시장 기사"
+
+[[traps]]
+stock = "005380"
+title = "현대차증권, 신임 대표이사 선임"
+expect = "drop"
+kind = "이름이 비슷한 다른 회사"
+
+[[traps]]
+stock = "005380"
+title = "<b>현대차</b>증권, 유상증자 결정"
+expect = "drop"
+kind = "이름이 비슷한 다른 회사"
+
+[[traps]]
+stock = "068270"
+title = "셀트리온제약, 신제품 판매 허가 획득"
+expect = "drop"
+kind = "이름이 비슷한 다른 회사"
+
+[[traps]]
+stock = "005930"
+title = "삼성전자서비스, 고객센터 운영 시간 변경"
+expect = "drop"
+kind = "이름이 비슷한 다른 회사"
+
+[[traps]]
+stock = "005930"
+title = "삼성전자판매, 매장 새 단장"
+expect = "drop"
+kind = "이름이 비슷한 다른 회사"
+
+[[traps]]
+stock = "105560"
+title = "KB증권, 리서치센터 조직 개편"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "105560"
+title = "KB국민은행, 새 예금 상품 출시"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "005490"
+title = "포스코퓨처엠, 양극재 공장 준공"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "207940"
+title = "삼성바이오에피스, 신제품 허가 신청"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "329180"
+title = "HD현대, 지주사 조직 개편"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "012450"
+title = "한화오션, 신규 선박 인도"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "000660"
+title = "SK그룹, 정기 임원 인사 발표"
+expect = "drop"
+kind = "계열사나 그룹 이름뿐인 제목"
+
+[[traps]]
+stock = "005930"
+title = "LG에너지솔루션, 배터리 공장 증설 결정"
+expect = "drop"
+kind = "엉뚱한 종목에 붙은 기사"
+
+[[traps]]
+stock = "068270"
+title = "삼성바이오로직스, 공장 가동 시작"
+expect = "drop"
+kind = "엉뚱한 종목에 붙은 기사"
+
+[[traps]]
+stock = "005380"
+title = "HD현대중공업, 임금 협상 타결"
+expect = "drop"
+kind = "엉뚱한 종목에 붙은 기사"
+
+[[traps]]
+stock = "005930"
+title = "<b></b>"
+expect = "drop"
+kind = "빈 제목"
+
+[[traps]]
+stock = "068270"
+title = "&quot;&quot;"
+expect = "drop"
+kind = "빈 제목"
+
+[[traps]]
+stock = "105560"
+title = "   "
+expect = "drop"
+kind = "빈 제목"
+
+# 아래 세 개는 지금 정제가 놓친다 (이름만 보고, 무슨 이야기인지는 보지 않기 때문이다).
+[[traps]]
+stock = "005930"
+title = "삼성전자 출신 창업가, 새 스타트업 설립"
+expect = "drop"
+kind = "이름은 있지만 회사의 일이 아닌 제목"
+
+[[traps]]
+stock = "005380"
+title = "현대차 타고 떠나는 겨울 여행지 추천"
+expect = "drop"
+kind = "이름은 있지만 회사의 일이 아닌 제목"
+
+[[traps]]
+stock = "068270"
+title = "셀트리온 다니는 직장인이 말하는 저축 습관"
+expect = "drop"
+kind = "이름은 있지만 회사의 일이 아닌 제목"

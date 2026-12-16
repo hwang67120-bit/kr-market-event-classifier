@@ -177,6 +177,13 @@ def test_no_raw_files_is_fine(raw_dir, conn):
         "excluded_new": 0, "excluded_existing": 0, "excluded_by_reason": {}}
 
 
+def test_a_converter_passed_in_is_used_instead_of_the_usual_one(raw_dir, conn):
+    store(raw_dir, D1, [item(D1, 1), item(D1, 2)])
+    result = normalize(conn, raw_dir, "dart", lambda key, payload: Exclusion("custom_rule", key))
+    assert (result.documents_new, result.excluded_new) == (0, 2)
+    assert excluded_by_reason(conn, "dart") == {"custom_rule": 2}
+
+
 def test_unknown_source_is_refused(raw_dir, conn):
     with pytest.raises(ValueError):
         normalize(conn, raw_dir, "blog")

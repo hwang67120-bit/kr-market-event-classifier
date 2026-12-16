@@ -22,7 +22,7 @@ def test_valid_document_keeps_its_values():
 
 
 def test_news_document_can_carry_a_time():
-    doc = replace(GOOD, doc_id=news_doc_id("https://example.com/a"), source="news",
+    doc = replace(GOOD, doc_id=news_doc_id("005930", "https://example.com/a"), source="news",
                   pub_time=time(9, 30))
     assert doc.pub_time == time(9, 30)
 
@@ -66,14 +66,25 @@ def test_dart_doc_id_rejects_malformed_receipt_numbers(bad):
 
 
 def test_news_doc_id_is_stable_and_distinct():
-    first = news_doc_id("https://example.com/a")
-    assert first == news_doc_id("https://example.com/a")
-    assert first == news_doc_id("  https://example.com/a\n")  # 앞뒤 공백은 무시
-    assert first != news_doc_id("https://example.com/b")
-    assert first.startswith("news:") and len(first) == len("news:") + 16
+    first = news_doc_id("000001", "https://example.com/a")
+    assert first == news_doc_id("000001", "https://example.com/a")
+    assert first == news_doc_id("000001", "  https://example.com/a\n")  # 앞뒤 공백은 무시
+    assert first != news_doc_id("000001", "https://example.com/b")
+    assert first.startswith("news:000001:") and len(first) == len("news:000001:") + 16
+
+
+def test_the_same_article_gets_one_document_per_stock():
+    """같은 기사가 두 종목의 검색에 걸리면 종목마다 문서가 하나씩 생긴다."""
+    assert news_doc_id("000001", "https://example.com/a") != news_doc_id("000002", "https://example.com/a")
+
+
+@pytest.mark.parametrize("bad", ["", "00001", "00000a", None])
+def test_news_doc_id_rejects_malformed_stock_codes(bad):
+    with pytest.raises(InvalidDocument):
+        news_doc_id(bad, "https://example.com/a")
 
 
 @pytest.mark.parametrize("bad", ["", "   ", None])
 def test_news_doc_id_rejects_empty_links(bad):
     with pytest.raises(InvalidDocument):
-        news_doc_id(bad)
+        news_doc_id("000001", bad)

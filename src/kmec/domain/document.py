@@ -26,12 +26,17 @@ def dart_doc_id(rcept_no: str) -> str:
     return f"dart:{rcept_no}"
 
 
-def news_doc_id(link: str) -> str:
-    """뉴스의 문서 번호. 링크가 같으면 번호도 같다."""
+def news_doc_id(stock_code: str, link: str) -> str:
+    """뉴스의 문서 번호. 종목과 링크가 같으면 번호도 같다.
+
+    같은 기사가 두 종목의 검색에 걸리면 종목마다 문서가 하나씩 생긴다.
+    """
+    if not isinstance(stock_code, str) or not STOCK_CODE_PATTERN.fullmatch(stock_code):
+        raise InvalidDocument(f"종목 코드는 6자리여야 합니다: {stock_code!r}")
     if not isinstance(link, str) or not link.strip():
         raise InvalidDocument("뉴스 링크가 비어 있습니다")
     digest = hashlib.sha256(link.strip().encode("utf-8")).hexdigest()
-    return f"news:{digest[:16]}"
+    return f"news:{stock_code}:{digest[:16]}"
 
 
 @dataclass(frozen=True, slots=True)

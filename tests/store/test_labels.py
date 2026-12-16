@@ -166,7 +166,7 @@ def test_latest_labeled_documents_skip_documents_without_this_labelers_label(con
 
 
 def test_latest_labeled_documents_keep_to_one_source(conn, documents):
-    news = Document(news_doc_id("https://news.example.com/1"), "news", "000001", "가나다전자",
+    news = Document(news_doc_id("000001", "https://news.example.com/1"), "news", "000001", "가나다전자",
                     "가나다전자, 신제품 공개", date(2026, 1, 9))
     add_document(conn, news, "https://news.example.com/1")
     add_label(conn, label_for(news, "other"), NOW)

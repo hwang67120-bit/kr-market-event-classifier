@@ -90,6 +90,7 @@ def test_relative_data_dir_is_under_the_repository(tmp_path):
     assert settings.split_file == configs.resolve() / "split.toml"
     assert settings.rules_file == configs.resolve() / "label_rules.toml"
     assert settings.stocks_file == configs.resolve() / "stocks.toml"
+    assert settings.news_traps_file == configs.resolve() / "news_traps.toml"
     assert settings.prompt_file == configs.resolve() / "prompts" / "label_p1.toml"
     assert settings.raw_dir == settings.data_dir / "raw"
     assert settings.db_file == settings.data_dir / "kmec.db"

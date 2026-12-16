@@ -9,15 +9,22 @@
 - 몇 번을 다시 돌려도 결과가 같다.
 
 정정 공시는 새 접수번호로 오므로 그 자체가 문서 한 건이 된다 (제목 앞에 [기재정정] 등이 붙어 있다).
+
+뉴스는 제목이 그 회사를 이름으로 부를 때만 문서가 된다. 검색은 기사 본문까지 찾기 때문에,
+받은 제목의 대부분은 회사 이름이 없는 시장 전체 기사다.
 """
+import html
+import re
 import sqlite3
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from kmec.domain.document import Document, InvalidDocument, dart_doc_id
+from kmec.domain.document import Document, InvalidDocument, dart_doc_id, news_doc_id
+from kmec.domain.stocks import Stock
+from kmec.store.clock import KST
 from kmec.store.db import add_document, add_excluded, transaction
 from kmec.store.raw_files import iter_raw, raw_days
 
@@ -84,21 +91,97 @@ def dart_document(key: str, payload: dict) -> Document | Exclusion:
         return Exclusion("invalid_document", str(error)[:200])
 
 
-_CONVERTERS: dict[str, Callable[[str, dict], Document | Exclusion]] = {
+# ── 뉴스 ──────────────────────────────────────────────────────────────────────
+
+_NEWS_FIELDS = ("stock_code", "corp_name", "query", "title", "link", "published_at")
+_BOLD_TAG = re.compile(r"</?b>")   # 네이버가 검색어에 붙여 주는 꾸밈 꼬리표. 다른 <…>는 제목의 글자다
+
+
+def clean_news_title(value: str) -> str:
+    """네이버가 붙인 꾸밈 글자(<b>, &quot; 등)를 떼고 공백을 정리한다. 제목의 글자는 바꾸지 않는다."""
+    return clean_text(html.unescape(_BOLD_TAG.sub("", value)))
+
+
+def _published_moment(text: str) -> datetime | None:
+    """기사가 나온 시각. 읽을 수 없거나 시간대가 없으면 None."""
+    try:
+        moment = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    return moment if moment.tzinfo is not None else None
+
+
+def _not_about_the_company(stock: Stock, title: str) -> Exclusion | None:
+    """제목이 그 회사를 이름으로 부르지 않으면 뺄 사유를 돌려준다."""
+    if stock.is_named_in(title):
+        return None
+    lookalike = stock.lookalike_in(title)
+    if lookalike is not None:
+        return Exclusion("other_company_name", lookalike)   # 예: "현대차"를 찾았는데 "현대차증권" 기사
+    return Exclusion("no_company_name")
+
+
+def news_document(key: str, payload: dict,
+                  lookalikes: Mapping[str, tuple[str, ...]]) -> Document | Exclusion:
+    """뉴스 검색 결과 한 건을 문서로 바꾼다. 바꿀 수 없으면 사유를 돌려준다.
+
+    lookalikes: 종목 코드 → 그 회사와 이름이 비슷한 다른 이름들.
+    """
+    missing = next((name for name in _NEWS_FIELDS if not isinstance(payload.get(name), str)), None)
+    if missing is not None:
+        return Exclusion("missing_field", missing)
+    code, link = payload["stock_code"], payload["link"]
+    if key != f"{code}:{link}":
+        return Exclusion("key_mismatch", "저장한 키와 내용의 종목·주소가 다릅니다")
+    title = clean_news_title(payload["title"])
+    if not title:
+        return Exclusion("empty_title")
+    corp_name = clean_text(payload["corp_name"])
+    if not corp_name:
+        return Exclusion("empty_corp_name")
+    published = _published_moment(payload["published_at"])
+    if published is None:
+        return Exclusion("invalid_time", payload["published_at"][:40])
+    stock = Stock(code, corp_name, clean_text(payload["query"]), lookalikes.get(code, ()))
+    not_about = _not_about_the_company(stock, title)
+    if not_about is not None:
+        return not_about
+    published = published.astimezone(KST)   # 날짜와 시각은 한국 시간으로 적는다
+    try:
+        return Document(doc_id=news_doc_id(code, link), source="news", stock_code=code,
+                        corp_name=corp_name, title=title,
+                        pub_date=published.date(), pub_time=published.time())
+    except InvalidDocument as error:
+        return Exclusion("invalid_document", str(error)[:200])
+
+
+Converter = Callable[[str, dict], Document | Exclusion]
+
+
+def news_converter(stocks: Iterable[Stock]) -> Converter:
+    """종목 목록에 적힌 '비슷한 다른 이름'을 아는 뉴스 정제 함수를 만든다."""
+    lookalikes = {stock.code: stock.lookalikes for stock in stocks}
+    return lambda key, payload: news_document(key, payload, lookalikes)
+
+
+# ── 원본 전체 ─────────────────────────────────────────────────────────────────
+
+# 설정 없이 바꿀 수 있는 출처. 뉴스는 종목 목록이 있어야 하므로 news_converter로 만들어 넘긴다.
+_CONVERTERS: dict[str, Converter] = {
     "dart": dart_document,
 }
 
 
-def normalize(conn: sqlite3.Connection, raw_dir: Path, source: str) -> NormalizeResult:
+def normalize(conn: sqlite3.Connection, raw_dir: Path, source: str,
+              convert: Converter | None = None) -> NormalizeResult:
     """그 출처의 원본을 모두 읽어 문서와 뺀 목록을 채운다.
 
     하루 치를 한 묶음으로 넣는다. 중간에 오류가 나면 그날 것은 들어가지 않는다.
     항상 원본 전체를 읽는다. 일부만 읽으면 건수 검사(원본 = 문서 + 뺀 것)를 할 수 없기 때문이다.
     """
-    try:
-        convert = _CONVERTERS[source]
-    except KeyError:
-        raise ValueError(f"정제 방법을 모르는 출처입니다: {source!r}") from None
+    if convert is None and source not in _CONVERTERS:
+        raise ValueError(f"정제 방법을 모르는 출처입니다: {source!r}")
+    convert = convert or _CONVERTERS[source]
     result = NormalizeResult()
     first_seen: set[str] = set()
     for day in raw_days(raw_dir, source):

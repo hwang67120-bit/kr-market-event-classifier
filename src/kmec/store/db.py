@@ -264,6 +264,12 @@ def excluded_raw_keys(conn: sqlite3.Connection, source: str) -> set[str]:
     return {row[0] for row in conn.execute("SELECT raw_key FROM excluded WHERE source = ?", (source,))}
 
 
+def exclusion_reasons(conn: sqlite3.Connection, source: str) -> dict[str, str]:
+    """뺀 원본의 키 → 사유."""
+    rows = conn.execute("SELECT raw_key, reason FROM excluded WHERE source = ?", (source,))
+    return {raw_key: reason for raw_key, reason in rows}
+
+
 def excluded_by_reason(conn: sqlite3.Connection, source: str) -> dict[str, int]:
     rows = conn.execute(
         "SELECT reason, count(*) FROM excluded WHERE source = ? GROUP BY reason ORDER BY reason",

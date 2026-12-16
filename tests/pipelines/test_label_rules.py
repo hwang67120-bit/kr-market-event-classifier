@@ -139,7 +139,7 @@ def test_new_filings_are_labeled_on_the_next_run(settings, conn, categories, rul
 
 
 def test_news_is_not_labeled_by_rules(settings, conn, categories, rules, filings):
-    news = Document(news_doc_id("https://example.com/a"), "news", "000001", "시험회사1",
+    news = Document(news_doc_id("000001", "https://example.com/a"), "news", "000001", "시험회사1",
                     "시험회사1, 유상증자 결정", date(2026, 1, 2))
     add_document(conn, news, "https://example.com/a")
     counts = label_filings_by_rules(settings, conn, categories, rules, now=lambda: NOW)
@@ -174,7 +174,7 @@ def test_a_new_rules_version_labels_side_by_side(repo, settings, conn, categorie
 
 
 def test_a_stray_label_under_the_same_labeler_is_caught(settings, conn, categories, rules, filings):
-    news = Document(news_doc_id("https://example.com/a"), "news", "000001", "시험회사1", "뉴스 제목",
+    news = Document(news_doc_id("000001", "https://example.com/a"), "news", "000001", "시험회사1", "뉴스 제목",
                     date(2026, 1, 2))
     add_document(conn, news, "https://example.com/a")
     add_label(conn, Label(news.doc_id, rules.labeler, "other", categories.version), NOW)

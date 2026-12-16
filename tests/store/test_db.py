@@ -19,6 +19,7 @@ from kmec.store.db import (
     documents_per_stock,
     excluded_raw_keys,
     excluded_by_reason,
+    exclusion_reasons,
     get_document,
     iter_documents,
     transaction,
@@ -27,7 +28,7 @@ from kmec.store.db import (
 # 아래 값은 모두 시험용으로 지어낸 것이다.
 DART = Document("dart:20260102000001", "dart", "000000", "가나다전자",
                 "단일판매ㆍ공급계약체결", date(2026, 1, 2))
-NEWS = Document(news_doc_id("https://example.com/a"), "news", "000000", "가나다전자",
+NEWS = Document(news_doc_id("000001", "https://example.com/a"), "news", "000000", "가나다전자",
                 "가나다전자, 대규모 공급계약 체결", date(2026, 1, 3), time(9, 30))
 
 
@@ -140,6 +141,10 @@ def test_excluded_records_keep_their_reason(conn):
     assert count_excluded(conn, "news") == 3
     assert count_excluded(conn, "dart") == 0
     assert excluded_by_reason(conn, "news") == {"duplicate_title": 2, "empty_title": 1}
+    assert exclusion_reasons(conn, "news") == {
+        "https://example.com/b": "duplicate_title", "https://example.com/c": "empty_title",
+        "https://example.com/d": "duplicate_title"}
+    assert exclusion_reasons(conn, "dart") == {}
 
 
 def test_the_same_exclusion_twice_is_stored_once(conn):
