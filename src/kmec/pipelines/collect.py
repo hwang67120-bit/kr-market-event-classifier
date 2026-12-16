@@ -15,7 +15,7 @@ import sys
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta, timezone
 
-from kmec.collect.dart import DartClient
+from kmec.collect.dart import DartClient, FilingListSource
 from kmec.collect.http import Throttle
 from kmec.domain.settings import Settings, find_config_dir, load_settings, secret
 from kmec.store.db import connect
@@ -38,7 +38,7 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def collect_dart(settings: Settings, conn: sqlite3.Connection, client: DartClient,
+def collect_dart(settings: Settings, conn: sqlite3.Connection, client: FilingListSource,
                  first: date, last: date, *,
                  now: Callable[[], datetime] = _utc_now) -> dict:
     """기간의 공시 목록을 하루씩, 시장별로 받아 원본 파일에 덧붙인다. 건수 요약을 돌려준다."""
@@ -79,6 +79,18 @@ def collect_dart(settings: Settings, conn: sqlite3.Connection, client: DartClien
         return dict(counts)
 
 
+def make_dart_client(settings: Settings) -> DartClient:
+    """설정과 인증키로 DART 수집기를 만든다. 인증키가 없으면 MissingSecret."""
+    api_key = secret("DART_API_KEY", env_file=settings.env_file)
+    return DartClient(
+        api_key,
+        throttle=Throttle(settings.dart.min_interval_seconds),
+        page_count=settings.dart.page_count,
+        timeout=settings.dart.timeout_seconds,
+        attempts=settings.dart.attempts,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.collect",
                                      description="바깥에서 자료를 받아 원본 파일에 덧붙입니다.")
@@ -90,14 +102,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     settings = load_settings(find_config_dir())
-    api_key = secret("DART_API_KEY", env_file=settings.env_file)
-    client = DartClient(
-        api_key,
-        throttle=Throttle(settings.dart.min_interval_seconds),
-        page_count=settings.dart.page_count,
-        timeout=settings.dart.timeout_seconds,
-        attempts=settings.dart.attempts,
-    )
+    client = make_dart_client(settings)
     conn = connect(settings.db_file)
     try:
         counts = collect_dart(settings, conn, client, args.first, args.last)

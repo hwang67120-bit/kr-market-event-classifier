@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Protocol
 
 from kmec.collect.http import Throttle, call_with_retries, get_json
 
@@ -64,6 +65,13 @@ _STATUS_ERRORS = {
 class DayResult:
     items: tuple[dict, ...]
     reported_total: int  # DART가 알려 준 총 건수
+
+
+class FilingListSource(Protocol):
+    """하루 치 공시 목록을 내주는 것. DART 수집기와 견본 수집기가 이 모양이다."""
+    requests_made: int
+
+    def fetch_day(self, day: date, corp_cls: str) -> DayResult: ...
 
 
 class DartClient:

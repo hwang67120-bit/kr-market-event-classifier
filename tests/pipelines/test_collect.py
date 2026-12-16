@@ -230,3 +230,18 @@ def test_the_documented_command_line_really_starts():
                           cwd=repo_root, env=env, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr[-500:]
     assert "--from" in done.stdout and "--to" in done.stdout
+
+
+def test_dart_client_is_built_from_the_settings(repo, settings, monkeypatch):
+    """요청 간격 같은 값은 설정에서 온다. 코드에 박아 둔 값으로 돌지 않는다."""
+    monkeypatch.setenv("DART_API_KEY", API_KEY)
+    intervals = []
+
+    def recording_throttle(seconds):
+        intervals.append(seconds)
+        return Throttle(0)
+
+    monkeypatch.setattr(collect_pipeline, "Throttle", recording_throttle)
+    client = collect_pipeline.make_dart_client(settings)
+    assert intervals == [settings.dart.min_interval_seconds] == [1.0]
+    assert (client._page_count, client._timeout, client._attempts) == (100, 30, 3)
