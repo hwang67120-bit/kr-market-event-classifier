@@ -44,6 +44,15 @@ python -m pytest
 
 인터넷과 GPU 없이 돕니다.
 
+## 실행
+
+저장소 폴더에서 실행합니다. 패키지를 설치하지 않고 쓰므로 `PYTHONPATH=src`를 앞에 붙입니다.
+
+```bash
+# 공시 목록 받기 (인증키는 .env 에)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
+```
+
 ## 자료 출처
 
 | 자료 | 출처 | 조건 |

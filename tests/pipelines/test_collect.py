@@ -1,4 +1,7 @@
+import os
 import shutil
+import subprocess
+import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -213,3 +216,17 @@ def test_main_accepts_dates_without_dashes(repo, monkeypatch):
     )
     assert collect_pipeline.main(["dart", "--from", "20260102", "--to", "20260102"]) == 0
     assert {call["bgn_de"] for call in fake.calls} == {"20260102"}
+
+
+def test_the_documented_command_line_really_starts():
+    """문서에 적은 실행 방법(PYTHONPATH=src python -m ...)이 실제로 도는지 본다.
+
+    함수를 직접 부르는 시험만으로는, 명령으로 실행했을 때 모듈을 못 찾는 문제를 잡지 못한다.
+    """
+    repo_root = Path(__file__).resolve().parents[2]
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "DART_API_KEY")}
+    env["PYTHONPATH"] = "src"
+    done = subprocess.run([sys.executable, "-m", "kmec.pipelines.collect", "--help"],
+                          cwd=repo_root, env=env, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr[-500:]
+    assert "--from" in done.stdout and "--to" in done.stdout

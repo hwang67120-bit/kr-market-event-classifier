@@ -1,8 +1,9 @@
 """바깥에서 자료를 받아 원본 파일에 덧붙인다.
 
-    python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
+    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
 
 지금은 DART 공시 목록만 받는다. 저장소 폴더에서 실행한다.
+패키지를 설치하지 않았으므로 PYTHONPATH=src 를 앞에 붙여야 한다.
 인증키는 환경 변수 DART_API_KEY 나 저장소 폴더의 .env 파일에서 읽는다.
 
 중간에 실패해도 그때까지 받은 날의 원본은 파일에 남는다. 같은 기간으로 다시 돌리면
