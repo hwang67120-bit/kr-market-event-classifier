@@ -73,6 +73,10 @@ class Settings:
         return self.config_dir / "split.toml"
 
     @property
+    def rules_file(self) -> Path:
+        return self.config_dir / "label_rules.toml"
+
+    @property
     def raw_dir(self) -> Path:
         return self.data_dir / "raw"
 

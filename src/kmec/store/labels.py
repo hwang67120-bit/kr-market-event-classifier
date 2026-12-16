@@ -1,0 +1,73 @@
+"""라벨을 넣고 세는 곳 (docs/design.md 4번).
+
+지키는 것:
+- 한 문서에 한 라벨러는 라벨을 하나만 붙인다.
+- 이미 붙은 라벨은 다른 내용으로 덮어쓰지 않는다. 조건이 바뀌었으면 라벨러 이름을 바꿔 새로 붙인다.
+"""
+import sqlite3
+from datetime import datetime
+
+from kmec.domain.label import Label
+from kmec.store.clock import utc_stamp
+from kmec.store.db import Conflict
+
+
+def _to_label(row: sqlite3.Row) -> Label:
+    return Label(row["doc_id"], row["labeler"], row["category"], row["category_version"],
+                 row["evidence"])
+
+
+def get_label(conn: sqlite3.Connection, doc_id: str, labeler: str) -> Label | None:
+    row = conn.execute("SELECT * FROM label WHERE doc_id = ? AND labeler = ?",
+                       (doc_id, labeler)).fetchone()
+    return _to_label(row) if row is not None else None
+
+
+def add_label(conn: sqlite3.Connection, label: Label, created_at: datetime,
+              run_id: int | None = None) -> bool:
+    """라벨을 넣는다. 똑같은 라벨이 이미 있으면 False, 새로 넣었으면 True.
+
+    같은 문서에 같은 라벨러가 다른 내용을 붙이려 하면 Conflict.
+    """
+    existing = get_label(conn, label.doc_id, label.labeler)
+    if existing is not None:
+        if existing == label:
+            return False
+        raise Conflict(
+            f"{label.labeler}가 {label.doc_id}에 이미 다른 라벨을 붙였습니다 "
+            f"(있던 것: {existing.category}, 넣으려는 것: {label.category})"
+        )
+    try:
+        conn.execute(
+            "INSERT INTO label (doc_id, labeler, category, category_version, evidence, run_id, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (label.doc_id, label.labeler, label.category, label.category_version, label.evidence,
+             run_id, utc_stamp(created_at)),
+        )
+    except sqlite3.IntegrityError as error:
+        raise ValueError(f"라벨을 넣을 수 없습니다 (없는 문서이거나 없는 실행): {error}") from error
+    return True
+
+
+def count_labels(conn: sqlite3.Connection, labeler: str) -> int:
+    return conn.execute("SELECT count(*) FROM label WHERE labeler = ?", (labeler,)).fetchone()[0]
+
+
+def count_labels_by_category(conn: sqlite3.Connection, labeler: str) -> dict[str, int]:
+    rows = conn.execute(
+        "SELECT category, count(*) FROM label WHERE labeler = ? GROUP BY category ORDER BY category",
+        (labeler,),
+    )
+    return {category: count for category, count in rows}
+
+
+def most_common_titles(conn: sqlite3.Connection, labeler: str, category: str,
+                       limit: int) -> list[tuple[str, int]]:
+    """그 라벨러가 그 범주를 붙인 문서들의 제목을 많은 순으로 돌려준다: (제목, 건수)."""
+    rows = conn.execute(
+        "SELECT document.title, count(*) AS n FROM label JOIN document USING (doc_id)"
+        " WHERE label.labeler = ? AND label.category = ?"
+        " GROUP BY document.title ORDER BY n DESC, document.title LIMIT ?",
+        (labeler, category, limit),
+    )
+    return [(title, count) for title, count in rows]

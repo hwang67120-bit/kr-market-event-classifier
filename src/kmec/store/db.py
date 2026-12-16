@@ -62,7 +62,7 @@ CREATE TABLE label (
     labeler           TEXT NOT NULL,
     category          TEXT NOT NULL,
     category_version  INTEGER NOT NULL,
-    raw_response      TEXT,
+    evidence          TEXT,
     run_id            INTEGER REFERENCES run (run_id),
     created_at        TEXT NOT NULL,
     PRIMARY KEY (doc_id, labeler)

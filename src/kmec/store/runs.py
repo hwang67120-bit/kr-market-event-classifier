@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from kmec.store.clock import utc_stamp
+
 
 class RunStateError(RuntimeError):
     """없는 실행이거나 이미 끝난 실행을 다시 끝내려 했다."""
@@ -31,12 +33,6 @@ class Run:
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _stamp(moment: datetime) -> str:
-    if not isinstance(moment, datetime) or moment.tzinfo is None:
-        raise ValueError("시각에는 시간대가 있어야 합니다")
-    return moment.astimezone(timezone.utc).isoformat()
 
 
 def _json(value: dict, name: str) -> str:
@@ -54,7 +50,7 @@ def start_run(conn: sqlite3.Connection, kind: str, started_at: datetime,
         raise ValueError("실행의 종류가 비어 있습니다")
     cursor = conn.execute(
         "INSERT INTO run (kind, status, started_at, code_commit, config) VALUES (?, 'running', ?, ?, ?)",
-        (kind, _stamp(started_at), code_commit, _json(config or {}, "config")),
+        (kind, utc_stamp(started_at), code_commit, _json(config or {}, "config")),
     )
     return cursor.lastrowid
 
@@ -64,7 +60,7 @@ def _close(conn: sqlite3.Connection, run_id: int, status: str, finished_at: date
     cursor = conn.execute(
         "UPDATE run SET status = ?, finished_at = ?, counts = ?, error = ? "
         "WHERE run_id = ? AND status = 'running'",
-        (status, _stamp(finished_at), _json(counts, "counts"), error, run_id),
+        (status, utc_stamp(finished_at), _json(counts, "counts"), error, run_id),
     )
     if cursor.rowcount != 1:
         raise RunStateError(f"진행 중인 실행이 아닙니다: {run_id}")

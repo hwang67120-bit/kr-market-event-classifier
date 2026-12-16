@@ -45,6 +45,7 @@ def test_relative_data_dir_is_under_the_repository(tmp_path):
     assert settings.data_dir == repo / "data"
     assert settings.categories_file == configs.resolve() / "categories.toml"
     assert settings.split_file == configs.resolve() / "split.toml"
+    assert settings.rules_file == configs.resolve() / "label_rules.toml"
     assert settings.raw_dir == settings.data_dir / "raw"
     assert settings.db_file == settings.data_dir / "kmec.db"
     assert settings.env_file == repo / ".env"
