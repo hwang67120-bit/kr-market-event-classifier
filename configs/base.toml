@@ -19,3 +19,22 @@ attempts = 3
 corp_classes = ["Y", "K"]
 # 실행 한 번이 보낼 수 있는 요청 수. DART의 하루 한도(20,000건)보다 훨씬 작게 둔다.
 max_requests_per_run = 2000
+
+[llm]
+# LLM 서버(Ollama)의 주소. LLM이 다른 컴퓨터에 있으면 configs/local.toml 에 그 컴퓨터의 주소를 적는다.
+base_url = "http://127.0.0.1:11434"
+# 라벨을 붙일 모델. 라벨러 이름에 들어간다 (예: llm:qwen2.5-latest:p1).
+model = "qwen2.5:latest"
+# 프롬프트(모델에게 주는 지시문)의 판. configs/prompts/label_p<판>.toml 을 읽는다.
+prompt_version = 1
+# 문맥 길이: 모델이 한 번에 읽는 글의 양(토큰). 적지 않으면 서버 기본값으로 돌아 결과가 달라질 수 있다.
+num_ctx = 2048
+# 답의 최대 길이(토큰). 범주 하나만 받으므로 짧게 둔다.
+max_output_tokens = 40
+timeout_seconds = 120
+# 서버에 닿지 못할 때 한 건을 몇 번까지 물어보는가 (처음 한 번 포함).
+attempts = 3
+# 다시 묻기 전에 기다리는 시간(초).
+retry_wait_seconds = 10
+# 마지막 물음 뒤에 모델을 GPU 메모리에 남겨 두는 시간(초). 0이면 답하자마자 내린다.
+keep_alive_seconds = 60

@@ -93,3 +93,21 @@ def latest_labeled_documents(conn: sqlite3.Connection, labeler: str, source: str
         (labeler, source, limit),
     )
     return [LabeledDocument(document_from_row(row), _to_label(row)) for row in rows]
+
+
+_WITHOUT_LABEL = (" FROM document WHERE source = ? AND NOT EXISTS"
+                  " (SELECT 1 FROM label WHERE label.doc_id = document.doc_id AND label.labeler = ?)")
+
+
+def documents_without_label(conn: sqlite3.Connection, labeler: str, source: str,
+                            limit: int | None = None) -> list[Document]:
+    """그 출처의 문서 가운데 그 라벨러의 라벨이 아직 없는 것을 날짜순으로 돌려준다."""
+    rows = conn.execute(
+        "SELECT *" + _WITHOUT_LABEL + " ORDER BY pub_date, doc_id LIMIT ?",
+        (source, labeler, -1 if limit is None else limit),   # SQLite에서 LIMIT -1은 '끝까지'다
+    )
+    return [document_from_row(row) for row in rows]
+
+
+def count_documents_without_label(conn: sqlite3.Connection, labeler: str, source: str) -> int:
+    return conn.execute("SELECT count(*)" + _WITHOUT_LABEL, (source, labeler)).fetchone()[0]

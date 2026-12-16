@@ -1,0 +1,190 @@
+"""문서 제목에 LLM 라벨을 붙인다.
+
+    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_llm --source dart --demo --limit 20
+    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_llm --source news
+
+저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다.
+서버 주소와 모델은 configs/base.toml 의 [llm] 에 있다. 컴퓨터마다 다르면 configs/local.toml 에 적는다.
+
+한 건을 붙일 때마다 저장한다. 중간에 끊겨도 붙인 것은 남고, 다시 실행하면 남은 것부터 이어서 한다.
+"""
+import argparse
+import sqlite3
+import sys
+import time
+from collections.abc import Callable, Sequence
+from datetime import datetime, timezone
+
+from kmec.domain.categories import PARSE_FAIL, CategorySet, load_categories
+from kmec.domain.document import SOURCES, Document
+from kmec.domain.label import Label
+from kmec.domain.settings import LlmSettings, Settings, find_config_dir, load_settings
+from kmec.label.llm import LlmClient, LlmLabeler, load_prompt
+from kmec.label.ollama_client import LlmRequestRejected, LlmUnavailable, OllamaClient
+from kmec.store.db import connect, transaction
+from kmec.store.labels import (
+    add_label,
+    count_documents_without_label,
+    count_labels_by_category,
+    documents_without_label,
+)
+from kmec.store.runs import Run, current_commit, last_run, record_run
+
+RUN_KIND = "label_llm"
+
+
+class ModelNotOnServer(RuntimeError):
+    """설정에 적힌 모델이 LLM 서버에 없다."""
+
+
+class LlmStopped(RuntimeError):
+    """LLM 서버에서 답을 받지 못해 중간에 멈췄다. 그때까지 붙인 라벨은 저장되어 있다."""
+
+
+# main이 잡아서 '멈춤'으로 알리는 오류들
+STOPS = (LlmStopped, LlmUnavailable, LlmRequestRejected, ModelNotOnServer)
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def make_llm_labeler(settings: Settings, categories: CategorySet) -> LlmLabeler:
+    """설정대로 LLM 라벨러를 만든다. 아직 서버에 묻지는 않는다."""
+    llm = settings.llm
+    client = OllamaClient(llm.base_url, llm.model, num_ctx=llm.num_ctx,
+                          max_output_tokens=llm.max_output_tokens,
+                          timeout_seconds=llm.timeout_seconds,
+                          keep_alive_seconds=llm.keep_alive_seconds)
+    return LlmLabeler(client, load_prompt(settings.prompt_file, llm.prompt_version), categories)
+
+
+def _require_model(client: LlmClient) -> str:
+    digest = client.model_digest()
+    if digest is None:
+        raise ModelNotOnServer(f"LLM 서버에 모델이 없습니다: {client.model}")
+    return digest
+
+
+def _ask_until_answered(labeler: LlmLabeler, document: Document, llm: LlmSettings,
+                        sleep: Callable[[float], None]) -> Label:
+    """한 건을 묻는다. 서버에 닿지 못하면 기다렸다가 다시 묻고, 정한 횟수를 넘기면 멈춘다."""
+    reason = ""
+    for attempt in range(1, llm.attempts + 1):
+        try:
+            return labeler.label(document)
+        except LlmUnavailable as error:
+            reason = str(error)
+        if attempt < llm.attempts:
+            sleep(llm.retry_wait_seconds)
+    raise LlmStopped(f"{llm.attempts}번 물었지만 답을 받지 못했습니다 ({reason}). "
+                     "다시 실행하면 남은 것부터 이어서 합니다.")
+
+
+def _count_for_every_category(conn: sqlite3.Connection, labeler: str,
+                              categories: CategorySet) -> dict[str, int]:
+    """범주 목록의 순서대로, 0건인 범주도 넣어 돌려준다. 끝에 '답을 읽지 못함'이 붙는다."""
+    found = count_labels_by_category(conn, labeler)
+    return {key: found.get(key, 0) for key in (*categories.keys, PARSE_FAIL)}
+
+
+def _run_conditions(llm: LlmSettings, labeler: LlmLabeler, categories: CategorySet,
+                    source: str, limit: int | None) -> dict:
+    """실행 기록에 남기는 조건. 결과가 달라질 수 있는 것을 모두 적는다."""
+    return {"source": source, "labeler": labeler.labeler, "limit": limit, "model": llm.model,
+            "prompt_version": labeler.prompt.version,
+            "prompt_fingerprint": labeler.prompt.fingerprint,
+            "category_version": categories.version, "num_ctx": llm.num_ctx,
+            "max_output_tokens": llm.max_output_tokens}
+
+
+def _save_label(conn: sqlite3.Connection, run: Run, label: Label, created_at: datetime) -> None:
+    """라벨 한 건을 바로 저장하고, 실행 기록의 건수를 올린다."""
+    with transaction(conn):
+        add_label(conn, label, created_at, run.run_id)
+    run.counts["labeled"] += 1
+    if label.category == PARSE_FAIL:
+        run.counts["parse_fail"] += 1
+
+
+def label_documents_by_llm(settings: Settings, conn: sqlite3.Connection, categories: CategorySet,
+                           labeler: LlmLabeler, *, source: str, limit: int | None = None,
+                           now: Callable[[], datetime] = _utc_now,
+                           sleep: Callable[[float], None] = time.sleep,
+                           timer: Callable[[], float] = time.monotonic) -> dict:
+    """그 출처의 문서 가운데 이 라벨러의 라벨이 없는 것에 LLM 라벨을 붙인다. limit을 주면 그만큼만."""
+    llm = settings.llm
+    conditions = _run_conditions(llm, labeler, categories, source, limit)
+    with record_run(conn, RUN_KIND, code_commit=current_commit(settings.repo_dir),
+                    config=conditions, clock=now) as run:
+        counts = run.counts
+        counts.update(labeled=0, parse_fail=0, seconds=0.0)
+        # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
+        counts["model_digest"] = _require_model(labeler.client)
+        started = timer()
+        for document in documents_without_label(conn, labeler.labeler, source, limit):
+            label = _ask_until_answered(labeler, document, llm, sleep)
+            _save_label(conn, run, label, now())
+            counts["seconds"] = round(timer() - started, 2)
+        counts["remaining"] = count_documents_without_label(conn, labeler.labeler, source)
+        counts["by_category"] = _count_for_every_category(conn, labeler.labeler, categories)
+        return dict(counts)
+
+
+def _print_report(categories: CategorySet, labeler: LlmLabeler, source: str, counts: dict) -> None:
+    labeled, seconds = counts["labeled"], counts["seconds"]
+    per_document = f"건당 {seconds / labeled:.2f}초" if labeled else "건당 시간 없음"
+    print(f"[LLM 라벨] 라벨러 {labeler.labeler} (범주 {categories.version}판), 출처 {source}")
+    print(f"[LLM 라벨] 이번에 붙인 것 {labeled}건, 그중 답을 읽지 못한 것 {counts['parse_fail']}건, "
+          f"아직 안 붙인 것 {counts['remaining']}건")
+    print(f"[LLM 라벨] 걸린 시간 {seconds:.1f}초 ({per_document})")
+    print("[LLM 라벨] 범주별 건수 (이 라벨러가 지금까지 붙인 것)")
+    for key, count in counts["by_category"].items():
+        name = "답을 읽지 못함" if key == PARSE_FAIL else categories.get(key).name
+        print(f"[LLM 라벨]   {name} ({key}): {count}건")
+
+
+def _print_stop(conn: sqlite3.Connection, error: Exception) -> None:
+    run = last_run(conn, RUN_KIND)
+    labeled = run["counts"].get("labeled", 0) if run else 0
+    print(f"[LLM 라벨] 멈춤: {error}")
+    print(f"[LLM 라벨] 멈추기 전에 붙여서 저장한 것 {labeled}건")
+
+
+def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.label_llm",
+                                     description="문서 제목에 LLM 라벨을 붙입니다.")
+    parser.add_argument("--source", required=True, choices=SOURCES,
+                        help="어느 출처의 문서에 붙일지 (dart = 공시, news = 뉴스)")
+    parser.add_argument("--limit", type=int, default=None,
+                        help="이번에 몇 건까지 붙일지 (적지 않으면 남은 것 모두)")
+    parser.add_argument("--demo", action="store_true", help="견본 자료에 붙입니다")
+    args = parser.parse_args(argv)
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit은 1 이상이어야 합니다")
+    return args
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _read_arguments(argv)
+    settings = load_settings(find_config_dir())
+    if args.demo:
+        settings = settings.for_demo()
+    categories = load_categories(settings.categories_file)
+    labeler = make_llm_labeler(settings, categories)
+    conn = connect(settings.db_file)
+    try:
+        try:
+            counts = label_documents_by_llm(settings, conn, categories, labeler,
+                                            source=args.source, limit=args.limit)
+        except STOPS as error:
+            _print_stop(conn, error)
+            return 1
+    finally:
+        conn.close()
+    _print_report(categories, labeler, args.source, counts)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

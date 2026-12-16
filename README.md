@@ -2,7 +2,7 @@
 
 한국 상장사의 공시와 뉴스 제목을 매일 모아 "무슨 사건인지"를 분류하고 화면으로 보여 주는 서비스입니다.
 
-**상태: MVP(가장 작은 완성품)까지 만들었습니다. 견본 공시(지어낸 공시)로 수집 → 정제 → 규칙 라벨 한 바퀴가 돌고, 그 결과가 화면에 나옵니다. 실제 호출은 아직 하지 않았고(인증키 발급 전), 받은 자료도 측정한 숫자도 없습니다.**
+**상태: MVP(가장 작은 완성품)까지 만들었습니다. 견본 공시(지어낸 공시)로 수집 → 정제 → 규칙 라벨 한 바퀴가 돌고, 그 결과가 화면에 나옵니다. LLM 라벨(제목을 로컬 LLM에 물어 범주를 붙이는 것)은 명령으로 돌릴 수 있고, 화면에는 아직 없습니다. 실제 공시와 뉴스는 아직 받지 않았고(인증키 발급 전), 측정한 숫자도 없습니다.**
 
 ## 바로 해 보기 (인증키 없이)
 
@@ -88,7 +88,19 @@ PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart --stocks 000001
 
 # 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_rules
+
+# 견본 공시 20건에 LLM 라벨 붙이기 (LLM 서버가 켜져 있어야 함. 아래 설명 참고)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_llm --source dart --demo --limit 20
 ```
+
+LLM 라벨은 로컬 LLM 서버(Ollama)를 부릅니다. 서버 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다).
+
+```toml
+[llm]
+base_url = "http://<LLM이 있는 컴퓨터의 주소>:11434"
+```
+
+중간에 끊겨도 붙인 라벨은 남고, 같은 명령을 다시 실행하면 남은 것부터 이어서 합니다.
 
 ## 자료 출처
 

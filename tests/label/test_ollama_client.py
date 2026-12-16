@@ -1,0 +1,96 @@
+"""LLM 서버를 부르는 코드를, 이 컴퓨터 안에 띄운 가짜 서버로 본다."""
+import pytest
+from fake_llm_server import FakeLlmServer, chat_reply, error_reply, unused_local_url
+
+from kmec.label.ollama_client import FIXED_SEED, LlmRequestRejected, LlmUnavailable, OllamaClient
+
+SHAPE = {"type": "object", "properties": {"category": {"type": "string", "enum": ["a", "b"]}},
+         "required": ["category"]}
+
+
+@pytest.fixture
+def server():
+    fake = FakeLlmServer().start()
+    yield fake
+    fake.stop()
+
+
+def client_for(url: str, **changes) -> OllamaClient:
+    values = dict(base_url=url, model="fake-model:1b", num_ctx=2048, max_output_tokens=40,
+                  timeout_seconds=5, keep_alive_seconds=60)
+    return OllamaClient(**{**values, **changes})
+
+
+def test_answer_is_the_text_the_model_wrote(server):
+    server.chat_replies.append(chat_reply('{"category": "a"}'))
+    assert client_for(server.url).answer("지시문", "제목: 가", SHAPE) == '{"category": "a"}'
+
+
+def test_the_request_fixes_everything_that_could_change_the_answer(server):
+    server.chat_replies.append(chat_reply("{}"))
+    client_for(server.url, num_ctx=1024, max_output_tokens=16, keep_alive_seconds=0).answer(
+        "지시문", "제목: 유상증자 결정", SHAPE)
+    method, path, body = server.received[0]
+    assert (method, path) == ("POST", "/api/chat")
+    assert body == {
+        "model": "fake-model:1b",
+        "messages": [{"role": "system", "content": "지시문"},
+                     {"role": "user", "content": "제목: 유상증자 결정"}],
+        "stream": False,
+        "format": SHAPE,
+        "options": {"temperature": 0, "seed": FIXED_SEED, "num_ctx": 1024, "num_predict": 16},
+        "keep_alive": 0,
+    }
+
+
+def test_korean_text_arrives_unbroken(server):
+    server.chat_replies.append(chat_reply('{"category": "가나다"}'))
+    assert client_for(server.url).answer("가", "나", SHAPE) == '{"category": "가나다"}'
+    assert server.chat_bodies[0]["messages"][1]["content"] == "나"
+
+
+def test_model_digest_is_read_from_the_model_list(server):
+    assert client_for(server.url).model_digest() == "sha256:fake-digest"
+    assert server.received[0][:2] == ("GET", "/api/tags")
+
+
+def test_model_digest_is_none_when_the_server_does_not_have_the_model(server):
+    assert client_for(server.url, model="other-model:7b").model_digest() is None
+
+
+def test_a_server_error_is_worth_asking_again(server):
+    server.chat_replies.append(error_reply(503, "모델을 올리는 중"))
+    with pytest.raises(LlmUnavailable, match="응답 코드 503: 모델을 올리는 중"):
+        client_for(server.url).answer("가", "나", SHAPE)
+
+
+def test_a_rejected_request_is_not_worth_asking_again(server):
+    server.chat_replies.append(error_reply(404, "model 'x' not found"))
+    with pytest.raises(LlmRequestRejected, match="응답 코드 404: model 'x' not found"):
+        client_for(server.url).answer("가", "나", SHAPE)
+
+
+def test_a_slow_server_times_out(server):
+    server.delay_seconds = 1.0
+    server.chat_replies.append(chat_reply("{}"))
+    with pytest.raises(LlmUnavailable, match="닿지 못했습니다"):
+        client_for(server.url, timeout_seconds=0.2).answer("가", "나", SHAPE)
+
+
+def test_a_server_that_is_off_is_unavailable():
+    with pytest.raises(LlmUnavailable, match="닿지 못했습니다"):
+        client_for(unused_local_url()).answer("가", "나", SHAPE)
+
+
+@pytest.mark.parametrize("payload", [b"<html>", b"[1, 2]", b'{"message": {}}', b'{"message": "x"}',
+                                      b'{"message": {"content": 3}}'])
+def test_a_reply_without_text_is_unavailable(server, payload):
+    server.chat_replies.append((200, payload))
+    with pytest.raises(LlmUnavailable):
+        client_for(server.url).answer("가", "나", SHAPE)
+
+
+def test_an_empty_answer_is_still_an_answer(server):
+    """빈 답은 서버 탈이 아니다. 읽지 못한 답으로 남길 수 있게 그대로 돌려준다."""
+    server.chat_replies.append(chat_reply(""))
+    assert client_for(server.url).answer("가", "나", SHAPE) == ""

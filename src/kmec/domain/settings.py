@@ -4,6 +4,7 @@
 비밀 값(인증키)은 설정 파일에 두지 않고 환경 변수나 .env 파일에서만 읽는다.
 """
 import os
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
@@ -17,6 +18,9 @@ _DART_CORP_CLASSES = {"Y", "K", "N", "E"}
 _DART_MAX_PAGE_COUNT = 100
 _DART_DAILY_LIMIT = 20000
 
+_SERVER_URL = re.compile(r"https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?")   # 주소와 포트까지. 뒤에 경로를 붙이지 않는다
+_MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\-]*")
+
 
 class InvalidSettings(ValueError):
     """설정 파일이 규칙에 맞지 않는다."""
@@ -24,6 +28,15 @@ class InvalidSettings(ValueError):
 
 class MissingSecret(RuntimeError):
     """필요한 비밀 값이 없다. 오류 글에는 이름만 적고 값은 적지 않는다."""
+
+
+def _require_number(owner: object, table: str, name: str, low: float, high: float, *,
+                    whole: bool) -> None:
+    """설정값 하나가 정한 범위의 숫자인지 본다. whole이면 정수만 받는다."""
+    value = getattr(owner, name)
+    kinds = (int,) if whole else (int, float)
+    if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
+        raise InvalidSettings(f"{table}.{name}은 {low}~{high} 사이의 숫자여야 합니다: {value!r}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,10 +50,7 @@ class DartSettings:
 
     def __post_init__(self) -> None:
         def number(name: str, low: float, high: float, whole: bool) -> None:
-            value = getattr(self, name)
-            kinds = (int,) if whole else (int, float)
-            if isinstance(value, bool) or not isinstance(value, kinds) or not low <= value <= high:
-                raise InvalidSettings(f"dart.{name}은 {low}~{high} 사이의 숫자여야 합니다: {value!r}")
+            _require_number(self, "dart", name, low, high, whole=whole)
 
         # 초당 두 번을 넘지 않게 0.5초를 하한으로 둔다.
         number("min_interval_seconds", 0.5, 3600, whole=False)
@@ -56,10 +66,43 @@ class DartSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class LlmSettings:
+    """LLM 서버(Ollama)에 물을 때 쓰는 값 (docs/design.md 8번)."""
+    base_url: str
+    model: str
+    prompt_version: int
+    num_ctx: int
+    max_output_tokens: int
+    timeout_seconds: float
+    attempts: int
+    retry_wait_seconds: float
+    keep_alive_seconds: int
+
+    def __post_init__(self) -> None:
+        def number(name: str, low: float, high: float, whole: bool) -> None:
+            _require_number(self, "llm", name, low, high, whole=whole)
+
+        if not isinstance(self.base_url, str) or not _SERVER_URL.fullmatch(self.base_url):
+            raise InvalidSettings(
+                f"llm.base_url은 http://주소:포트 꼴이어야 합니다 (끝에 / 없이): {self.base_url!r}"
+            )
+        if not isinstance(self.model, str) or not _MODEL_NAME.fullmatch(self.model):
+            raise InvalidSettings(f"llm.model은 모델 이름이어야 합니다: {self.model!r}")
+        number("prompt_version", 1, 999, whole=True)
+        number("num_ctx", 512, 32768, whole=True)
+        number("max_output_tokens", 8, 512, whole=True)
+        number("timeout_seconds", 1, 3600, whole=False)
+        number("attempts", 1, 10, whole=True)
+        number("retry_wait_seconds", 0, 3600, whole=False)
+        number("keep_alive_seconds", 0, 3600, whole=True)
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     config_dir: Path
     data_dir: Path
     dart: DartSettings
+    llm: LlmSettings
 
     @property
     def repo_dir(self) -> Path:
@@ -76,6 +119,11 @@ class Settings:
     @property
     def rules_file(self) -> Path:
         return self.config_dir / "label_rules.toml"
+
+    @property
+    def prompt_file(self) -> Path:
+        """설정에 적힌 판의 라벨 프롬프트 파일."""
+        return self.config_dir / "prompts" / f"label_p{self.llm.prompt_version}.toml"
 
     @property
     def demo_filings_file(self) -> Path:
@@ -131,11 +179,21 @@ def _merge_local(merged: dict, local: dict) -> None:
         merged[table] = {**merged[table], **values}
 
 
-def _dart_settings(table: object) -> DartSettings:
-    names = DartSettings.__dataclass_fields__.keys()
+def _require_exact_names(table: object, settings_class: type, table_name: str) -> dict:
+    """표에 그 설정의 항목이 빠짐없이, 모르는 항목 없이 들어 있는지 본다."""
+    names = settings_class.__dataclass_fields__.keys()
     if not isinstance(table, dict) or set(table) != set(names):
         found = sorted(table) if isinstance(table, dict) else table
-        raise InvalidSettings(f"[dart]에는 {sorted(names)}가 있어야 합니다: {found!r}")
+        raise InvalidSettings(f"[{table_name}]에는 {sorted(names)}가 있어야 합니다: {found!r}")
+    return table
+
+
+def _llm_settings(table: object) -> LlmSettings:
+    return LlmSettings(**_require_exact_names(table, LlmSettings, "llm"))
+
+
+def _dart_settings(table: object) -> DartSettings:
+    table = _require_exact_names(table, DartSettings, "dart")
     classes = table["corp_classes"]
     if not isinstance(classes, list) or not all(isinstance(c, str) for c in classes):
         raise InvalidSettings(f"dart.corp_classes는 글자의 목록이어야 합니다: {classes!r}")
@@ -148,12 +206,13 @@ def load_settings(config_dir: Path) -> Settings:
     local_file = config_dir / "local.toml"
     if local_file.is_file():
         _merge_local(merged, _read(local_file))
-    unknown = set(merged) - {"paths", "dart"}
+    unknown = set(merged) - {"paths", "dart", "llm"}
     if unknown:
         raise InvalidSettings(f"모르는 표가 있습니다: {sorted(unknown)}")
     try:
         data_dir = merged["paths"]["data_dir"]
         dart_table = merged["dart"]
+        llm_table = merged["llm"]
     except (KeyError, TypeError) as error:
         raise InvalidSettings(f"설정에 빠진 항목이 있습니다: {error}") from None
     if not isinstance(data_dir, str) or not data_dir.strip():
@@ -163,7 +222,7 @@ def load_settings(config_dir: Path) -> Settings:
     if not data_path.is_absolute():
         data_path = config_dir.parent / data_path
     return Settings(config_dir=config_dir, data_dir=data_path.resolve(),
-                    dart=_dart_settings(dart_table))
+                    dart=_dart_settings(dart_table), llm=_llm_settings(llm_table))
 
 
 # ── 비밀 값 ───────────────────────────────────────────────────────────────────

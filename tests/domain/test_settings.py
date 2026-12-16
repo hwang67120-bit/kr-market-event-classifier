@@ -16,6 +16,17 @@ BASE = """
 [paths]
 data_dir = "data"
 
+[llm]
+base_url = "http://127.0.0.1:11434"
+model = "qwen2.5:latest"
+prompt_version = 1
+num_ctx = 2048
+max_output_tokens = 40
+timeout_seconds = 120
+attempts = 3
+retry_wait_seconds = 10
+keep_alive_seconds = 60
+
 [dart]
 min_interval_seconds = 1.0
 page_count = 100
@@ -69,6 +80,7 @@ def test_relative_data_dir_is_under_the_repository(tmp_path):
     assert settings.categories_file == configs.resolve() / "categories.toml"
     assert settings.split_file == configs.resolve() / "split.toml"
     assert settings.rules_file == configs.resolve() / "label_rules.toml"
+    assert settings.prompt_file == configs.resolve() / "prompts" / "label_p1.toml"
     assert settings.raw_dir == settings.data_dir / "raw"
     assert settings.db_file == settings.data_dir / "kmec.db"
     assert settings.env_file == repo / ".env"
@@ -104,7 +116,10 @@ def test_local_file_cannot_add_unknown_names(tmp_path, local):
     BASE.replace('data_dir = "data"', 'data_dir = ""'),        # 빈 값
     BASE.replace('data_dir = "data"', "data_dir = 3"),         # 글자가 아님
     BASE.split("[dart]")[0],                                   # [dart] 없음
-    BASE.replace("attempts = 3\n", ""),                        # dart 항목 하나 빠짐
+    BASE.replace("page_count = 100\n", ""),                    # dart 항목 하나 빠짐
+    BASE.replace('[llm]', '[lm]'),                             # [llm] 없음
+    BASE.replace("num_ctx = 2048\n", ""),                      # llm 항목 하나 빠짐
+    BASE.replace("num_ctx = 2048\n", "num_ctx = 2048\nnum_gpu = 1\n"),   # llm에 모르는 항목
     BASE + "extra = 1\n",                                      # dart에 모르는 항목
     BASE + "\n[news]\nx = 1\n",                                # 모르는 표
 ])
@@ -145,6 +160,57 @@ def test_dart_settings_are_read(tmp_path):
 def test_out_of_range_dart_values_are_rejected(tmp_path, line):
     with pytest.raises(InvalidSettings):
         load_settings(make_configs(tmp_path, local=f"[dart]\n{line}\n"))
+
+
+# ── LLM 설정의 범위 ───────────────────────────────────────────────────────────
+
+def test_llm_settings_are_read(tmp_path):
+    llm = load_settings(make_configs(tmp_path)).llm
+    assert (llm.base_url, llm.model, llm.prompt_version) == ("http://127.0.0.1:11434", "qwen2.5:latest", 1)
+    assert (llm.num_ctx, llm.max_output_tokens, llm.timeout_seconds) == (2048, 40, 120)
+    assert (llm.attempts, llm.retry_wait_seconds, llm.keep_alive_seconds) == (3, 10, 60)
+
+
+def test_another_computers_llm_address_goes_in_the_local_file(tmp_path):
+    local = '[llm]\nbase_url = "http://192.168.0.7:11434"\nprompt_version = 2\n'
+    settings = load_settings(make_configs(tmp_path, local=local))
+    assert settings.llm.base_url == "http://192.168.0.7:11434"
+    assert settings.llm.model == "qwen2.5:latest"                  # 적지 않은 값은 그대로
+    assert settings.prompt_file.name == "label_p2.toml"            # 프롬프트 판을 따라간다
+
+
+@pytest.mark.parametrize("line", [
+    'base_url = "127.0.0.1:11434"',              # http:// 없음
+    'base_url = "http://127.0.0.1:11434/"',      # 끝에 /
+    'base_url = "http://127.0.0.1:11434/api"',   # 경로가 붙음
+    'base_url = "ftp://127.0.0.1"',
+    'base_url = ""',
+    "base_url = 11434",
+    'model = ""',
+    'model = "qwen 2.5"',                        # 빈칸
+    "model = 7",
+    "prompt_version = 0",
+    'prompt_version = "1"',
+    "num_ctx = 256",                             # 너무 작음
+    "num_ctx = 2048.0",
+    "max_output_tokens = 4",
+    "max_output_tokens = 1000",
+    "timeout_seconds = 0",
+    "attempts = 0",
+    "attempts = 11",
+    "retry_wait_seconds = -1",
+    "keep_alive_seconds = -1",
+    "keep_alive_seconds = 1.5",
+    "keep_alive_seconds = true",
+])
+def test_out_of_range_llm_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, local=f"[llm]\n{line}\n"))
+
+
+def test_an_https_address_and_a_host_name_are_fine(tmp_path):
+    local = '[llm]\nbase_url = "https://gpu-pc.local"\n'
+    assert load_settings(make_configs(tmp_path, local=local)).llm.base_url == "https://gpu-pc.local"
 
 
 # ── 설정 폴더 찾기 ────────────────────────────────────────────────────────────
