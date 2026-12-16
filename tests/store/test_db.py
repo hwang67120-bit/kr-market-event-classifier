@@ -1,0 +1,240 @@
+import sqlite3
+from dataclasses import replace
+from datetime import date, time
+
+import pytest
+
+from kmec.domain.document import Document, news_doc_id
+from kmec.store.db import (
+    SCHEMA_VERSION,
+    Conflict,
+    SchemaMismatch,
+    add_document,
+    add_excluded,
+    connect,
+    count_documents,
+    count_excluded,
+    excluded_by_reason,
+    get_document,
+    iter_documents,
+    transaction,
+)
+
+# 아래 값은 모두 시험용으로 지어낸 것이다.
+DART = Document("dart:20260102000001", "dart", "000000", "가나다전자",
+                "단일판매ㆍ공급계약체결", date(2026, 1, 2))
+NEWS = Document(news_doc_id("https://example.com/a"), "news", "000000", "가나다전자",
+                "가나다전자, 대규모 공급계약 체결", date(2026, 1, 3), time(9, 30))
+
+
+@pytest.fixture
+def conn(tmp_path):
+    connection = connect(tmp_path / "data" / "kmec.db")
+    yield connection
+    connection.close()
+
+
+def table_names(connection):
+    rows = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    return {row[0] for row in rows} - {"sqlite_sequence"}
+
+
+# ── 열기 ──────────────────────────────────────────────────────────────────────
+
+def test_connect_creates_the_folder_file_and_tables(tmp_path):
+    connection = connect(tmp_path / "new" / "kmec.db")
+    assert (tmp_path / "new" / "kmec.db").is_file()
+    assert table_names(connection) == {"document", "excluded", "label", "prediction", "run"}
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
+    connection.close()
+
+
+def test_reopening_keeps_the_data(tmp_path):
+    first = connect(tmp_path / "kmec.db")
+    add_document(first, DART, "20260102000001")
+    first.close()
+    second = connect(tmp_path / "kmec.db")
+    assert get_document(second, DART.doc_id) == DART
+    second.close()
+
+
+def test_a_file_from_another_schema_version_is_refused(tmp_path):
+    connection = connect(tmp_path / "kmec.db")
+    connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+    connection.close()
+    with pytest.raises(SchemaMismatch):
+        connect(tmp_path / "kmec.db")
+
+
+def test_an_unrelated_database_file_is_refused(tmp_path):
+    other = sqlite3.connect(tmp_path / "other.db")
+    other.execute("CREATE TABLE something (x)")
+    other.commit()
+    other.close()
+    with pytest.raises(SchemaMismatch):
+        connect(tmp_path / "other.db")
+
+
+# ── 문서 ──────────────────────────────────────────────────────────────────────
+
+def test_documents_round_trip_with_and_without_time(conn):
+    assert add_document(conn, DART, "20260102000001") is True
+    assert add_document(conn, NEWS, "https://example.com/a") is True
+    assert get_document(conn, DART.doc_id) == DART
+    assert get_document(conn, NEWS.doc_id) == NEWS
+    assert get_document(conn, "dart:99999999999999") is None
+
+
+def test_the_same_document_twice_is_stored_once(conn):
+    add_document(conn, DART, "20260102000001")
+    assert add_document(conn, DART, "20260102000001") is False
+    assert count_documents(conn, "dart") == 1
+
+
+def test_a_stored_document_is_not_overwritten(conn):
+    add_document(conn, DART, "20260102000001")
+    with pytest.raises(Conflict):
+        add_document(conn, replace(DART, title="바뀐 제목"), "20260102000001")
+    with pytest.raises(Conflict):
+        add_document(conn, DART, "다른 원본 키")
+    assert get_document(conn, DART.doc_id) == DART
+
+
+def test_one_raw_record_cannot_become_two_documents(conn):
+    add_document(conn, DART, "20260102000001")
+    with pytest.raises(Conflict):
+        add_document(conn, replace(DART, doc_id="dart:20260102000002"), "20260102000001")
+    assert count_documents(conn, "dart") == 1
+
+
+def test_iter_documents_filters_and_orders(conn):
+    older = replace(DART, doc_id="dart:20251231000009", pub_date=date(2025, 12, 31))
+    add_document(conn, NEWS, "https://example.com/a")
+    add_document(conn, DART, "20260102000001")
+    add_document(conn, older, "20251231000009")
+    assert list(iter_documents(conn)) == [older, DART, NEWS]
+    assert list(iter_documents(conn, source="dart")) == [older, DART]
+    assert list(iter_documents(conn, first_day=date(2026, 1, 2))) == [DART, NEWS]
+    assert list(iter_documents(conn, last_day=date(2026, 1, 2))) == [older, DART]
+    assert list(iter_documents(conn, first_day=date(2026, 1, 2), last_day=date(2026, 1, 2))) == [DART]
+    assert list(iter_documents(conn, source="news", last_day=date(2026, 1, 2))) == []
+
+
+@pytest.mark.parametrize("raw_key", ["", "  ", None])
+def test_document_needs_a_raw_key(conn, raw_key):
+    with pytest.raises(ValueError):
+        add_document(conn, DART, raw_key)
+
+
+# ── 뺀 원본 ───────────────────────────────────────────────────────────────────
+
+def test_excluded_records_keep_their_reason(conn):
+    assert add_excluded(conn, "news", "https://example.com/b", "duplicate_title", NEWS.doc_id) is True
+    assert add_excluded(conn, "news", "https://example.com/c", "empty_title") is True
+    assert add_excluded(conn, "news", "https://example.com/d", "duplicate_title", NEWS.doc_id) is True
+    assert count_excluded(conn, "news") == 3
+    assert count_excluded(conn, "dart") == 0
+    assert excluded_by_reason(conn, "news") == {"duplicate_title": 2, "empty_title": 1}
+
+
+def test_the_same_exclusion_twice_is_stored_once(conn):
+    add_excluded(conn, "news", "https://example.com/b", "empty_title")
+    assert add_excluded(conn, "news", "https://example.com/b", "empty_title") is False
+    assert count_excluded(conn, "news") == 1
+
+
+def test_an_exclusion_is_not_overwritten_with_another_reason(conn):
+    add_excluded(conn, "news", "https://example.com/b", "empty_title")
+    with pytest.raises(Conflict):
+        add_excluded(conn, "news", "https://example.com/b", "duplicate_title")
+    assert excluded_by_reason(conn, "news") == {"empty_title": 1}
+
+
+def test_a_raw_record_is_either_a_document_or_excluded_never_both(conn):
+    """원본 건수 = 문서 건수 + 뺀 건수가 되려면 한 원본이 양쪽에 들어가면 안 된다."""
+    add_document(conn, DART, "20260102000001")
+    with pytest.raises(Conflict):
+        add_excluded(conn, "dart", "20260102000001", "empty_title")
+    add_excluded(conn, "news", "https://example.com/a", "empty_title")
+    with pytest.raises(Conflict):
+        add_document(conn, NEWS, "https://example.com/a")
+    assert (count_documents(conn, "dart"), count_excluded(conn, "dart")) == (1, 0)
+    assert (count_documents(conn, "news"), count_excluded(conn, "news")) == (0, 1)
+
+
+def test_the_same_key_in_different_sources_is_unrelated(conn):
+    add_document(conn, DART, "같은 키")
+    assert add_excluded(conn, "news", "같은 키", "empty_title") is True
+
+
+@pytest.mark.parametrize("reason", ["", "Empty", "빈 제목", "empty title", None])
+def test_reason_must_be_a_short_code(conn, reason):
+    with pytest.raises(ValueError):
+        add_excluded(conn, "news", "https://example.com/b", reason)
+
+
+def test_unknown_source_is_refused(conn):
+    with pytest.raises(ValueError):
+        add_excluded(conn, "blog", "x", "empty_title")
+    with pytest.raises(ValueError):
+        add_excluded(conn, "news", "", "empty_title")
+
+
+# ── 묶음 ──────────────────────────────────────────────────────────────────────
+
+def test_a_failed_batch_leaves_nothing_behind(conn):
+    with pytest.raises(Conflict):
+        with transaction(conn):
+            add_document(conn, DART, "20260102000001")
+            add_excluded(conn, "news", "https://example.com/b", "empty_title")
+            add_excluded(conn, "dart", "20260102000001", "empty_title")  # 여기서 어긋남
+    assert count_documents(conn, "dart") == 0
+    assert count_excluded(conn, "news") == 0
+
+
+def test_a_finished_batch_is_visible_from_another_connection(tmp_path):
+    first = connect(tmp_path / "kmec.db")
+    with transaction(first):
+        add_document(first, DART, "20260102000001")
+        add_document(first, NEWS, "https://example.com/a")
+    second = connect(tmp_path / "kmec.db")
+    assert count_documents(second, "dart") + count_documents(second, "news") == 2
+    first.close()
+    second.close()
+
+
+def test_a_single_statement_is_saved_without_a_batch(tmp_path):
+    first = connect(tmp_path / "kmec.db")
+    add_document(first, DART, "20260102000001")
+    second = connect(tmp_path / "kmec.db")
+    assert count_documents(second, "dart") == 1
+    first.close()
+    second.close()
+
+
+# ── 표의 제약 ─────────────────────────────────────────────────────────────────
+
+def test_labels_and_predictions_need_an_existing_document(conn):
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO label VALUES ('dart:00000000000000', 'rule:v1', 'other', 1, "
+                     "NULL, NULL, '2026-01-03T00:00:00+00:00')")
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO prediction VALUES ('dart:00000000000000', 'baseline', 'other', 1, "
+                     "0.5, NULL, '2026-01-03T00:00:00+00:00')")
+
+
+def test_one_labeler_gives_one_label_per_document(conn):
+    add_document(conn, DART, "20260102000001")
+    insert = ("INSERT INTO label VALUES (?, ?, 'contract', 1, NULL, NULL, '2026-01-03T00:00:00+00:00')")
+    conn.execute(insert, (DART.doc_id, "rule:v1"))
+    conn.execute(insert, (DART.doc_id, "llm:model-a:p1"))  # 다른 라벨러는 따로 남는다
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(insert, (DART.doc_id, "rule:v1"))
+
+
+def test_columns_refuse_the_wrong_type(conn):
+    add_document(conn, DART, "20260102000001")
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("INSERT INTO label VALUES (?, 'rule:v1', 'contract', '일', NULL, NULL, 'x')",
+                     (DART.doc_id,))

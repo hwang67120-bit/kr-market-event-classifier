@@ -28,6 +28,14 @@ class Settings:
     def split_file(self) -> Path:
         return self.config_dir / "split.toml"
 
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+    @property
+    def db_file(self) -> Path:
+        return self.data_dir / "kmec.db"
+
 
 def find_config_dir(env: Mapping[str, str] | None = None, cwd: Path | None = None) -> Path:
     """설정 폴더. 환경 변수 KMEC_CONFIG_DIR, 없으면 실행한 폴더의 configs/."""

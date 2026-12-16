@@ -1,0 +1,232 @@
+"""정제본, 라벨, 예측, 실행 기록을 담는 DB (docs/design.md 4번).
+
+지키는 것:
+- 원본 한 건은 문서가 되거나, 사유와 함께 뺀 목록에 들어간다. 둘 다이거나 둘 다 아닐 수 없다.
+  (원본 건수 = 문서 건수 + 뺀 건수)
+- 이미 들어간 문서, 뺀 기록은 다른 내용으로 덮어쓰지 않는다.
+- DB 파일은 자기 디스크에 둔다. 공유 폴더에 두지 않는다.
+
+한 문장씩은 바로 저장된다. 여러 건을 한 번에 넣을 때는 `with transaction(conn):`으로 묶는다.
+묶음 안에서 오류가 나면 그 묶음은 전부 취소된다.
+"""
+import re
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, time
+from pathlib import Path
+
+from kmec.domain.document import SOURCES, Document
+
+SCHEMA_VERSION = 1
+
+_REASON = re.compile(r"[a-z][a-z0-9_]*")
+_SOURCE_LIST = ", ".join(f"'{s}'" for s in SOURCES)
+
+_SCHEMA = f"""
+CREATE TABLE document (
+    doc_id      TEXT PRIMARY KEY,
+    source      TEXT NOT NULL CHECK (source IN ({_SOURCE_LIST})),
+    raw_key     TEXT NOT NULL,
+    stock_code  TEXT NOT NULL,
+    corp_name   TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    pub_date    TEXT NOT NULL,
+    pub_time    TEXT,
+    UNIQUE (source, raw_key)
+) STRICT;
+CREATE INDEX document_by_date ON document (pub_date);
+
+CREATE TABLE excluded (
+    source   TEXT NOT NULL CHECK (source IN ({_SOURCE_LIST})),
+    raw_key  TEXT NOT NULL,
+    reason   TEXT NOT NULL,
+    detail   TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (source, raw_key)
+) STRICT;
+
+CREATE TABLE run (
+    run_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind         TEXT NOT NULL,
+    status       TEXT NOT NULL CHECK (status IN ('running', 'ok', 'failed')),
+    started_at   TEXT NOT NULL,
+    finished_at  TEXT,
+    code_commit  TEXT,
+    config       TEXT NOT NULL DEFAULT '{{}}',
+    counts       TEXT NOT NULL DEFAULT '{{}}',
+    error        TEXT
+) STRICT;
+
+CREATE TABLE label (
+    doc_id            TEXT NOT NULL REFERENCES document (doc_id),
+    labeler           TEXT NOT NULL,
+    category          TEXT NOT NULL,
+    category_version  INTEGER NOT NULL,
+    raw_response      TEXT,
+    run_id            INTEGER REFERENCES run (run_id),
+    created_at        TEXT NOT NULL,
+    PRIMARY KEY (doc_id, labeler)
+) STRICT;
+
+CREATE TABLE prediction (
+    doc_id            TEXT NOT NULL REFERENCES document (doc_id),
+    model             TEXT NOT NULL,
+    category          TEXT NOT NULL,
+    category_version  INTEGER NOT NULL,
+    score             REAL,
+    run_id            INTEGER REFERENCES run (run_id),
+    created_at        TEXT NOT NULL,
+    PRIMARY KEY (doc_id, model)
+) STRICT;
+"""
+
+
+class SchemaMismatch(RuntimeError):
+    """DB 파일의 표 구성이 이 코드가 아는 것과 다르다."""
+
+
+class Conflict(RuntimeError):
+    """이미 있는 기록과 어긋나는 내용을 넣으려 했다."""
+
+
+def connect(db_file: Path) -> sqlite3.Connection:
+    """DB를 연다. 파일이 없으면 만들고 표를 만든다."""
+    db_file = Path(db_file)
+    db_file.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(db_file, isolation_level=None)  # 한 문장씩 바로 저장
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    _init_schema(conn)
+    return conn
+
+
+def _init_schema(conn: sqlite3.Connection) -> None:
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version == SCHEMA_VERSION:
+        return
+    tables = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0]
+    if version != 0 or tables != 0:
+        raise SchemaMismatch(
+            f"DB의 표 구성 판이 {version}인데 이 코드는 {SCHEMA_VERSION}을 씁니다 (표 {tables}개)"
+        )
+    conn.executescript(f"BEGIN;\n{_SCHEMA}\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;")
+
+
+@contextmanager
+def transaction(conn: sqlite3.Connection) -> Iterator[None]:
+    """여러 건을 한 묶음으로 넣는다. 오류가 나면 묶음 전체를 취소한다."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    conn.execute("COMMIT")
+
+
+# ── 문서 ──────────────────────────────────────────────────────────────────────
+
+def _document_values(doc: Document, raw_key: str) -> tuple:
+    return (
+        doc.doc_id, doc.source, raw_key, doc.stock_code, doc.corp_name, doc.title,
+        doc.pub_date.isoformat(),
+        doc.pub_time.isoformat() if doc.pub_time is not None else None,
+    )
+
+
+def _to_document(row: sqlite3.Row) -> Document:
+    return Document(
+        doc_id=row["doc_id"], source=row["source"], stock_code=row["stock_code"],
+        corp_name=row["corp_name"], title=row["title"],
+        pub_date=date.fromisoformat(row["pub_date"]),
+        pub_time=time.fromisoformat(row["pub_time"]) if row["pub_time"] is not None else None,
+    )
+
+
+def _require_key(raw_key: str) -> None:
+    if not isinstance(raw_key, str) or not raw_key.strip():
+        raise ValueError(f"원본 키가 비어 있습니다: {raw_key!r}")
+
+
+def add_document(conn: sqlite3.Connection, doc: Document, raw_key: str) -> bool:
+    """문서를 넣는다. 똑같은 것이 이미 있으면 False, 새로 넣었으면 True."""
+    _require_key(raw_key)
+    values = _document_values(doc, raw_key)
+    existing = conn.execute("SELECT * FROM document WHERE doc_id = ?", (doc.doc_id,)).fetchone()
+    if existing is not None:
+        if tuple(existing) == values:
+            return False
+        raise Conflict(f"같은 번호의 문서가 다른 내용으로 이미 있습니다: {doc.doc_id}")
+    if conn.execute("SELECT 1 FROM excluded WHERE source = ? AND raw_key = ?",
+                    (doc.source, raw_key)).fetchone():
+        raise Conflict(f"이미 뺀 원본입니다: {doc.source} {raw_key}")
+    try:
+        conn.execute("INSERT INTO document VALUES (?, ?, ?, ?, ?, ?, ?, ?)", values)
+    except sqlite3.IntegrityError as error:
+        raise Conflict(f"같은 원본이 다른 문서로 이미 있습니다: {doc.source} {raw_key}") from error
+    return True
+
+
+def get_document(conn: sqlite3.Connection, doc_id: str) -> Document | None:
+    row = conn.execute("SELECT * FROM document WHERE doc_id = ?", (doc_id,)).fetchone()
+    return _to_document(row) if row is not None else None
+
+
+def iter_documents(conn: sqlite3.Connection, source: str | None = None,
+                   first_day: date | None = None, last_day: date | None = None) -> Iterator[Document]:
+    """문서를 날짜순으로 돌려준다. first_day와 last_day는 둘 다 그날을 포함한다."""
+    where, values = [], []
+    if source is not None:
+        where.append("source = ?")
+        values.append(source)
+    if first_day is not None:
+        where.append("pub_date >= ?")
+        values.append(first_day.isoformat())
+    if last_day is not None:
+        where.append("pub_date <= ?")
+        values.append(last_day.isoformat())
+    sql = "SELECT * FROM document"
+    if where:
+        sql += " WHERE " + " AND ".join(where)
+    for row in conn.execute(sql + " ORDER BY pub_date, doc_id", values):
+        yield _to_document(row)
+
+
+def count_documents(conn: sqlite3.Connection, source: str) -> int:
+    return conn.execute("SELECT count(*) FROM document WHERE source = ?", (source,)).fetchone()[0]
+
+
+# ── 뺀 원본 ───────────────────────────────────────────────────────────────────
+
+def add_excluded(conn: sqlite3.Connection, source: str, raw_key: str,
+                 reason: str, detail: str = "") -> bool:
+    """정제에서 뺀 원본과 사유를 남긴다. 똑같은 기록이 이미 있으면 False."""
+    _require_key(raw_key)
+    if not isinstance(reason, str) or not _REASON.fullmatch(reason):
+        raise ValueError(f"사유는 영문 소문자·숫자·밑줄로 된 짧은 이름이어야 합니다: {reason!r}")
+    existing = conn.execute("SELECT reason, detail FROM excluded WHERE source = ? AND raw_key = ?",
+                            (source, raw_key)).fetchone()
+    if existing is not None:
+        if tuple(existing) == (reason, detail):
+            return False
+        raise Conflict(f"이미 다른 사유로 뺀 원본입니다: {source} {raw_key} ({existing['reason']})")
+    if conn.execute("SELECT 1 FROM document WHERE source = ? AND raw_key = ?",
+                    (source, raw_key)).fetchone():
+        raise Conflict(f"이미 문서로 들어간 원본입니다: {source} {raw_key}")
+    try:
+        conn.execute("INSERT INTO excluded VALUES (?, ?, ?, ?)", (source, raw_key, reason, detail))
+    except sqlite3.IntegrityError as error:
+        raise ValueError(f"뺀 기록을 넣을 수 없습니다: {error}") from error
+    return True
+
+
+def count_excluded(conn: sqlite3.Connection, source: str) -> int:
+    return conn.execute("SELECT count(*) FROM excluded WHERE source = ?", (source,)).fetchone()[0]
+
+
+def excluded_by_reason(conn: sqlite3.Connection, source: str) -> dict[str, int]:
+    rows = conn.execute(
+        "SELECT reason, count(*) FROM excluded WHERE source = ? GROUP BY reason ORDER BY reason",
+        (source,),
+    )
+    return {reason: count for reason, count in rows}
