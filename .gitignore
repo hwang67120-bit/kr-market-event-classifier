@@ -1,0 +1,39 @@
+# 받은 자료와 만든 모델은 올리지 않는다 (docs/plan.md 9번)
+data/
+artifacts/
+
+# 비밀 값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# DB와 큰 파일
+*.db
+*.sqlite
+*.sqlite3
+*.zip
+*.parquet
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.bin
+
+# 파이썬
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# 컴퓨터마다 다른 설정
+configs/local.toml
+
+# 편집기
+.idea/
+.vscode/
