@@ -1,0 +1,53 @@
+# 사건 범주. 코드, 프롬프트, 화면이 모두 이 파일에서 읽는다.
+# 범주를 더하거나 합치거나 뜻을 바꾸면 version을 올린다.
+# 라벨에는 어느 판으로 붙였는지 남는다.
+
+version = 1
+
+# 어느 범주에도 들지 않을 때 가는 곳
+fallback = "other"
+
+[[category]]
+key = "earnings"
+name = "실적"
+description = "잠정실적, 매출·이익 발표"
+
+[[category]]
+key = "financing"
+name = "증자·감자·사채"
+description = "유상증자, 무상증자, 감자, 전환사채 등 자금 조달과 자본 변동"
+
+[[category]]
+key = "contract"
+name = "수주·공급계약"
+description = "수주, 공급계약 체결과 해지"
+
+[[category]]
+key = "legal"
+name = "소송·제재"
+description = "소송, 과징금, 영업정지 등 법적 분쟁과 제재"
+
+[[category]]
+key = "mna"
+name = "인수·합병·분할"
+description = "인수, 합병, 분할, 영업 양수도"
+
+[[category]]
+key = "shareholder_return"
+name = "배당·자사주"
+description = "배당 결정, 자기주식 취득·처분·소각"
+
+[[category]]
+key = "ownership"
+name = "지분 변동"
+description = "대주주 지분 변동, 임원·주요주주의 주식 매매"
+
+[[category]]
+key = "management"
+name = "경영진 변경"
+description = "대표이사와 임원의 선임, 사임, 해임"
+
+[[category]]
+key = "other"
+name = "기타"
+description = "위에 들지 않는 사건, 또는 사건이 아닌 글(시황, 칼럼 등)"

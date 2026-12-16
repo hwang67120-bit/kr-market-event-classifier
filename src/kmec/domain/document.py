@@ -1,0 +1,67 @@
+"""문서 한 건의 형식. 공시와 뉴스를 같은 모양으로 맞춘다 (docs/design.md 3번).
+
+뒤 단계(라벨, 학습, 평가, 화면)는 이 형식만 알면 되고 출처별 차이를 몰라도 된다.
+"""
+import hashlib
+import re
+from dataclasses import dataclass
+from datetime import date, datetime, time
+
+SOURCES = ("dart", "news")
+
+# 가정 (공식 문서로 확인하지 못함, 첫 실제 호출 때 확인한다):
+# - 종목 코드는 6자리이고 숫자 또는 영문 대문자다.
+# - DART 접수번호는 숫자 14자리다.
+_STOCK_CODE = re.compile(r"[0-9A-Z]{6}")
+_RCEPT_NO = re.compile(r"[0-9]{14}")
+
+
+class InvalidDocument(ValueError):
+    """문서의 값이 형식에 맞지 않는다."""
+
+
+def dart_doc_id(rcept_no: str) -> str:
+    """공시의 문서 번호. 접수번호를 그대로 쓴다."""
+    if not isinstance(rcept_no, str) or not _RCEPT_NO.fullmatch(rcept_no):
+        raise InvalidDocument(f"접수번호는 숫자 14자리여야 합니다: {rcept_no!r}")
+    return f"dart:{rcept_no}"
+
+
+def news_doc_id(link: str) -> str:
+    """뉴스의 문서 번호. 링크가 같으면 번호도 같다."""
+    if not isinstance(link, str) or not link.strip():
+        raise InvalidDocument("뉴스 링크가 비어 있습니다")
+    digest = hashlib.sha256(link.strip().encode("utf-8")).hexdigest()
+    return f"news:{digest[:16]}"
+
+
+@dataclass(frozen=True, slots=True)
+class Document:
+    doc_id: str
+    source: str
+    stock_code: str
+    corp_name: str
+    title: str
+    pub_date: date
+    pub_time: time | None = None  # DART는 날짜만 준다
+
+    def __post_init__(self) -> None:
+        if self.source not in SOURCES:
+            raise InvalidDocument(f"출처는 {SOURCES} 중 하나여야 합니다: {self.source!r}")
+        prefix = f"{self.source}:"
+        if not isinstance(self.doc_id, str) or len(self.doc_id) <= len(prefix) \
+                or not self.doc_id.startswith(prefix):
+            raise InvalidDocument(
+                f"문서 번호는 '{prefix}'로 시작하고 뒤에 값이 있어야 합니다: {self.doc_id!r}"
+            )
+        if not isinstance(self.stock_code, str) or not _STOCK_CODE.fullmatch(self.stock_code):
+            raise InvalidDocument(f"종목 코드는 6자리여야 합니다: {self.stock_code!r}")
+        for field_name in ("corp_name", "title"):
+            value = getattr(self, field_name)
+            if not isinstance(value, str) or not value.strip():
+                raise InvalidDocument(f"{field_name}이 비어 있습니다 ({self.doc_id})")
+        # datetime은 date의 하위 형식이라 따로 막는다. 기간은 날짜만으로 정한다.
+        if not isinstance(self.pub_date, date) or isinstance(self.pub_date, datetime):
+            raise InvalidDocument(f"pub_date는 날짜여야 합니다: {self.pub_date!r}")
+        if self.pub_time is not None and not isinstance(self.pub_time, time):
+            raise InvalidDocument(f"pub_time은 시각이거나 없어야 합니다: {self.pub_time!r}")
