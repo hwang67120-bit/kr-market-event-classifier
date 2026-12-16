@@ -1,0 +1,95 @@
+"""바깥 API를 부를 때 함께 쓰는 것: 요청 간격, 다시 시도, JSON 받기.
+
+오류 글에는 주소의 물음표 뒤쪽을 넣지 않는다. 인증키가 거기에 들어 있기 때문이다.
+"""
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from typing import TypeVar
+
+USER_AGENT = "kmec-collector"
+
+T = TypeVar("T")
+
+
+class HttpError(RuntimeError):
+    """요청이 실패했다. retryable이면 잠시 뒤 다시 해 볼 만한 실패다."""
+
+    def __init__(self, message: str, *, status: int | None = None, retryable: bool = False):
+        super().__init__(message)
+        self.status = status
+        self.retryable = retryable
+
+
+def get_json(url: str, params: dict[str, str], timeout: float) -> dict:
+    """GET으로 불러 JSON 묶음을 돌려준다."""
+    request = urllib.request.Request(
+        url + "?" + urllib.parse.urlencode(params),
+        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    )
+    # 원래 오류에는 인증키가 든 전체 주소가 들어 있다. 그 오류가 새 오류에 딸려 가지 않도록
+    # except 안에서 올리지 않고, 필요한 것만 꺼내 밖에서 새로 올린다.
+    failure: HttpError | None = None
+    body = b""
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            body = response.read()
+    except urllib.error.HTTPError as error:
+        failure = HttpError(f"{url} 응답 코드 {error.code}", status=error.code,
+                            retryable=error.code >= 500 or error.code == 429)
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        failure = HttpError(f"{url} 연결 실패 ({type(error).__name__})", retryable=True)
+    if failure is not None:
+        raise failure
+    data = None
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except ValueError:
+        failure = HttpError(f"{url} 응답이 JSON이 아닙니다 (길이 {len(body)})", retryable=True)
+    if failure is not None:
+        raise failure
+    if not isinstance(data, dict):
+        raise HttpError(f"{url} 응답이 이름과 값의 묶음이 아닙니다")
+    return data
+
+
+class Throttle:
+    """요청과 요청 사이에 정한 시간 이상을 둔다."""
+
+    def __init__(self, min_interval: float, clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep):
+        if min_interval < 0:
+            raise ValueError("간격은 0 이상이어야 합니다")
+        self._min_interval = min_interval
+        self._clock = clock
+        self._sleep = sleep
+        self._last: float | None = None
+
+    def wait(self) -> None:
+        """요청 직전에 부른다. 직전 요청에서 시간이 덜 지났으면 그만큼 기다린다."""
+        if self._last is not None:
+            remaining = self._last + self._min_interval - self._clock()
+            if remaining > 0:
+                self._sleep(remaining)
+        self._last = self._clock()
+
+
+def call_with_retries(call: Callable[[], T], *, attempts: int, base_delay: float = 2.0,
+                      sleep: Callable[[float], None] = time.sleep) -> T:
+    """다시 해 볼 만한 실패(retryable)면 2초, 4초, 8초… 기다렸다가 다시 한다.
+
+    그 밖의 실패는 바로 올린다. attempts는 처음 한 번을 포함한 횟수다.
+    """
+    if attempts < 1:
+        raise ValueError("attempts는 1 이상이어야 합니다")
+    for attempt in range(1, attempts + 1):
+        try:
+            return call()
+        except Exception as error:
+            if attempt == attempts or not getattr(error, "retryable", False):
+                raise
+            sleep(base_delay * 2 ** (attempt - 1))
+    raise AssertionError("여기에 올 수 없습니다")

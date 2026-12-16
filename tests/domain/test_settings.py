@@ -2,10 +2,31 @@ from pathlib import Path
 
 import pytest
 
-from kmec.domain.settings import CONFIG_DIR_ENV, InvalidSettings, find_config_dir, load_settings
+from kmec.domain.settings import (
+    CONFIG_DIR_ENV,
+    InvalidSettings,
+    MissingSecret,
+    find_config_dir,
+    load_settings,
+    read_env_file,
+    secret,
+)
+
+BASE = """
+[paths]
+data_dir = "data"
+
+[dart]
+min_interval_seconds = 1.0
+page_count = 100
+timeout_seconds = 30
+attempts = 3
+corp_classes = ["Y", "K"]
+max_requests_per_run = 2000
+"""
 
 
-def make_configs(tmp_path, base='[paths]\ndata_dir = "data"\n', local=None):
+def make_configs(tmp_path, base=BASE, local=None):
     configs = tmp_path / "repo" / "configs"
     configs.mkdir(parents=True)
     (configs / "base.toml").write_text(base, encoding="utf-8")
@@ -14,14 +35,19 @@ def make_configs(tmp_path, base='[paths]\ndata_dir = "data"\n', local=None):
     return configs
 
 
+# ── 경로 ──────────────────────────────────────────────────────────────────────
+
 def test_relative_data_dir_is_under_the_repository(tmp_path):
     configs = make_configs(tmp_path)
     settings = load_settings(configs)
-    assert settings.data_dir == (tmp_path / "repo" / "data").resolve()
+    repo = (tmp_path / "repo").resolve()
+    assert settings.repo_dir == repo
+    assert settings.data_dir == repo / "data"
     assert settings.categories_file == configs.resolve() / "categories.toml"
     assert settings.split_file == configs.resolve() / "split.toml"
     assert settings.raw_dir == settings.data_dir / "raw"
     assert settings.db_file == settings.data_dir / "kmec.db"
+    assert settings.env_file == repo / ".env"
 
 
 def test_local_file_overrides_base(tmp_path):
@@ -30,27 +56,74 @@ def test_local_file_overrides_base(tmp_path):
     assert load_settings(configs).data_dir == elsewhere.resolve()
 
 
+def test_local_file_overrides_one_value_and_keeps_the_rest(tmp_path):
+    settings = load_settings(make_configs(tmp_path, local="[dart]\nmin_interval_seconds = 2.5\n"))
+    assert settings.dart.min_interval_seconds == 2.5
+    assert settings.dart.page_count == 100
+
+
 @pytest.mark.parametrize("local", [
-    '[paths]\ndatadir = "x"\n',     # 오타: base에 없는 항목
-    '[path]\ndata_dir = "x"\n',     # 오타: base에 없는 표
-    'paths = "x"\n',                # 표가 아님
+    '[paths]\ndatadir = "x"\n',            # 오타: base에 없는 항목
+    '[path]\ndata_dir = "x"\n',            # 오타: base에 없는 표
+    'paths = "x"\n',                       # 표가 아님
+    "[dart]\nmin_interval = 2\n",          # 오타
 ])
 def test_local_file_cannot_add_unknown_names(tmp_path, local):
-    """오타가 조용히 무시되면 엉뚱한 폴더에 자료가 쌓인다."""
+    """오타가 조용히 무시되면 엉뚱한 폴더에 자료가 쌓이거나 설정이 안 먹는다."""
     with pytest.raises(InvalidSettings):
         load_settings(make_configs(tmp_path, local=local))
 
 
 @pytest.mark.parametrize("base", [
-    "",                                # paths 없음
-    "[paths]\n",                       # data_dir 없음
-    '[paths]\ndata_dir = ""\n',        # 빈 값
-    "[paths]\ndata_dir = 3\n",         # 글자가 아님
+    "",                                                        # 아무것도 없음
+    BASE.replace('data_dir = "data"\n', ""),                   # data_dir 없음
+    BASE.replace('data_dir = "data"', 'data_dir = ""'),        # 빈 값
+    BASE.replace('data_dir = "data"', "data_dir = 3"),         # 글자가 아님
+    BASE.split("[dart]")[0],                                   # [dart] 없음
+    BASE.replace("attempts = 3\n", ""),                        # dart 항목 하나 빠짐
+    BASE + "extra = 1\n",                                      # dart에 모르는 항목
+    BASE + "\n[news]\nx = 1\n",                                # 모르는 표
 ])
-def test_base_must_define_data_dir(tmp_path, base):
+def test_base_must_be_complete_and_known(tmp_path, base):
     with pytest.raises(InvalidSettings):
         load_settings(make_configs(tmp_path, base=base))
 
+
+# ── DART 설정의 범위 ──────────────────────────────────────────────────────────
+
+def test_dart_settings_are_read(tmp_path):
+    dart = load_settings(make_configs(tmp_path)).dart
+    assert dart.min_interval_seconds == 1.0
+    assert dart.page_count == 100
+    assert dart.timeout_seconds == 30
+    assert dart.attempts == 3
+    assert dart.corp_classes == ("Y", "K")
+    assert dart.max_requests_per_run == 2000
+
+
+@pytest.mark.parametrize("line", [
+    "min_interval_seconds = 0.4",        # 초당 두 번보다 잦음
+    "min_interval_seconds = 0",
+    'min_interval_seconds = "1"',
+    "page_count = 101",                  # DART 최대값 초과
+    "page_count = 0",
+    "page_count = 50.5",
+    "timeout_seconds = 0",
+    "attempts = 0",
+    "attempts = true",
+    "max_requests_per_run = 20001",      # 하루 한도 초과
+    "max_requests_per_run = 0",
+    "corp_classes = []",
+    'corp_classes = ["Y", "Y"]',         # 겹침
+    'corp_classes = ["Y", "X"]',         # 없는 시장
+    'corp_classes = "Y"',                # 목록이 아님
+])
+def test_out_of_range_dart_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, local=f"[dart]\n{line}\n"))
+
+
+# ── 설정 폴더 찾기 ────────────────────────────────────────────────────────────
 
 def test_config_dir_comes_from_the_environment_first(tmp_path):
     configs = make_configs(tmp_path)
@@ -68,3 +141,59 @@ def test_missing_config_dir_is_an_error(tmp_path):
         find_config_dir(env={}, cwd=tmp_path)
     with pytest.raises(InvalidSettings):
         find_config_dir(env={CONFIG_DIR_ENV: str(tmp_path / "nowhere")}, cwd=Path.cwd())
+
+
+# ── 비밀 값 ───────────────────────────────────────────────────────────────────
+
+VALUE = "시험용-값-0123456789"
+
+
+def env_file(tmp_path, text):
+    path = tmp_path / ".env"
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_env_file_lines(tmp_path):
+    path = env_file(tmp_path, "\n".join([
+        "# 설명 줄",
+        "",
+        "A=1",
+        "  B = 둘 ",
+        'C="따옴표 안"',
+        "D='작은따옴표'",
+        "E=",
+        "F=a=b",
+        "등호 없는 줄",
+    ]))
+    assert read_env_file(path) == {
+        "A": "1", "B": "둘", "C": "따옴표 안", "D": "작은따옴표", "E": "", "F": "a=b"}
+
+
+def test_missing_env_file_is_empty(tmp_path):
+    assert read_env_file(tmp_path / "없음") == {}
+
+
+def test_secret_prefers_the_environment(tmp_path):
+    path = env_file(tmp_path, "KEY=파일의 값\n")
+    assert secret("KEY", env={"KEY": VALUE}, env_file=path) == VALUE
+
+
+def test_secret_falls_back_to_the_env_file(tmp_path):
+    path = env_file(tmp_path, f"KEY={VALUE}\n")
+    assert secret("KEY", env={}, env_file=path) == VALUE
+    assert secret("KEY", env={"KEY": ""}, env_file=path) == VALUE   # 빈 환경 변수는 없는 것으로
+
+
+@pytest.mark.parametrize("text", ["", "KEY=\n", "KEY=   \n", "OTHER=x\n"])
+def test_missing_secret_names_the_variable_only(tmp_path, text):
+    path = env_file(tmp_path, text + f"UNRELATED={VALUE}\n")
+    with pytest.raises(MissingSecret) as caught:
+        secret("KEY", env={"UNRELATED": VALUE}, env_file=path)
+    assert "KEY" in str(caught.value)
+    assert VALUE not in str(caught.value)
+
+
+def test_secret_without_an_env_file(tmp_path):
+    with pytest.raises(MissingSecret):
+        secret("KEY", env={})
