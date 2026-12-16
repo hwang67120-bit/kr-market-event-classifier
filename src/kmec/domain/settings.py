@@ -6,10 +6,11 @@
 import os
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 CONFIG_DIR_ENV = "KMEC_CONFIG_DIR"
+DEMO_DATA_FOLDER = "demo"   # 견본 자료는 자료 폴더 안의 이 폴더에 따로 둔다
 
 # DART가 정한 값 (개발가이드 '공시검색', 2026-12-16 확인)
 _DART_CORP_CLASSES = {"Y", "K", "N", "E"}
@@ -75,6 +76,14 @@ class Settings:
     @property
     def rules_file(self) -> Path:
         return self.config_dir / "label_rules.toml"
+
+    @property
+    def demo_filings_file(self) -> Path:
+        return self.config_dir / "demo_filings.toml"
+
+    def for_demo(self) -> "Settings":
+        """견본 자료용 설정. 자료 폴더만 다르므로 견본과 실제 자료가 섞이지 않는다."""
+        return replace(self, data_dir=self.data_dir / DEMO_DATA_FOLDER)
 
     @property
     def raw_dir(self) -> Path:

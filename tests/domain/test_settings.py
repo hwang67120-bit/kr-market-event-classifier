@@ -35,6 +35,29 @@ def make_configs(tmp_path, base=BASE, local=None):
     return configs
 
 
+# ── 견본 자료 ─────────────────────────────────────────────────────────────────
+
+def test_demo_settings_keep_demo_data_apart_from_real_data(tmp_path):
+    settings = load_settings(make_configs(tmp_path))
+    demo = settings.for_demo()
+    assert demo.data_dir == settings.data_dir / "demo"
+    assert demo.raw_dir == settings.data_dir / "demo" / "raw"
+    assert demo.db_file == settings.data_dir / "demo" / "kmec.db"
+    assert (demo.raw_dir, demo.db_file) != (settings.raw_dir, settings.db_file)
+
+
+def test_demo_settings_change_nothing_but_the_data_folder(tmp_path):
+    settings = load_settings(make_configs(tmp_path))
+    demo = settings.for_demo()
+    assert (demo.config_dir, demo.dart, demo.rules_file) == (settings.config_dir, settings.dart, settings.rules_file)
+    assert settings.data_dir.name == "data"   # 원래 설정은 그대로다
+
+
+def test_demo_filings_file_is_in_the_config_folder(tmp_path):
+    configs = make_configs(tmp_path)
+    assert load_settings(configs).demo_filings_file == configs.resolve() / "demo_filings.toml"
+
+
 # ── 경로 ──────────────────────────────────────────────────────────────────────
 
 def test_relative_data_dir_is_under_the_repository(tmp_path):
