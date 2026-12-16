@@ -14,6 +14,10 @@ from kmec.store.db import (
     connect,
     count_documents,
     count_excluded,
+    document_raw_keys,
+    documents_per_day,
+    documents_per_stock,
+    excluded_raw_keys,
     excluded_by_reason,
     get_document,
     iter_documents,
@@ -238,3 +242,42 @@ def test_columns_refuse_the_wrong_type(conn):
     with pytest.raises(sqlite3.IntegrityError):
         conn.execute("INSERT INTO label VALUES (?, 'rule:v1', 'contract', '일', NULL, NULL, 'x')",
                      (DART.doc_id,))
+
+
+# ── 세기 ──────────────────────────────────────────────────────────────────────
+
+def test_raw_keys_of_documents_and_exclusions(conn):
+    add_document(conn, DART, "20260102000001")
+    add_document(conn, NEWS, "https://example.com/a")
+    add_excluded(conn, "dart", "20260102000002", "no_stock_code")
+    assert document_raw_keys(conn, "dart") == {"20260102000001"}
+    assert document_raw_keys(conn, "news") == {"https://example.com/a"}
+    assert excluded_raw_keys(conn, "dart") == {"20260102000002"}
+    assert excluded_raw_keys(conn, "news") == set()
+
+
+def test_documents_per_day(conn):
+    add_document(conn, DART, "20260102000001")
+    add_document(conn, replace(DART, doc_id="dart:20260102000002"), "20260102000002")
+    add_document(conn, replace(DART, doc_id="dart:20260105000001", pub_date=date(2026, 1, 5)),
+                 "20260105000001")
+    add_document(conn, NEWS, "https://example.com/a")
+    assert documents_per_day(conn, "dart") == {"2026-01-02": 2, "2026-01-05": 1}
+    assert documents_per_day(conn, "news") == {"2026-01-03": 1}
+
+
+def test_documents_per_stock_counts_and_uses_the_latest_name(conn):
+    def doc(number, stock_code, corp_name, day):
+        return replace(DART, doc_id=f"dart:202601{day:02d}{number:06d}", stock_code=stock_code,
+                       corp_name=corp_name, pub_date=date(2026, 1, day))
+
+    add_document(conn, doc(1, "000001", "옛이름", 2), "k1")
+    add_document(conn, doc(2, "000001", "새이름", 9), "k2")      # 회사 이름이 바뀜
+    add_document(conn, doc(3, "000001", "옛이름", 5), "k3")
+    add_document(conn, doc(4, "000002", "둘째회사", 3), "k4")
+    assert documents_per_stock(conn, "dart") == [
+        ("000001", "새이름", 3), ("000002", "둘째회사", 1)]
+    # 고른 종목만. 문서가 없는 종목도 0건으로 보여 준다.
+    assert documents_per_stock(conn, "dart", ["000002", "000009"]) == [
+        ("000002", "둘째회사", 1), ("000009", "", 0)]
+    assert documents_per_stock(conn, "news") == []

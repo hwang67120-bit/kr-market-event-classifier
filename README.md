@@ -2,7 +2,7 @@
 
 한국 상장사의 공시와 뉴스 제목을 매일 모아 "무슨 사건인지"를 분류하고 화면으로 보여 주는 서비스입니다.
 
-**상태: 1주 차 조각 3(공시 수집)의 코드까지 만들었습니다. 실제 호출은 아직 하지 않았고(인증키 발급 전), 측정한 숫자도 없습니다.**
+**상태: 1주 차 조각 4(정제와 자료 검사)의 코드까지 만들었습니다. 실제 호출은 아직 하지 않았고(인증키 발급 전), 받은 자료도 측정한 숫자도 없습니다.**
 
 ## 하는 것과 하지 않는 것
 
@@ -51,6 +51,11 @@ python -m pytest
 ```bash
 # 공시 목록 받기 (인증키는 .env 에)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
+
+# 받아 둔 원본을 문서로 바꾸고 건수 검사 (인터넷을 쓰지 않음)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart
+# 고른 종목의 문서 수도 함께 보기
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart --stocks 000001,000002
 ```
 
 ## 자료 출처

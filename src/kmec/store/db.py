@@ -11,7 +11,7 @@
 """
 import re
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import date, time
 from pathlib import Path
@@ -196,6 +196,41 @@ def count_documents(conn: sqlite3.Connection, source: str) -> int:
     return conn.execute("SELECT count(*) FROM document WHERE source = ?", (source,)).fetchone()[0]
 
 
+def document_raw_keys(conn: sqlite3.Connection, source: str) -> set[str]:
+    """문서가 된 원본의 키들."""
+    return {row[0] for row in conn.execute("SELECT raw_key FROM document WHERE source = ?", (source,))}
+
+
+def documents_per_day(conn: sqlite3.Connection, source: str) -> dict[str, int]:
+    rows = conn.execute(
+        "SELECT pub_date, count(*) FROM document WHERE source = ? GROUP BY pub_date ORDER BY pub_date",
+        (source,),
+    )
+    return {day: count for day, count in rows}
+
+
+def documents_per_stock(conn: sqlite3.Connection, source: str,
+                        stock_codes: Sequence[str] | None = None) -> list[tuple[str, str, int]]:
+    """(종목 코드, 회사 이름, 문서 수)의 목록, 문서가 많은 순.
+
+    회사 이름은 그 종목의 가장 최근 문서에 적힌 것이다.
+    stock_codes를 주면 그 종목들만, 문서가 0건인 종목도 빼지 않고 돌려준다.
+    """
+    counts: dict[str, int] = {}
+    names: dict[str, str] = {}
+    rows = conn.execute(
+        "SELECT stock_code, corp_name FROM document WHERE source = ? ORDER BY pub_date, doc_id",
+        (source,),
+    )
+    for stock_code, corp_name in rows:
+        counts[stock_code] = counts.get(stock_code, 0) + 1
+        names[stock_code] = corp_name  # 날짜순으로 읽으므로 마지막에 남는 것이 가장 최근 이름
+    if stock_codes is not None:
+        counts = {code: counts.get(code, 0) for code in stock_codes}
+    table = [(code, names.get(code, ""), count) for code, count in counts.items()]
+    return sorted(table, key=lambda row: (-row[2], row[0]))
+
+
 # ── 뺀 원본 ───────────────────────────────────────────────────────────────────
 
 def add_excluded(conn: sqlite3.Connection, source: str, raw_key: str,
@@ -222,6 +257,11 @@ def add_excluded(conn: sqlite3.Connection, source: str, raw_key: str,
 
 def count_excluded(conn: sqlite3.Connection, source: str) -> int:
     return conn.execute("SELECT count(*) FROM excluded WHERE source = ?", (source,)).fetchone()[0]
+
+
+def excluded_raw_keys(conn: sqlite3.Connection, source: str) -> set[str]:
+    """뺀 원본의 키들."""
+    return {row[0] for row in conn.execute("SELECT raw_key FROM excluded WHERE source = ?", (source,))}
 
 
 def excluded_by_reason(conn: sqlite3.Connection, source: str) -> dict[str, int]:
