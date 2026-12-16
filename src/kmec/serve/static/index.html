@@ -38,7 +38,7 @@
   button.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   input[type="date"] { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line);
                        background: var(--card); color: var(--text); }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .card .label { font-size: 13px; color: var(--soft); }
   .card .number { font-size: 24px; font-weight: 600; margin: 2px 0; }
@@ -56,6 +56,7 @@
   th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
   thead th { border-top: 0; font-size: 13px; font-weight: 500; color: var(--soft); }
   td.nowrap { white-space: nowrap; }
+  td.differs { font-weight: 600; color: var(--accent); }
   .hidden { display: none; }
 </style>
 </head>
@@ -83,6 +84,7 @@
     <button id="run-collect" type="button">수집</button>
     <button id="run-normalize" type="button">정제</button>
     <button id="run-label" type="button">규칙 라벨</button>
+    <button id="run-llm" type="button">LLM 라벨</button>
     <button id="run-tests" type="button" class="right">시험 실행</button>
   </div>
 
@@ -95,6 +97,8 @@
       <div class="note" id="normalize-note"></div></div>
     <div class="card"><div class="label">③ 규칙 라벨</div><div class="number" id="label-number">–</div>
       <div class="note" id="label-note"></div></div>
+    <div class="card"><div class="label">④ LLM 라벨</div><div class="number" id="llm-number">–</div>
+      <div class="note" id="llm-note"></div></div>
     <div class="card"><div class="label">코드 시험</div><div class="number" id="tests-number">–</div>
       <div class="note" id="tests-note">아직 돌리지 않았습니다</div></div>
   </div>
@@ -104,7 +108,7 @@
 
   <h2>사건 목록 <span id="events-note" class="soft"></span></h2>
   <table>
-    <thead><tr><th>날짜</th><th>회사</th><th>범주</th><th>제목</th><th>근거 낱말</th></tr></thead>
+    <thead><tr><th>날짜</th><th>회사</th><th>규칙 범주</th><th>LLM 범주</th><th>제목</th><th>근거 낱말</th></tr></thead>
     <tbody id="events"></tbody>
   </table>
 </main>
@@ -115,7 +119,7 @@
 const STEP_BUTTONS = { "run-collect": ["collect"], "run-normalize": ["normalize"], "run-label": ["label_rules"],
                        "run-all": ["collect", "normalize", "label_rules"] };
 const STEP_NAMES = { collect: "수집", normalize: "정제", label_rules: "규칙 라벨" };
-const view = { dataset: "demo", busy: false };
+const view = { dataset: "demo", busy: false, llm: null };
 const byId = (id) => document.getElementById(id);
 
 function setText(id, text, tone) {
@@ -188,6 +192,17 @@ function renderSteps(status) {
           labelTone);
 }
 
+function renderLlm(llm) {
+  setText("llm-number", llm.labels + "건");
+  if (llm.state === "never") return setText("llm-note", "아직 돌리지 않았습니다 · 모델 " + llm.model);
+  if (llm.state !== "done") return setText("llm-note", ...stepNote(llm));
+  const details = ["남은 것 " + llm.remaining,
+                   llm.compared ? "규칙과 같은 것 " + llm.same_as_rules + "/" + llm.compared : "",
+                   llm.parse_fail ? "읽지 못한 답 " + llm.parse_fail : "",
+                   shortTime(llm.finished_at)];
+  setText("llm-note", details.filter(Boolean).join(" · "), "good");
+}
+
 function renderCategories(categories) {
   const container = byId("categories");
   container.replaceChildren();
@@ -211,24 +226,27 @@ function renderCategories(categories) {
 function renderEvents(events, labeled) {
   const body = byId("events");
   body.replaceChildren();
-  setText("events-note", events.length === 0 ? "" :
-    events.length < labeled ? "최근 " + events.length + "건 (모두 " + labeled + "건)" : "모두 " + events.length + "건");
+  const shown = events.length < labeled ? "최근 " + events.length + "건 (모두 " + labeled + "건)" : "모두 " + events.length + "건";
+  const hasLlm = events.some((event) => event.llm_category);
+  setText("events-note", events.length === 0 ? "" : shown + (hasLlm ? " · LLM이 규칙과 다르게 고른 범주는 굵게" : ""));
   if (events.length === 0) {
     const row = body.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     cell.className = "soft";
     cell.textContent = "아직 없습니다. 위의 ‘한 바퀴 실행’을 눌러 보세요.";
     return;
   }
   for (const event of events) {
     const row = body.insertRow();
-    const cells = [event.date, event.company, event.category_name, event.title, event.evidence || "–"];
+    const cells = [event.date, event.company, event.category_name, event.llm_category_name || "–",
+                   event.title, event.evidence || "–"];
     cells.forEach((text, index) => {
       const cell = row.insertCell();
       cell.textContent = text;
-      if (index < 3) cell.className = "nowrap";
+      if (index < 4) cell.className = "nowrap";
     });
+    if (event.llm_category && event.llm_category !== event.category) row.cells[3].classList.add("differs");
   }
 }
 
@@ -242,7 +260,9 @@ function render(status) {
   byId("period").classList.toggle("hidden", isDemo);
   byId("demo-note").classList.toggle("hidden", !isDemo);
   setText("key-state", "DART 인증키: " + (status.has_api_key ? "있음" : "없음"));
+  view.llm = status.llm;
   renderSteps(status);
+  renderLlm(status.llm);
   renderCategories(status.by_category);
   renderEvents(status.events, status.counts.labels);
 }
@@ -278,6 +298,25 @@ function runSteps(steps) {
   return doWhileBusy("실행 중입니다…", async () => describeOutcomes(await ask("/api/run", order)));
 }
 
+function describeLlmResult(result) {
+  const counts = result.counts;
+  if (result.stop_reason) {
+    return ["LLM 라벨이 멈췄습니다: " + result.stop_reason + " — 그전에 붙인 " + (counts.labeled || 0) +
+            "건은 저장했습니다. LLM 서버 주소는 " + view.llm.server + " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
+  }
+  if (counts.labeled === 0) {
+    return ["LLM 라벨을 붙일 공시가 없습니다. 이미 모두 붙였거나, 아직 한 바퀴를 돌리지 않았습니다.", null];
+  }
+  const unread = counts.parse_fail ? ", 읽지 못한 답 " + counts.parse_fail + "건" : "";
+  return ["LLM 라벨 " + counts.labeled + "건을 붙였습니다 (" + counts.seconds + "초" + unread +
+          ", 남은 것 " + counts.remaining + "건).", "good"];
+}
+
+function runLlm() {
+  const waiting = "LLM에 묻고 있습니다. 한 번에 " + view.llm.labels_per_click + "건까지 붙입니다…";
+  return doWhileBusy(waiting, async () => describeLlmResult(await ask("/api/label_llm", { dataset: view.dataset })));
+}
+
 function runTests() {
   return doWhileBusy("코드 시험을 돌리고 있습니다. 20초쯤 걸립니다…", async () => {
     const report = await ask("/api/tests", {});
@@ -297,6 +336,7 @@ function chooseDataset(dataset) {
 }
 
 for (const [id, steps] of Object.entries(STEP_BUTTONS)) byId(id).addEventListener("click", () => runSteps(steps));
+byId("run-llm").addEventListener("click", runLlm);
 byId("run-tests").addEventListener("click", runTests);
 byId("choose-demo").addEventListener("click", () => chooseDataset("demo"));
 byId("choose-real").addEventListener("click", () => chooseDataset("real"));

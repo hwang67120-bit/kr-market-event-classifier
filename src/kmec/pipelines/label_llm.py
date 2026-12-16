@@ -13,6 +13,7 @@ import sqlite3
 import sys
 import time
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from kmec.domain.categories import PARSE_FAIL, CategorySet, load_categories
@@ -41,7 +42,7 @@ class LlmStopped(RuntimeError):
     """LLM 서버에서 답을 받지 못해 중간에 멈췄다. 그때까지 붙인 라벨은 저장되어 있다."""
 
 
-# main이 잡아서 '멈춤'으로 알리는 오류들
+# LLM 쪽 문제로 멈춘 것으로 보는 오류들. 오류로 올리지 않고 '멈춤'으로 알린다
 STOPS = (LlmStopped, LlmUnavailable, LlmRequestRejected, ModelNotOnServer)
 
 
@@ -131,10 +132,38 @@ def label_documents_by_llm(settings: Settings, conn: sqlite3.Connection, categor
         return dict(counts)
 
 
-def _print_report(categories: CategorySet, labeler: LlmLabeler, source: str, counts: dict) -> None:
+@dataclass(frozen=True, slots=True)
+class LlmLabelingResult:
+    """LLM 라벨을 한 번 돌린 결과."""
+    labeler: str
+    counts: dict              # 붙인 건수 등. 멈췄으면 멈추기 전까지의 것
+    stop_reason: str | None   # LLM 쪽 문제로 멈췄으면 그 이유. 끝까지 갔으면 None
+
+
+def run_llm_labeling(settings: Settings, categories: CategorySet, *, source: str,
+                     limit: int | None = None) -> LlmLabelingResult:
+    """설정대로 라벨러를 만들어 LLM 라벨을 붙인다. 명령과 실행 화면이 함께 쓴다.
+
+    LLM 쪽 문제로 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
+    """
+    labeler = make_llm_labeler(settings, categories)
+    conn = connect(settings.db_file)
+    try:
+        try:
+            counts = label_documents_by_llm(settings, conn, categories, labeler,
+                                            source=source, limit=limit)
+        except STOPS as error:
+            counts_before_stop = last_run(conn, RUN_KIND)["counts"]
+            return LlmLabelingResult(labeler.labeler, counts_before_stop, str(error))
+        return LlmLabelingResult(labeler.labeler, counts, None)
+    finally:
+        conn.close()
+
+
+def _print_report(categories: CategorySet, labeler: str, source: str, counts: dict) -> None:
     labeled, seconds = counts["labeled"], counts["seconds"]
     per_document = f"건당 {seconds / labeled:.2f}초" if labeled else "건당 시간 없음"
-    print(f"[LLM 라벨] 라벨러 {labeler.labeler} (범주 {categories.version}판), 출처 {source}")
+    print(f"[LLM 라벨] 라벨러 {labeler} (범주 {categories.version}판), 출처 {source}")
     print(f"[LLM 라벨] 이번에 붙인 것 {labeled}건, 그중 답을 읽지 못한 것 {counts['parse_fail']}건, "
           f"아직 안 붙인 것 {counts['remaining']}건")
     print(f"[LLM 라벨] 걸린 시간 {seconds:.1f}초 ({per_document})")
@@ -144,11 +173,9 @@ def _print_report(categories: CategorySet, labeler: LlmLabeler, source: str, cou
         print(f"[LLM 라벨]   {name} ({key}): {count}건")
 
 
-def _print_stop(conn: sqlite3.Connection, error: Exception) -> None:
-    run = last_run(conn, RUN_KIND)
-    labeled = run["counts"].get("labeled", 0) if run else 0
-    print(f"[LLM 라벨] 멈춤: {error}")
-    print(f"[LLM 라벨] 멈추기 전에 붙여서 저장한 것 {labeled}건")
+def _print_stop(result: LlmLabelingResult) -> None:
+    print(f"[LLM 라벨] 멈춤: {result.stop_reason}")
+    print(f"[LLM 라벨] 멈추기 전에 붙여서 저장한 것 {result.counts.get('labeled', 0)}건")
 
 
 def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -171,18 +198,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.demo:
         settings = settings.for_demo()
     categories = load_categories(settings.categories_file)
-    labeler = make_llm_labeler(settings, categories)
-    conn = connect(settings.db_file)
-    try:
-        try:
-            counts = label_documents_by_llm(settings, conn, categories, labeler,
-                                            source=args.source, limit=args.limit)
-        except STOPS as error:
-            _print_stop(conn, error)
-            return 1
-    finally:
-        conn.close()
-    _print_report(categories, labeler, args.source, counts)
+    result = run_llm_labeling(settings, categories, source=args.source, limit=args.limit)
+    if result.stop_reason is not None:
+        _print_stop(result)
+        return 1
+    _print_report(categories, result.labeler, args.source, result.counts)
     return 0
 
 

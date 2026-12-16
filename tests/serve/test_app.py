@@ -4,6 +4,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from fastapi.testclient import TestClient
 
 from kmec.domain.settings import load_settings
@@ -21,7 +22,8 @@ SECRET_KEY = "0123456789abcdef0123456789abcdef01234567"   # 지어낸 값
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """실제 설정 파일을 복사해 만든 임시 저장소. 자료는 이 안에만 쌓이고, 인증키는 없다."""
-    shutil.copytree(REPO_ROOT / "configs", tmp_path / "repo" / "configs")
+    shutil.copytree(REPO_ROOT / "configs", tmp_path / "repo" / "configs",
+                    ignore=shutil.ignore_patterns("local.toml"))   # 이 컴퓨터만의 설정은 가져오지 않는다
     monkeypatch.chdir(tmp_path / "repo")
     monkeypatch.delenv("KMEC_CONFIG_DIR", raising=False)
     monkeypatch.delenv("DART_API_KEY", raising=False)
@@ -64,7 +66,7 @@ def test_page_loads_nothing_from_other_sites(client):
 
 def test_page_has_every_button(client):
     page = client.get("/").text
-    for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<"):
+    for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">LLM 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<"):
         assert label in page
 
 
@@ -177,7 +179,7 @@ def test_malformed_orders_are_refused(client, repo, body):
 
 # ── 다른 사이트가 몰래 누르지 못하게 ──────────────────────────────────────────
 
-@pytest.mark.parametrize("path", ["/api/run", "/api/tests"])
+@pytest.mark.parametrize("path", ["/api/run", "/api/label_llm", "/api/tests"])
 def test_only_json_requests_may_start_work(repo, path):
     called = []
     client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: called.append(1)))
@@ -192,6 +194,7 @@ def test_only_json_requests_may_start_work(repo, path):
 # ── 한 번에 한 가지 일 ────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("path, body", [("/api/run", {"dataset": "demo", "steps": ALL_STEPS}),
+                                        ("/api/label_llm", {"dataset": "demo"}),
                                         ("/api/tests", {})])
 def test_work_is_refused_while_other_work_is_running(app, client, repo, path, body):
     assert app.state.busy.acquire(blocking=False)
@@ -260,3 +263,126 @@ def test_period_dates_reach_the_cycle(client, monkeypatch):
     monkeypatch.setattr(app_module, "plan_job", recording_plan_job)
     run(client, "real", steps=["collect"], first="2026-01-02", last="2026-01-05")
     assert seen == [("real", date(2026, 1, 2), date(2026, 1, 5))]
+
+
+# ── LLM 라벨 (가짜 LLM 서버) ──────────────────────────────────────────────────
+
+LLM_LABELER = "llm:fake-model-1b:p1"
+
+
+def said(category: str) -> str:
+    return f'{{"category": "{category}"}}'
+
+
+@pytest.fixture
+def llm_server(repo):
+    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    fake = FakeLlmServer().start()
+    (repo / "configs" / "local.toml").write_text(
+        f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n',
+        encoding="utf-8")
+    yield fake
+    fake.stop()
+
+
+@pytest.fixture
+def llm_client(llm_server, repo):
+    """가짜 LLM 서버를 보는 설정으로 만든 화면."""
+    return TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
+
+
+def label_llm(client, dataset="demo"):
+    return client.post("/api/label_llm", json={"dataset": dataset})
+
+
+def test_llm_button_labels_the_filings_and_the_status_shows_them(llm_client, llm_server):
+    run(llm_client)
+    llm_server.chat_replies += [chat_reply(said("other"))] * 38
+    response = label_llm(llm_client)
+    assert response.status_code == 200
+    answer = response.json()
+    assert (answer["labeler"], answer["stop_reason"]) == (LLM_LABELER, None)
+    assert (answer["counts"]["labeled"], answer["counts"]["parse_fail"], answer["counts"]["remaining"]) == (38, 0, 0)
+
+    status = llm_client.get("/api/status").json()
+    llm = status["llm"]
+    assert (llm["labeler"], llm["state"], llm["labels"], llm["remaining"]) == (LLM_LABELER, "done", 38, 0)
+    assert llm["compared"] == 38
+    assert llm["same_as_rules"] == sum(1 for event in status["events"] if event["category"] == "other") > 0
+    assert {event["llm_category"] for event in status["events"]} == {"other"}
+    assert status["counts"]["labels"] == 38                    # 규칙 라벨은 그대로다
+
+
+def test_llm_button_labels_only_so_many_per_click(llm_client, llm_server, monkeypatch):
+    monkeypatch.setattr(app_module, "LLM_LABELS_PER_CLICK", 5)
+    run(llm_client)
+    llm_server.chat_replies += [chat_reply(said("other"))] * 38
+    first = label_llm(llm_client).json()["counts"]
+    assert (first["labeled"], first["remaining"]) == (5, 33)
+    second = label_llm(llm_client).json()["counts"]             # 다시 누르면 남은 것부터 이어서
+    assert (second["labeled"], second["remaining"]) == (5, 28)
+    assert len(llm_server.chat_bodies) == 10
+
+
+def test_one_click_labels_at_most_fifty(llm_client):
+    assert app_module.LLM_LABELS_PER_CLICK == 50
+    assert llm_client.get("/api/status").json()["llm"]["labels_per_click"] == 50
+
+
+def test_llm_button_asks_about_the_filing_titles(llm_client, llm_server, monkeypatch):
+    monkeypatch.setattr(app_module, "LLM_LABELS_PER_CLICK", 1)
+    run(llm_client)
+    llm_server.chat_replies.append(chat_reply(said("other")))
+    label_llm(llm_client)
+    sent = llm_server.chat_bodies[0]
+    assert sent["model"] == "fake-model:1b" and sent["options"]["temperature"] == 0
+    assert sent["messages"][1]["content"].startswith("제목: ")
+
+
+def test_llm_button_says_why_it_stopped_when_the_server_is_off(repo):
+    (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n', encoding="utf-8")
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
+    run(client)
+    response = label_llm(client)
+    assert response.status_code == 200
+    answer = response.json()
+    assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"]
+    assert answer["counts"]["labeled"] == 0
+    llm = client.get("/api/status").json()["llm"]
+    assert llm["state"] == "failed" and "LLM 서버에 닿지 못했습니다" in llm["error"]
+    assert (llm["labels"], llm["remaining"]) == (0, 38)
+
+
+def test_llm_button_keeps_what_it_labeled_before_the_server_went_away(llm_client, llm_server):
+    run(llm_client)
+    llm_server.chat_replies += [chat_reply(said("other"))] * 2      # 세 번째부터는 준비한 답이 없어 서버가 오류로 답한다
+    answer = label_llm(llm_client).json()
+    assert "3번 물었지만 답을 받지 못했습니다" in answer["stop_reason"]
+    assert answer["counts"]["labeled"] == 2
+    llm = llm_client.get("/api/status").json()["llm"]
+    assert (llm["state"], llm["labels"], llm["remaining"]) == ("failed", 2, 36)
+
+
+def test_llm_button_without_filings_labels_nothing(llm_client, llm_server):
+    answer = label_llm(llm_client).json()
+    assert (answer["stop_reason"], answer["counts"]["labeled"], answer["counts"]["remaining"]) == (None, 0, 0)
+    assert llm_server.chat_bodies == []
+
+
+def test_llm_labels_of_demo_filings_stay_out_of_the_real_data(llm_client, llm_server):
+    run(llm_client)
+    llm_server.chat_replies += [chat_reply(said("other"))] * 38
+    label_llm(llm_client)
+    real = llm_client.get("/api/status", params={"dataset": "real"}).json()
+    assert (real["llm"]["labels"], real["llm"]["state"]) == (0, "never")
+
+
+def test_llm_button_refuses_an_unknown_dataset(llm_client, llm_server, repo):
+    response = label_llm(llm_client, dataset="sample")
+    assert response.status_code == 400 and "자료 종류" in response.json()["detail"]
+    assert llm_server.received == [] and not (repo / "data").exists()
+    assert label_llm(llm_client).status_code == 200            # 거절한 뒤에도 다시 일할 수 있다
+
+
+def test_llm_order_without_a_dataset_is_refused(llm_client):
+    assert llm_client.post("/api/label_llm", json={}).status_code == 422

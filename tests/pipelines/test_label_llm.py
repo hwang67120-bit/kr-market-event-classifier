@@ -22,6 +22,7 @@ from kmec.pipelines.label_llm import (
     ModelNotOnServer,
     label_documents_by_llm,
     make_llm_labeler,
+    run_llm_labeling,
 )
 from kmec.store.db import add_document, connect
 from kmec.store.labels import add_label, count_labels, get_label
@@ -321,6 +322,22 @@ def test_main_labels_through_the_server_and_prints_the_report(repo, server, conn
     assert sent[0]["options"]["temperature"] == 0 and sent[0]["options"]["num_ctx"] == 2048
     assert "shareholder_return" in sent[0]["format"]["properties"]["category"]["enum"]
     assert "- earnings: 실적" in sent[0]["messages"][0]["content"]
+
+
+def test_one_call_labels_with_the_labeler_the_settings_describe(repo, server, conn, filings, categories):
+    conn.close()
+    server.chat_replies += [chat_reply(said("legal"))] * 2
+    result = run_llm_labeling(load_settings(repo / "configs"), categories, source="dart", limit=2)
+    assert (result.labeler, result.stop_reason) == (LABELER, None)
+    assert (result.counts["labeled"], result.counts["remaining"]) == (2, 3)
+
+
+def test_one_call_returns_the_reason_instead_of_raising_when_the_llm_stops(repo, server, conn, filings, categories):
+    conn.close()
+    server.chat_replies += [chat_reply(said("legal")), *[error_reply(503, "모델을 올리는 중")] * 3]
+    result = run_llm_labeling(load_settings(repo / "configs"), categories, source="dart")
+    assert "3번 물었지만 답을 받지 못했습니다" in result.stop_reason
+    assert result.counts["labeled"] == 1 and "remaining" not in result.counts
 
 
 def test_main_stops_with_exit_code_1_and_a_later_run_continues(repo, server, conn, filings, capsys):

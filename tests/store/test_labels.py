@@ -10,10 +10,12 @@ from kmec.store.db import Conflict, add_document, connect
 from kmec.store.labels import (
     add_label,
     count_labels,
+    count_agreement,
     count_documents_without_label,
     count_labels_by_category,
     documents_without_label,
     get_label,
+    labels_by_document,
     latest_labeled_documents,
     most_common_titles,
 )
@@ -213,3 +215,38 @@ def test_documents_without_label_stop_at_the_limit(conn, documents):
 def test_documents_without_label_keep_to_one_source(conn, documents):
     assert documents_without_label(conn, LLM, "news") == []
     assert count_documents_without_label(conn, LLM, "news") == 0
+
+
+# ── 두 라벨러를 나란히 ────────────────────────────────────────────────────────
+
+def test_labels_by_document_finds_one_labelers_labels(conn, documents):
+    first, second, third = documents[:3]
+    add_label(conn, Label(first.doc_id, LLM, "financing", 1, evidence="답"), NOW)
+    add_label(conn, Label(second.doc_id, LLM, "parse_fail", 1), NOW)
+    add_label(conn, Label(third.doc_id, RULE, "other", 1), NOW)          # 다른 라벨러의 것
+    found = labels_by_document(conn, LLM, [d.doc_id for d in documents])
+    assert found == {first.doc_id: Label(first.doc_id, LLM, "financing", 1, evidence="답"),
+                     second.doc_id: Label(second.doc_id, LLM, "parse_fail", 1)}
+
+
+def test_labels_by_document_looks_only_at_the_asked_documents(conn, documents):
+    for document in documents:
+        add_label(conn, Label(document.doc_id, LLM, "other", 1), NOW)
+    assert list(labels_by_document(conn, LLM, [documents[1].doc_id])) == [documents[1].doc_id]
+    assert labels_by_document(conn, LLM, []) == {}
+
+
+def test_agreement_counts_documents_both_labelers_labeled(conn, documents):
+    rule_says = ["financing", "financing", "other", "other", "other"]
+    llm_says = ["financing", "legal", "other", "parse_fail"]              # 다섯째에는 LLM 라벨이 없다
+    for document, category in zip(documents, rule_says):
+        add_label(conn, Label(document.doc_id, RULE, category, 1), NOW)
+    for document, category in zip(documents, llm_says):
+        add_label(conn, Label(document.doc_id, LLM, category, 1), NOW)
+    assert count_agreement(conn, LLM, RULE) == (2, 4)
+    assert count_agreement(conn, RULE, LLM) == (2, 4)
+
+
+def test_agreement_is_zero_of_zero_when_one_labeler_has_no_labels(conn, documents):
+    add_label(conn, Label(documents[0].doc_id, RULE, "other", 1), NOW)
+    assert count_agreement(conn, LLM, RULE) == (0, 0)

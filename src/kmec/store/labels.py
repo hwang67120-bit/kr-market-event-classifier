@@ -5,6 +5,7 @@
 - 이미 붙은 라벨은 다른 내용으로 덮어쓰지 않는다. 조건이 바뀌었으면 라벨러 이름을 바꿔 새로 붙인다.
 """
 import sqlite3
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -111,3 +112,25 @@ def documents_without_label(conn: sqlite3.Connection, labeler: str, source: str,
 
 def count_documents_without_label(conn: sqlite3.Connection, labeler: str, source: str) -> int:
     return conn.execute("SELECT count(*)" + _WITHOUT_LABEL, (source, labeler)).fetchone()[0]
+
+
+def labels_by_document(conn: sqlite3.Connection, labeler: str,
+                       doc_ids: Sequence[str]) -> dict[str, Label]:
+    """그 라벨러가 그 문서들에 붙인 라벨을 문서 번호로 찾을 수 있게 돌려준다. 라벨이 없는 문서는 빠진다."""
+    if not doc_ids:
+        return {}
+    marks = ", ".join("?" * len(doc_ids))
+    rows = conn.execute(f"SELECT * FROM label WHERE labeler = ? AND doc_id IN ({marks})",
+                        (labeler, *doc_ids))
+    return {row["doc_id"]: _to_label(row) for row in rows}
+
+
+def count_agreement(conn: sqlite3.Connection, labeler: str, other_labeler: str) -> tuple[int, int]:
+    """두 라벨러를 견준다: (범주가 같은 문서 수, 둘 다 라벨을 붙인 문서 수)."""
+    same, both = conn.execute(
+        "SELECT coalesce(sum(mine.category = theirs.category), 0), count(*)"
+        " FROM label AS mine JOIN label AS theirs USING (doc_id)"
+        " WHERE mine.labeler = ? AND theirs.labeler = ?",
+        (labeler, other_labeler),
+    ).fetchone()
+    return same, both
