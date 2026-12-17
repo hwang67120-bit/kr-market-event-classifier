@@ -34,7 +34,7 @@ uv pip install --python .venv/bin/python fastapi uvicorn pytest httpx
 
 전체 계획은 [docs/plan.md](docs/plan.md)에 있습니다. 왜 만드는지, 완성 기준, 성공 기준, 시험 방법이 들어 있습니다. 성공 기준의 숫자는 측정 전에 이 문서에 확정해 둡니다.
 
-어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다.
+어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)의 설계도 들어 있습니다. 테마 가르기는 아직 만들지 않았습니다.
 
 MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
