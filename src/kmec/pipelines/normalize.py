@@ -37,8 +37,9 @@ def _converter_and_config(settings: Settings, source: str) -> tuple[Converter | 
     if source != NEWS_SOURCE:
         return None, {"source": source}
     stocks = load_stocks(settings.stocks_file)
+    aliases = {stock.code: list(stock.aliases) for stock in stocks if stock.aliases}
     lookalikes = {stock.code: list(stock.lookalikes) for stock in stocks if stock.lookalikes}
-    return news_converter(stocks), {"source": source, "lookalikes": lookalikes}
+    return news_converter(stocks), {"source": source, "aliases": aliases, "lookalikes": lookalikes}
 
 
 def normalize_source(settings: Settings, conn: sqlite3.Connection, source: str, *,

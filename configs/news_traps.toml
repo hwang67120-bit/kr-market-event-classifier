@@ -156,30 +156,73 @@ title = "삼성전자·SK하이닉스, 반도체 설비 투자 계획 발표"
 expect = "keep"
 kind = "두 회사가 함께 나온 제목"
 
-# 아래 네 개는 지금 정제가 놓친다 (제목에 정식 이름이 그대로 있을 때만 남기기 때문이다).
+[[traps]]
+stock = "207940"
+title = "삼성바이오·삼성바이오에피스, 공동 연구 협약"
+expect = "keep"
+kind = "비슷한 이름과 함께 나온 제목"
+
+# 종목 목록(configs/stocks.toml)의 aliases에 적어 둔 줄인 이름으로 쓴 제목.
 [[traps]]
 stock = "373220"
 title = "LG엔솔, 배터리 공급계약 체결"
 expect = "keep"
-kind = "줄이거나 띄어 쓴 이름"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
 
 [[traps]]
 stock = "000660"
 title = "하이닉스, 신규 설비 투자 결정"
 expect = "keep"
-kind = "줄이거나 띄어 쓴 이름"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
 
 [[traps]]
 stock = "000660"
 title = "SK 하이닉스, 분기 배당 결정"
 expect = "keep"
-kind = "줄이거나 띄어 쓴 이름"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
 
 [[traps]]
 stock = "207940"
 title = "삼성바이오, 신규 공장 착공"
 expect = "keep"
-kind = "줄이거나 띄어 쓴 이름"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
+
+[[traps]]
+stock = "000660"
+title = "하닉, 설비 투자 계획 공시"
+expect = "keep"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
+
+[[traps]]
+stock = "012450"
+title = "한화에어로, 해외 수출 계약 체결"
+expect = "keep"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
+
+[[traps]]
+stock = "329180"
+title = "<b>HD현대</b>重, 컨테이너선 수주"
+expect = "keep"
+kind = "적어 둔 줄인 이름으로 쓴 제목"
+
+# 아래 세 개는 지금 정제가 놓친다 (종목 목록에 적어 둔 이름만 찾기 때문이다).
+[[traps]]
+stock = "005930"
+title = "삼전, 분기 배당 결정"
+expect = "keep"
+kind = "적어 두지 않은 줄인 이름"
+
+[[traps]]
+stock = "207940"
+title = "삼바, 신규 공장 착공"
+expect = "keep"
+kind = "적어 두지 않은 줄인 이름"
+
+[[traps]]
+stock = "005930"
+title = "삼성 전자, 주주총회 소집 결의"
+expect = "keep"
+kind = "적어 두지 않은 줄인 이름"
 
 # ── 가짜: 걸러져야 한다 ───────────────────────────────────────────────────────
 
@@ -290,6 +333,31 @@ stock = "000660"
 title = "SK그룹, 정기 임원 인사 발표"
 expect = "drop"
 kind = "계열사나 그룹 이름뿐인 제목"
+
+# 줄인 이름이 들어 있거나 줄인 이름처럼 보이지만 다른 것을 가리키는 제목.
+[[traps]]
+stock = "207940"
+title = "삼성바이오에피스, 유럽 판매 허가 획득"
+expect = "drop"
+kind = "줄인 이름과 비슷한 다른 이름"
+
+[[traps]]
+stock = "373220"
+title = "엔솔바이오, 임상 시험 계획 승인"
+expect = "drop"
+kind = "줄인 이름과 비슷한 다른 이름"
+
+[[traps]]
+stock = "329180"
+title = "삼성重, 컨테이너선 수주"
+expect = "drop"
+kind = "줄인 이름과 비슷한 다른 이름"
+
+[[traps]]
+stock = "005930"
+title = "삼전동 주민센터, 운영 시간 변경"
+expect = "drop"
+kind = "줄인 이름과 비슷한 다른 이름"
 
 [[traps]]
 stock = "005930"

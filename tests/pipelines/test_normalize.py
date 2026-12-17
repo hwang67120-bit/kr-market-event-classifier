@@ -125,7 +125,9 @@ def test_main_stops_on_a_damaged_raw_file(repo, settings):
     conn.close()
 
 
-NEWS_STOCKS = '[[stocks]]\ncode = "000001"\nname = "시험자동차"\nquery = "시험차"\nlookalikes = ["시험차증권"]\n'
+NEWS_STOCKS = ('[[stocks]]\ncode = "000001"\nname = "시험자동차"\nquery = "시험차"\n'
+               'aliases = ["시차"]\nlookalikes = ["시험차증권"]\n'
+               '[[stocks]]\ncode = "000002"\nname = "시험전자"\n')     # 줄인 이름도 비슷한 다른 이름도 없는 종목
 
 
 def news_raw(number, title):
@@ -140,23 +142,23 @@ def test_news_is_normalized_with_the_stock_list(repo, settings, conn, capsys):
     (repo / "configs" / "stocks.toml").write_text(NEWS_STOCKS, encoding="utf-8")
     append_raw(settings.raw_dir, "news", D1, [
         news_raw(1, "<b>시험차</b>, 신차 출시"), news_raw(2, "코스피 상승 마감"),
-        news_raw(3, "시험차증권, 유상증자 결정")], NOW)
+        news_raw(3, "시험차증권, 유상증자 결정"), news_raw(4, "시차, 공장 증설 결정")], NOW)
     counts = normalize_source(settings, conn, "news", now=lambda: NOW)
     assert counts["check"] == {
-        "raw_keys": 3, "documents": 1, "excluded": 2,
+        "raw_keys": 4, "documents": 2, "excluded": 2,
         "excluded_by_reason": {"no_company_name": 1, "other_company_name": 1}}
     assert counts["raw"]["blank"] == {"stock_code": 0, "corp_name": 0, "title": 0, "link": 0}
     # 어떤 기준으로 가렸는지 실행 기록에 남는다.
     assert last_run(conn, "normalize_news")["config"] == {
-        "source": "news", "lookalikes": {"000001": ["시험차증권"]}}
+        "source": "news", "aliases": {"000001": ["시차"]}, "lookalikes": {"000001": ["시험차증권"]}}
     assert count_documents(conn, "dart") == 0
     conn.close()
 
     assert normalize_pipeline.main(["news", "--stocks", "000001"]) == 0
     out = capsys.readouterr().out
-    assert "검사 통과: 원본 3 = 문서 1 + 뺀 것 2" in out
+    assert "검사 통과: 원본 4 = 문서 2 + 뺀 것 2" in out
     assert "뺀 사유 no_company_name: 1" in out and "뺀 사유 other_company_name: 1" in out
-    assert "000001 시험자동차: 1" in out
+    assert "000001 시험자동차: 2" in out
 
 
 def test_the_filing_run_record_keeps_its_shape(settings, conn):

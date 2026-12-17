@@ -4,6 +4,7 @@
     code = "000001"
     name = "회사 이름"
     query = "검색어"     # 적지 않으면 회사 이름으로 검색한다
+    aliases = ["줄인 이름"]          # 기사 제목이 이 회사를 부르는 줄인 이름들. 없으면 적지 않는다
     lookalikes = ["회사 이름증권"]   # 이 회사 이름이 들어 있지만 다른 회사인 이름들. 없으면 적지 않는다
 """
 import re
@@ -15,7 +16,8 @@ from pathlib import Path
 STOCK_CODE_PATTERN = re.compile(r"[0-9A-Z]{6}")
 
 _MAX_STOCKS = 50   # 종목 하나가 요청 여러 번이므로, 목록이 길면 요청 수 상한에 금방 닿는다
-_STOCK_FIELDS = {"code", "name", "query", "lookalikes"}
+_MIN_ALIAS_LENGTH = 2   # 한 글자짜리 줄인 이름은 아무 제목에나 들어 있다
+_STOCK_FIELDS = {"code", "name", "query", "aliases", "lookalikes"}
 
 
 class InvalidStocks(ValueError):
@@ -28,11 +30,12 @@ class Stock:
     name: str
     query: str   # 뉴스를 찾을 때 쓰는 검색어
     lookalikes: tuple[str, ...] = ()   # 비슷한 다른 이름. 예: "현대차"에게 "현대차증권"
+    aliases: tuple[str, ...] = ()      # 줄인 이름. 예: "LG에너지솔루션"에게 "LG엔솔"
 
     @property
     def names(self) -> tuple[str, ...]:
-        """기사 제목에서 이 회사를 부르는 이름들."""
-        return tuple(dict.fromkeys(name for name in (self.name, self.query) if name))
+        """기사 제목에서 이 회사를 부르는 이름들: 회사 이름, 검색어, 줄인 이름."""
+        return tuple(dict.fromkeys(name for name in (self.name, self.query, *self.aliases) if name))
 
     def lookalike_in(self, title: str) -> str | None:
         """제목에 든 비슷한 다른 이름. 없으면 None."""
@@ -52,17 +55,35 @@ def _text(table: dict, name: str, position: int) -> str:
     return value.strip()
 
 
-def _lookalikes(values: object, names: tuple[str, ...], position: int) -> tuple[str, ...]:
-    """비슷한 다른 이름은 회사 이름을 품고 있어야 한다. 그렇지 않으면 적을 이유가 없다."""
-    if not isinstance(values, list) or not all(isinstance(v, str) and v.strip() for v in values):
-        raise InvalidStocks(f"{position}번째 종목의 lookalikes는 글자들의 목록이어야 합니다: {values!r}")
-    lookalikes = tuple(value.strip() for value in values)
+def _name_list(table: dict, field_name: str, position: int) -> tuple[str, ...]:
+    """이름들을 적은 목록을 읽는다. 적지 않았으면 빈 목록이다."""
+    values = table.get(field_name, [])
+    if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+        raise InvalidStocks(f"{position}번째 종목의 {field_name}는 글자들의 목록이어야 합니다: {values!r}")
+    names = tuple(value.strip() for value in values)
+    if len(set(names)) != len(names):
+        raise InvalidStocks(f"{position}번째 종목의 {field_name}가 겹칩니다: {list(names)}")
+    return names
+
+
+def _aliases(table: dict, names: tuple[str, ...], position: int) -> tuple[str, ...]:
+    """줄인 이름에는 이미 찾는 이름이 들어 있으면 안 된다. 들어 있으면 적지 않아도 찾기 때문이다."""
+    aliases = _name_list(table, "aliases", position)
+    for alias in aliases:
+        already_found = (*names, *(other for other in aliases if other != alias))
+        if len(alias) < _MIN_ALIAS_LENGTH or any(name in alias for name in already_found):
+            raise InvalidStocks(f"{position}번째 종목의 aliases에는 {_MIN_ALIAS_LENGTH}글자 이상이고 "
+                                f"다른 이름이 들어 있지 않은 줄인 이름만 적습니다: {alias!r}")
+    return aliases
+
+
+def _lookalikes(table: dict, names: tuple[str, ...], position: int) -> tuple[str, ...]:
+    """비슷한 다른 이름은 회사를 부르는 이름을 품고 있어야 한다. 그렇지 않으면 적을 이유가 없다."""
+    lookalikes = _name_list(table, "lookalikes", position)
     for lookalike in lookalikes:
         if lookalike in names or not any(name in lookalike for name in names):
             raise InvalidStocks(f"{position}번째 종목의 lookalikes에는 회사 이름이 든 다른 이름만 적습니다: "
                                 f"{lookalike!r}")
-    if len(set(lookalikes)) != len(lookalikes):
-        raise InvalidStocks(f"{position}번째 종목의 lookalikes가 겹칩니다: {list(lookalikes)}")
     return lookalikes
 
 
@@ -74,8 +95,9 @@ def _stock(table: object, position: int) -> Stock:
         raise InvalidStocks(f"{position}번째 종목의 코드는 6자리여야 합니다: {code!r}")
     name = _text(table, "name", position)
     query = _text(table, "query", position) if "query" in table else name
-    return Stock(code=code, name=name, query=query,
-                 lookalikes=_lookalikes(table.get("lookalikes", []), (name, query), position))
+    aliases = _aliases(table, (name, query), position)
+    return Stock(code=code, name=name, query=query, aliases=aliases,
+                 lookalikes=_lookalikes(table, (name, query, *aliases), position))
 
 
 def _require_no_repeats(stocks: list[Stock], field_name: str) -> None:

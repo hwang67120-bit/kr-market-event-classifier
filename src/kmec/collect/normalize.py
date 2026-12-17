@@ -12,13 +12,14 @@
 
 뉴스는 제목이 그 회사를 이름으로 부를 때만 문서가 된다. 검색은 기사 본문까지 찾기 때문에,
 받은 제목의 대부분은 회사 이름이 없는 시장 전체 기사다.
+이름은 회사 이름, 검색어, 그리고 종목 목록에 적어 둔 줄인 이름이다.
 """
 import html
 import re
 import sqlite3
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -121,11 +122,20 @@ def _not_about_the_company(stock: Stock, title: str) -> Exclusion | None:
     return Exclusion("no_company_name")
 
 
-def news_document(key: str, payload: dict,
-                  lookalikes: Mapping[str, tuple[str, ...]]) -> Document | Exclusion:
+def _stock_as_searched(code: str, corp_name: str, query: str,
+                       listed_stocks: Mapping[str, Stock]) -> Stock:
+    """받을 때의 회사 이름·검색어에, 종목 목록에 적힌 줄인 이름과 비슷한 다른 이름을 더한 종목."""
+    stock = Stock(code, corp_name, query)
+    listed = listed_stocks.get(code)
+    if listed is None:
+        return stock
+    return replace(stock, aliases=listed.aliases, lookalikes=listed.lookalikes)
+
+
+def news_document(key: str, payload: dict, listed_stocks: Mapping[str, Stock]) -> Document | Exclusion:
     """뉴스 검색 결과 한 건을 문서로 바꾼다. 바꿀 수 없으면 사유를 돌려준다.
 
-    lookalikes: 종목 코드 → 그 회사와 이름이 비슷한 다른 이름들.
+    listed_stocks: 종목 코드 → 종목 목록의 종목. 줄인 이름과 비슷한 다른 이름을 여기서 읽는다.
     """
     missing = next((name for name in _NEWS_FIELDS if not isinstance(payload.get(name), str)), None)
     if missing is not None:
@@ -142,7 +152,7 @@ def news_document(key: str, payload: dict,
     published = _published_moment(payload["published_at"])
     if published is None:
         return Exclusion("invalid_time", payload["published_at"][:40])
-    stock = Stock(code, corp_name, clean_text(payload["query"]), lookalikes.get(code, ()))
+    stock = _stock_as_searched(code, corp_name, clean_text(payload["query"]), listed_stocks)
     not_about = _not_about_the_company(stock, title)
     if not_about is not None:
         return not_about
@@ -159,9 +169,9 @@ Converter = Callable[[str, dict], Document | Exclusion]
 
 
 def news_converter(stocks: Iterable[Stock]) -> Converter:
-    """종목 목록에 적힌 '비슷한 다른 이름'을 아는 뉴스 정제 함수를 만든다."""
-    lookalikes = {stock.code: stock.lookalikes for stock in stocks}
-    return lambda key, payload: news_document(key, payload, lookalikes)
+    """종목 목록에 적힌 줄인 이름과 비슷한 다른 이름을 아는 뉴스 정제 함수를 만든다."""
+    listed_stocks = {stock.code: stock for stock in stocks}
+    return lambda key, payload: news_document(key, payload, listed_stocks)
 
 
 # ── 원본 전체 ─────────────────────────────────────────────────────────────────

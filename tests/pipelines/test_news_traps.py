@@ -71,6 +71,12 @@ def test_lookalikes_come_from_the_stock_list(tmp_path):
     assert run_traps([OTHER], without_list, tmp_path)[0].was_kept is True       # 목록이 없으면 가짜가 남는다
 
 
+def test_aliases_come_from_the_stock_list(tmp_path):
+    assert run_traps([SHORT_NAME], STOCKS, tmp_path / "without")[0].was_kept is False
+    with_alias = [CAR, replace(MAKER, aliases=("시전",))]
+    assert run_traps([SHORT_NAME], with_alias, tmp_path / "with")[0].passed is True   # 적어 두면 진짜가 남는다
+
+
 def test_a_trap_for_an_unknown_stock_is_refused(tmp_path):
     with pytest.raises(InvalidTraps) as caught:
         run_traps([REAL, Trap("999999", "제목", True, "회사의 사건")], STOCKS, tmp_path)
@@ -177,7 +183,7 @@ def test_the_documented_command_line_really_starts():
 # ── 저장소에 실제로 들어 있는 함정 ────────────────────────────────────────────
 
 # 지금 정제가 놓치는 것을 알고도 넣어 둔 함정 종류. 정제가 나아져 맞히게 되면 이 시험이 알려 준다.
-KNOWN_MISSED_KINDS = {"줄이거나 띄어 쓴 이름", "이름은 있지만 회사의 일이 아닌 제목"}
+KNOWN_MISSED_KINDS = {"적어 두지 않은 줄인 이름", "이름은 있지만 회사의 일이 아닌 제목"}
 
 
 def test_real_traps_are_judged_right_except_the_known_weak_kinds(tmp_path):
@@ -187,7 +193,7 @@ def test_real_traps_are_judged_right_except_the_known_weak_kinds(tmp_path):
     wrong = [o.trap for o in outcomes if not o.passed]
     expected_wrong = [trap for trap in traps if trap.kind in KNOWN_MISSED_KINDS]
     assert wrong == expected_wrong
-    assert len(traps) >= 50 and len(expected_wrong) == 7
+    assert len(traps) >= 60 and len(expected_wrong) == 6
 
 
 def test_real_traps_have_both_sides_and_several_kinds():

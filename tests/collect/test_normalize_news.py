@@ -1,4 +1,5 @@
 """뉴스 원본 → 문서. 아래 제목은 모두 지어낸 것이다."""
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
@@ -18,7 +19,7 @@ from kmec.store.raw_files import append_raw
 SEOUL = timezone(timedelta(hours=9))
 CAR = Stock("000001", "시험자동차", "시험차", lookalikes=("시험차증권",))
 MAKER = Stock("000002", "시험전자", "시험전자")
-LOOKALIKES = {CAR.code: CAR.lookalikes}
+LISTED_STOCKS = {CAR.code: CAR}
 T1 = datetime(2026, 1, 6, 0, 0, tzinfo=timezone.utc)
 
 
@@ -33,7 +34,7 @@ def raw(stock=CAR, title="시험차, 신차 출시", number=1, published_at="202
 
 
 def convert(key, payload):
-    return news_document(key, payload, LOOKALIKES)
+    return news_document(key, payload, LISTED_STOCKS)
 
 
 # ── 제목 다듬기 ───────────────────────────────────────────────────────────────
@@ -96,8 +97,26 @@ def test_lookalikes_apply_only_to_their_own_stock():
     """목록에 없는 종목은 비슷한 다른 이름 없이 본다."""
     key, payload = raw(stock=MAKER, title="시험전자서비스, 운영 시간 변경")
     assert isinstance(convert(key, payload), Document)
-    assert news_document(key, payload, {MAKER.code: ("시험전자서비스",)}) \
-        == Exclusion("other_company_name", "시험전자서비스")
+    listed = {MAKER.code: replace(MAKER, lookalikes=("시험전자서비스",))}
+    assert news_document(key, payload, listed) == Exclusion("other_company_name", "시험전자서비스")
+
+
+def test_aliases_in_the_stock_list_count_as_the_company_name():
+    key, payload = raw(title="<b>시차</b>, 공장 증설 결정")
+    assert convert(key, payload) == Exclusion("no_company_name")              # 적어 두지 않으면 이름이 아니다
+    listed = {CAR.code: replace(CAR, aliases=("시차",))}
+    assert news_document(key, payload, listed).title == "시차, 공장 증설 결정"
+    assert news_document(*raw(title="시험차증권, 유상증자"), listed) \
+        == Exclusion("other_company_name", "시험차증권")                        # 비슷한 다른 이름은 그대로 뺀다
+    other = raw(stock=MAKER, title="시차, 공장 증설 결정")
+    assert news_document(*other, listed) == Exclusion("no_company_name")      # 다른 종목의 줄인 이름은 쓰지 않는다
+
+
+def test_the_company_name_and_query_come_from_the_record_not_the_list():
+    """종목 목록의 이름이 나중에 바뀌어도, 받을 때 적어 둔 이름과 검색어로 본다."""
+    renamed = {CAR.code: replace(CAR, name="새이름자동차", query="새이름차")}
+    assert isinstance(news_document(*raw(title="시험차, 신차 출시"), renamed), Document)
+    assert news_document(*raw(title="새이름차, 신차 출시"), renamed) == Exclusion("no_company_name")
 
 
 def test_a_blank_query_falls_back_to_the_company_name():
@@ -141,8 +160,11 @@ def test_the_summary_field_is_not_needed_and_extra_fields_are_ignored():
     assert isinstance(convert(key, payload), Document)
 
 
-def test_news_converter_takes_lookalikes_from_the_stock_list():
+def test_news_converter_takes_aliases_and_lookalikes_from_the_stock_list():
+    with_alias = news_converter([replace(CAR, aliases=("시차",)), MAKER])
+    assert isinstance(with_alias(*raw(title="시차, 공장 증설 결정")), Document)
     convert_with_list = news_converter([CAR, MAKER])
+    assert convert_with_list(*raw(title="시차, 공장 증설 결정")) == Exclusion("no_company_name")
     assert convert_with_list(*raw(title="시험차증권 유상증자")) == Exclusion("other_company_name", "시험차증권")
     assert isinstance(convert_with_list(*raw(title="시험차 신차")), Document)
     assert isinstance(news_converter([])(*raw(title="시험차증권 유상증자")), Document)   # 목록이 없으면 가리지 못한다
