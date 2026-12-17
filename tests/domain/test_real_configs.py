@@ -5,6 +5,7 @@ from kmec.domain.categories import load_categories
 from kmec.domain.periods import Periods, PeriodsNotSet, load_periods
 from kmec.domain.settings import load_settings
 from kmec.domain.stocks import load_stocks
+from kmec.domain.theme_traps import DROP, KEEP, UNDECIDED, load_theme_traps
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 
@@ -42,3 +43,20 @@ def test_real_stock_list_loads_and_fits_in_one_run():
 def test_real_naver_limits_stay_far_below_the_free_quota():
     naver = load_settings(CONFIGS).naver
     assert naver.max_requests_per_day <= 25000 // 10      # 무료로 부를 수 있는 하루 횟수의 10분의 1 이하
+
+
+def test_real_theme_traps_load_with_the_counts_the_design_reports():
+    """docs/design.md 18번의 숫자는 한 벌에 진짜 14, 가짜 33, 답을 정하지 않은 것 7을 두고 낸 것이다."""
+    settings = load_settings(CONFIGS)
+    for number in (1, 2):
+        trap_set = load_theme_traps(settings.theme_traps_file(number))
+        assert trap_set.target == "태양광"
+        assert [trap_set.count(expect) for expect in (KEEP, DROP, UNDECIDED)] == [14, 33, 7]
+
+
+def test_the_two_real_theme_trap_sets_differ_only_in_their_titles():
+    settings = load_settings(CONFIGS)
+    first, second = (load_theme_traps(settings.theme_traps_file(number)) for number in (1, 2))
+    assert (first.group, first.target_words) == (second.group, second.target_words)
+    assert [(trap.kind, trap.expect) for trap in first.traps] == [(trap.kind, trap.expect) for trap in second.traps]
+    assert not {trap.title for trap in first.traps} & {trap.title for trap in second.traps}

@@ -2,7 +2,13 @@
 import pytest
 from fake_llm_server import FakeLlmServer, chat_reply, error_reply, unused_local_url
 
-from kmec.label.ollama_client import FIXED_SEED, LlmRequestRejected, LlmUnavailable, OllamaClient
+from kmec.label.ollama_client import (
+    FIXED_SEED,
+    LlmRequestRejected,
+    LlmUnavailable,
+    OllamaClient,
+    OllamaEmbedder,
+)
 
 SHAPE = {"type": "object", "properties": {"category": {"type": "string", "enum": ["a", "b"]}},
          "required": ["category"]}
@@ -94,3 +100,49 @@ def test_an_empty_answer_is_still_an_answer(server):
     """빈 답은 서버 탈이 아니다. 읽지 못한 답으로 남길 수 있게 그대로 돌려준다."""
     server.chat_replies.append(chat_reply(""))
     assert client_for(server.url).answer("가", "나", SHAPE) == ""
+
+
+# ── 글을 벡터로 바꾸기 ────────────────────────────────────────────────────────
+
+class RecordingSend:
+    """서버 대신 불리는 가짜. 받은 것을 적어 두고, 정해 둔 답을 돌려준다."""
+
+    def __init__(self, reply: dict):
+        self.reply = reply
+        self.calls: list[tuple[str, dict | None, float]] = []
+
+    def __call__(self, url: str, body: dict | None, timeout: float) -> dict:
+        self.calls.append((url, body, timeout))
+        return self.reply
+
+
+def embedder_with(send: RecordingSend) -> OllamaEmbedder:
+    return OllamaEmbedder("http://127.0.0.1:1", "fake-embedder", timeout_seconds=5,
+                          keep_alive_seconds=60, send=send)
+
+
+def test_vectors_come_back_one_per_text_in_the_given_order():
+    send = RecordingSend({"embeddings": [[1.0, 0.0], [0.5, 2]]})
+    assert embedder_with(send).vectors(("첫 글", "둘째 글")) == [[1.0, 0.0], [0.5, 2]]
+    assert send.calls == [("http://127.0.0.1:1/api/embed",
+                           {"model": "fake-embedder", "input": ["첫 글", "둘째 글"], "keep_alive": 60}, 5)]
+
+
+@pytest.mark.parametrize("reply", [
+    {},                                       # 벡터가 없음
+    {"embeddings": "x"},
+    {"embeddings": [[1.0, 0.0]]},             # 글은 둘인데 벡터는 하나
+    {"embeddings": [[1.0, 0.0], []]},         # 빈 벡터
+    {"embeddings": [[1.0, 0.0], [1.0, "a"]]},
+    {"embeddings": [[1.0, 0.0], [True, 0.0]]},
+    {"embeddings": [[1.0, 0.0], None]},
+])
+def test_a_reply_without_a_vector_for_every_text_is_unavailable(reply):
+    with pytest.raises(LlmUnavailable, match="벡터 2개"):
+        embedder_with(RecordingSend(reply)).vectors(["첫 글", "둘째 글"])
+
+
+def test_the_embedder_reaches_the_server_the_same_way_as_the_chat_client():
+    with pytest.raises(LlmUnavailable, match="닿지 못했습니다"):
+        OllamaEmbedder(unused_local_url(), "fake-embedder", timeout_seconds=5,
+                       keep_alive_seconds=0).vectors(["글"])

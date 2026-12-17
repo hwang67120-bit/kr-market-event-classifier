@@ -56,3 +56,13 @@ attempts = 3
 retry_wait_seconds = 10
 # 마지막 물음 뒤에 모델을 GPU 메모리에 남겨 두는 시간(초). 0이면 답하자마자 내린다.
 keep_alive_seconds = 60
+
+[theme]
+# 테마 가르기 (docs/design.md 18번). 지금은 테마 함정 검사(theme_traps)만 이 값을 쓴다.
+# LLM 서버의 주소, 모델, 문맥 길이는 위의 [llm] 을 함께 쓴다.
+# 칸 고르기 프롬프트의 판. configs/prompts/theme_bucket_p<판>.toml 을 읽는다.
+bucket_prompt_version = 1
+# 예/아니오 프롬프트의 판. 칸 고르기와 견줄 때만 쓴다. configs/prompts/theme_yes_no_p<판>.toml 을 읽는다.
+yes_no_prompt_version = 1
+# 임베딩 모델: 글을 벡터(숫자 줄)로 바꾸는 모델. 벡터 유사성으로 가르는 방식과 견줄 때만 쓴다.
+embedding_model = "bge-m3"

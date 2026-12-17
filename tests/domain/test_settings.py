@@ -43,6 +43,11 @@ attempts = 3
 max_pages_per_stock = 3
 max_requests_per_run = 100
 max_requests_per_day = 1000
+
+[theme]
+bucket_prompt_version = 1
+yes_no_prompt_version = 1
+embedding_model = "bge-m3"
 """
 
 
@@ -343,3 +348,44 @@ def test_missing_secret_names_the_variable_only(tmp_path, text):
 def test_secret_without_an_env_file(tmp_path):
     with pytest.raises(MissingSecret):
         secret("KEY", env={})
+
+
+# ── 테마 설정 ─────────────────────────────────────────────────────────────────
+
+def test_theme_settings_are_read(tmp_path):
+    theme = load_settings(make_configs(tmp_path)).theme
+    assert (theme.bucket_prompt_version, theme.yes_no_prompt_version, theme.embedding_model) == (1, 1, "bge-m3")
+
+
+def test_theme_files_follow_the_settings(tmp_path):
+    local = "[theme]\nbucket_prompt_version = 2\nyes_no_prompt_version = 3\n"
+    configs = make_configs(tmp_path, local=local)
+    settings = load_settings(configs)
+    assert settings.theme_bucket_prompt_file == configs / "prompts" / "theme_bucket_p2.toml"
+    assert settings.theme_yes_no_prompt_file == configs / "prompts" / "theme_yes_no_p3.toml"
+    assert settings.theme_traps_file(2) == configs / "theme_traps_2.toml"
+    assert settings.results_dir == configs.parent / "results"
+
+
+@pytest.mark.parametrize("line", [
+    "bucket_prompt_version = 0",
+    'bucket_prompt_version = "1"',
+    "yes_no_prompt_version = 1.5",
+    "yes_no_prompt_version = true",
+    'embedding_model = ""',
+    'embedding_model = "bge m3"',     # 빈칸
+    "embedding_model = 3",
+])
+def test_out_of_range_theme_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, local=f"[theme]\n{line}\n"))
+
+
+@pytest.mark.parametrize("base", [
+    BASE.split("[theme]")[0],                                              # [theme] 없음
+    BASE.replace('embedding_model = "bge-m3"\n', ""),                      # 항목 하나 빠짐
+    BASE.replace('embedding_model = "bge-m3"\n', 'embedding_model = "bge-m3"\ntarget = "x"\n'),   # 모르는 항목
+])
+def test_the_theme_table_must_be_complete_and_exact(tmp_path, base):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, base=base))

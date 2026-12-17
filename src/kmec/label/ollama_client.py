@@ -1,15 +1,17 @@
-"""LLM 서버(Ollama)에 묻는 곳 (docs/design.md 8번).
+"""LLM 서버(Ollama)에 묻는 곳 (docs/design.md 8번, 18번).
 
 같은 제목에는 같은 답이 나오게 한다:
 - 온도 0, 시드 고정.
 - 문맥 길이와 답의 최대 길이를 물을 때마다 직접 적는다. 서버 기본값에 기대지 않는다.
 - 답의 모양(JSON 틀)을 함께 보낸다. 서버는 그 모양으로만 답한다.
+
+글을 벡터(숫자 줄)로 바꾸는 일도 같은 서버에 묻는다 (OllamaEmbedder).
 """
 import http.client
 import json
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 USER_AGENT = "kmec-labeler"
@@ -101,3 +103,27 @@ class OllamaClient:
                         "num_predict": self.max_output_tokens},
             "keep_alive": self.keep_alive_seconds,
         }
+
+
+def _is_vector(value: object) -> bool:
+    return (isinstance(value, list) and bool(value)
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in value))
+
+
+@dataclass(frozen=True, slots=True)
+class OllamaEmbedder:
+    """임베딩 모델(글을 벡터로 바꾸는 모델)에 묻는 곳."""
+    base_url: str
+    model: str
+    timeout_seconds: float
+    keep_alive_seconds: int
+    send: Callable[[str, dict | None, float], dict] = call_json
+
+    def vectors(self, texts: Sequence[str]) -> list[list[float]]:
+        """글마다 벡터 하나를, 받은 순서대로 돌려준다."""
+        body = {"model": self.model, "input": list(texts), "keep_alive": self.keep_alive_seconds}
+        vectors = self.send(f"{self.base_url}/api/embed", body, self.timeout_seconds).get("embeddings")
+        if (not isinstance(vectors, list) or len(vectors) != len(texts)
+                or not all(_is_vector(vector) for vector in vectors)):
+            raise LlmUnavailable(f"LLM 서버의 답에 벡터 {len(texts)}개가 들어 있지 않습니다")
+        return vectors

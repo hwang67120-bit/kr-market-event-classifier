@@ -50,17 +50,23 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def make_llm_client(llm: LlmSettings) -> OllamaClient:
+    """설정대로 LLM 서버에 묻는 것을 만든다. 아직 서버에 묻지는 않는다."""
+    return OllamaClient(llm.base_url, llm.model, num_ctx=llm.num_ctx,
+                        max_output_tokens=llm.max_output_tokens,
+                        timeout_seconds=llm.timeout_seconds,
+                        keep_alive_seconds=llm.keep_alive_seconds)
+
+
 def make_llm_labeler(settings: Settings, categories: CategorySet) -> LlmLabeler:
     """설정대로 LLM 라벨러를 만든다. 아직 서버에 묻지는 않는다."""
     llm = settings.llm
-    client = OllamaClient(llm.base_url, llm.model, num_ctx=llm.num_ctx,
-                          max_output_tokens=llm.max_output_tokens,
-                          timeout_seconds=llm.timeout_seconds,
-                          keep_alive_seconds=llm.keep_alive_seconds)
-    return LlmLabeler(client, load_prompt(settings.prompt_file, llm.prompt_version), categories)
+    return LlmLabeler(make_llm_client(llm), load_prompt(settings.prompt_file, llm.prompt_version),
+                      categories)
 
 
-def _require_model(client: LlmClient) -> str:
+def require_model(client: LlmClient) -> str:
+    """모델이 서버에 있는지 보고 그 모델의 지문을 돌려준다. 없으면 ModelNotOnServer."""
     digest = client.model_digest()
     if digest is None:
         raise ModelNotOnServer(f"LLM 서버에 모델이 없습니다: {client.model}")
@@ -121,7 +127,7 @@ def label_documents_by_llm(settings: Settings, conn: sqlite3.Connection, categor
         counts = run.counts
         counts.update(labeled=0, parse_fail=0, seconds=0.0)
         # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
-        counts["model_digest"] = _require_model(labeler.client)
+        counts["model_digest"] = require_model(labeler.client)
         started = timer()
         for document in documents_without_label(conn, labeler.labeler, source, limit):
             label = _ask_until_answered(labeler, document, llm, sleep)

@@ -128,12 +128,27 @@ class LlmSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class ThemeSettings:
+    """테마 가르기에 쓰는 값 (docs/design.md 18번). LLM 서버의 주소와 모델은 LlmSettings를 함께 쓴다."""
+    bucket_prompt_version: int    # 칸 고르기 프롬프트의 판
+    yes_no_prompt_version: int    # 예/아니오 프롬프트의 판. 칸 고르기와 견줄 때만 쓴다
+    embedding_model: str          # 글을 벡터(숫자 줄)로 바꾸는 모델. 견줄 때만 쓴다
+
+    def __post_init__(self) -> None:
+        for name in ("bucket_prompt_version", "yes_no_prompt_version"):
+            _require_number(self, "theme", name, 1, 999, whole=True)
+        if not isinstance(self.embedding_model, str) or not _MODEL_NAME.fullmatch(self.embedding_model):
+            raise InvalidSettings(f"theme.embedding_model은 모델 이름이어야 합니다: {self.embedding_model!r}")
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     config_dir: Path
     data_dir: Path
     dart: DartSettings
     naver: NaverSettings
     llm: LlmSettings
+    theme: ThemeSettings
 
     @property
     def repo_dir(self) -> Path:
@@ -165,6 +180,25 @@ class Settings:
     def prompt_file(self) -> Path:
         """설정에 적힌 판의 라벨 프롬프트 파일."""
         return self.config_dir / "prompts" / f"label_p{self.llm.prompt_version}.toml"
+
+    @property
+    def theme_bucket_prompt_file(self) -> Path:
+        """설정에 적힌 판의 테마 칸 고르기 프롬프트 파일."""
+        return self.config_dir / "prompts" / f"theme_bucket_p{self.theme.bucket_prompt_version}.toml"
+
+    @property
+    def theme_yes_no_prompt_file(self) -> Path:
+        """설정에 적힌 판의 테마 예/아니오 프롬프트 파일."""
+        return self.config_dir / "prompts" / f"theme_yes_no_p{self.theme.yes_no_prompt_version}.toml"
+
+    def theme_traps_file(self, number: int) -> Path:
+        """테마 가르기를 재는 테마 함정 가운데 그 번호의 벌 (1 = 첫째 함정, 2 = 둘째 함정)."""
+        return self.config_dir / f"theme_traps_{number}.toml"
+
+    @property
+    def results_dir(self) -> Path:
+        """잰 숫자를 적어 저장소에 올리는 폴더. 받은 원본은 여기에 두지 않는다."""
+        return self.repo_dir / "results"
 
     @property
     def demo_filings_file(self) -> Path:
@@ -233,6 +267,10 @@ def _llm_settings(table: object) -> LlmSettings:
     return LlmSettings(**_require_exact_names(table, LlmSettings, "llm"))
 
 
+def _theme_settings(table: object) -> ThemeSettings:
+    return ThemeSettings(**_require_exact_names(table, ThemeSettings, "theme"))
+
+
 def _naver_settings(table: object) -> NaverSettings:
     return NaverSettings(**_require_exact_names(table, NaverSettings, "naver"))
 
@@ -251,7 +289,7 @@ def load_settings(config_dir: Path) -> Settings:
     local_file = config_dir / "local.toml"
     if local_file.is_file():
         _merge_local(merged, _read(local_file))
-    unknown = set(merged) - {"paths", "dart", "naver", "llm"}
+    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme"}
     if unknown:
         raise InvalidSettings(f"모르는 표가 있습니다: {sorted(unknown)}")
     try:
@@ -259,6 +297,7 @@ def load_settings(config_dir: Path) -> Settings:
         dart_table = merged["dart"]
         naver_table = merged["naver"]
         llm_table = merged["llm"]
+        theme_table = merged["theme"]
     except (KeyError, TypeError) as error:
         raise InvalidSettings(f"설정에 빠진 항목이 있습니다: {error}") from None
     if not isinstance(data_dir, str) or not data_dir.strip():
@@ -269,7 +308,7 @@ def load_settings(config_dir: Path) -> Settings:
         data_path = config_dir.parent / data_path
     return Settings(config_dir=config_dir, data_dir=data_path.resolve(),
                     dart=_dart_settings(dart_table), naver=_naver_settings(naver_table),
-                    llm=_llm_settings(llm_table))
+                    llm=_llm_settings(llm_table), theme=_theme_settings(theme_table))
 
 
 # ── 비밀 값 ───────────────────────────────────────────────────────────────────

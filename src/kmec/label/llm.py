@@ -31,6 +31,11 @@ class InvalidPrompt(ValueError):
     """프롬프트 파일이 맞지 않는다."""
 
 
+def prompt_fingerprint(system: str, user: str) -> str:
+    """프롬프트 내용의 지문. 판 번호를 올리지 않고 내용을 고치면 이 값이 달라진다."""
+    return hashlib.sha256(f"{system}\n---\n{user}".encode("utf-8")).hexdigest()[:12]
+
+
 def describe_categories(categories: CategorySet) -> str:
     """프롬프트에 끼워 넣는 범주 목록. 한 줄에 범주 하나: '- 키: 이름 (설명)'."""
     return "\n".join(f"- {c.key}: {c.name} ({c.description})" for c in categories.categories)
@@ -56,9 +61,8 @@ class LabelPrompt:
 
     @property
     def fingerprint(self) -> str:
-        """프롬프트 내용의 지문. 판 번호를 올리지 않고 내용을 고치면 이 값이 달라진다."""
-        content = f"{self.system}\n---\n{self.user}".encode("utf-8")
-        return hashlib.sha256(content).hexdigest()[:12]
+        """프롬프트 내용의 지문."""
+        return prompt_fingerprint(self.system, self.user)
 
     def system_text(self, categories: CategorySet) -> str:
         return (self.system.replace(CATEGORIES_SLOT, describe_categories(categories))
@@ -68,8 +72,8 @@ class LabelPrompt:
         return self.user.replace(TITLE_SLOT, title)
 
 
-def load_prompt(path: Path, expected_version: int) -> LabelPrompt:
-    """프롬프트 파일을 읽는다. 파일 안의 판이 기대한 판(파일 이름의 판)과 다르면 오류."""
+def read_prompt_file(path: Path, expected_version: int) -> tuple[int, str, str]:
+    """프롬프트 파일에서 (판, system, user)를 읽는다. 파일 안의 판이 기대한 판(파일 이름의 판)과 다르면 오류."""
     try:
         with open(path, "rb") as handle:
             raw = tomllib.load(handle)
@@ -85,7 +89,12 @@ def load_prompt(path: Path, expected_version: int) -> LabelPrompt:
         )
     if not isinstance(raw["system"], str) or not isinstance(raw["user"], str):
         raise InvalidPrompt("system과 user는 글자여야 합니다")
-    return LabelPrompt(raw["version"], raw["system"].strip(), raw["user"].strip())
+    return raw["version"], raw["system"].strip(), raw["user"].strip()
+
+
+def load_prompt(path: Path, expected_version: int) -> LabelPrompt:
+    """라벨 프롬프트 파일을 읽는다."""
+    return LabelPrompt(*read_prompt_file(path, expected_version))
 
 
 def answer_shape(categories: CategorySet) -> dict:
