@@ -415,3 +415,11 @@ def test_a_run_that_cannot_start_says_why(repo, server, capsys, arguments, reaso
     out = capsys.readouterr().out
     assert "실행할 수 없음" in out and reason in out
     assert server.received == []
+
+
+def test_a_broken_trap_file_is_reported_instead_of_crashing(repo, server, capsys):
+    (repo / "configs" / f"theme_traps_{TRAPS_NUMBER}.toml").write_text(
+        TRAP_FILE_TEXT.replace('expect = "undecided"', 'expect = "maybe"'), encoding="utf-8")
+    assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER)]) == 2
+    assert "[테마 함정] 실행할 수 없음" in capsys.readouterr().out
+    assert server.received == []

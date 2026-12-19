@@ -24,7 +24,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
-from kmec.domain.theme_traps import DROP, KEEP, UNDECIDED, ThemeTrap, ThemeTrapSet, load_theme_traps
+from kmec.domain.theme_traps import (
+    DROP,
+    KEEP,
+    UNDECIDED,
+    InvalidThemeTraps,
+    ThemeTrap,
+    ThemeTrapSet,
+    load_theme_traps,
+)
 from kmec.label.llm import LlmClient
 from kmec.label.ollama_client import (
     FIXED_SEED,
@@ -362,7 +370,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not settings.theme_traps_file(args.traps).is_file():
             raise InvalidSettings(f"그 번호의 테마 함정 파일이 없습니다: {settings.theme_traps_file(args.traps)}")
         return run_theme_traps(settings, args.traps, compare=args.compare, save=args.save)
-    except InvalidSettings as error:
+    except (InvalidSettings, InvalidThemeTraps) as error:
         print(f"{TAG} 실행할 수 없음: {error}")
         return NOT_MEASURED
     except STOPS as error:
