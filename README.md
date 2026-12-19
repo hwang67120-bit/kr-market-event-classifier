@@ -110,6 +110,11 @@ PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask
 # 대화: 말하듯 적은 것을 알아듣고, 저장된 뉴스 제목에서 찾아 답한다 (LLM 서버가 켜져 있어야 함)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
 
+# 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (LLM 서버와, 뉴스 제목을 받아 둔 DB가 있어야 함)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1
+# 매겨 둔 정답을 제목과 함께 보기 (LLM에 묻지 않음)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1 --answers
+
 # 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_rules
 
