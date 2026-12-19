@@ -42,6 +42,8 @@ MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)�
 
 결정한 것과 버린 것은 [docs/decisions.md](docs/decisions.md)에 날짜와 함께 적습니다.
 
+만들다가 만난 문제와 그 까닭을 찾은 과정은 [docs/troubleshooting.md](docs/troubleshooting.md)에 있습니다.
+
 ## 구조
 
 | 폴더 | 내용 |
