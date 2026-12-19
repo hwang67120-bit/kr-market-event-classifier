@@ -1,8 +1,11 @@
 """저장소에 실제로 들어 있는 configs/ 파일이 읽히는지 본다."""
+import re
+from collections import Counter
 from pathlib import Path
 
 from kmec.domain.categories import load_categories
 from kmec.domain.periods import Periods, PeriodsNotSet, load_periods
+from kmec.domain.real_title_traps import SEEN, UNDECIDED as NO_ANSWER, UNSEEN, load_real_title_traps, require_answers_in
 from kmec.domain.settings import load_settings
 from kmec.domain.stocks import load_stocks
 from kmec.domain.theme_traps import DROP, KEEP, UNDECIDED, load_theme_traps
@@ -60,3 +63,21 @@ def test_the_two_real_theme_trap_sets_differ_only_in_their_titles():
     assert (first.group, first.target_words) == (second.group, second.target_words)
     assert [(trap.kind, trap.expect) for trap in first.traps] == [(trap.kind, trap.expect) for trap in second.traps]
     assert not {trap.title for trap in first.traps} & {trap.title for trap in second.traps}
+
+
+def test_the_real_title_traps_load_with_the_counts_the_design_reports():
+    """docs/design.md 20번의 숫자는 보는 쪽 495개, 안 보는 쪽 337개를 두고 낸 것이다."""
+    settings = load_settings(CONFIGS)
+    trap_set = load_real_title_traps(settings.real_title_traps_file(1))
+    require_answers_in(trap_set, load_theme_traps(settings.theme_traps_file(trap_set.themes_from_traps)).group.choices)
+    assert Counter((trap.part, trap.answer) for trap in trap_set.traps) == {
+        (SEEN, "관계없음"): 494, (SEEN, NO_ANSWER): 1,
+        (UNSEEN, "관계없음"): 320, (UNSEEN, NO_ANSWER): 9,
+        (UNSEEN, "태양광"): 3, (UNSEEN, "천연에너지 일반"): 1, (UNSEEN, "다른 에너지"): 4,
+    }
+
+
+def test_the_real_title_traps_hold_document_numbers_and_no_titles():
+    """받은 제목은 저장소에 올리지 않는다. 파일에는 뉴스의 문서 번호만 있어야 한다."""
+    trap_set = load_real_title_traps(load_settings(CONFIGS).real_title_traps_file(1))
+    assert all(re.fullmatch(r"news:\d{6}:[0-9a-f]{16}", trap.doc_id) for trap in trap_set.traps)

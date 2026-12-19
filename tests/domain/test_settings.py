@@ -364,6 +364,7 @@ def test_theme_files_follow_the_settings(tmp_path):
     assert settings.theme_bucket_prompt_file == configs / "prompts" / "theme_bucket_p2.toml"
     assert settings.theme_yes_no_prompt_file == configs / "prompts" / "theme_yes_no_p3.toml"
     assert settings.theme_traps_file(2) == configs / "theme_traps_2.toml"
+    assert settings.real_title_traps_file(1) == configs / "real_title_traps_1.toml"
     assert settings.results_dir == configs.parent / "results"
 
 

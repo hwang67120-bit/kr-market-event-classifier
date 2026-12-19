@@ -279,9 +279,13 @@ def result_record(conditions: dict, check: BucketCheck, comparison: Comparison |
     }
 
 
+def model_for_file_name(model: str) -> str:
+    """모델 이름을 파일 이름에 쓸 수 있는 글자로 바꾼다. 예: qwen2.5:latest → qwen2.5-latest"""
+    return _NOT_FOR_FILE_NAME.sub("-", model.lower())
+
+
 def result_file(results_dir: Path, day: str, traps_number: int, model: str, compared: bool) -> Path:
-    model_part = _NOT_FOR_FILE_NAME.sub("-", model.lower())
-    name = f"traps{traps_number}-{model_part}{'-compare' if compared else ''}.json"
+    name = f"traps{traps_number}-{model_for_file_name(model)}{'-compare' if compared else ''}.json"
     return results_dir / f"{day}-{RESULT_FOLDER}" / name
 
 

@@ -195,6 +195,10 @@ class Settings:
         """테마 가르기를 재는 테마 함정 가운데 그 번호의 벌 (1 = 첫째 함정, 2 = 둘째 함정)."""
         return self.config_dir / f"theme_traps_{number}.toml"
 
+    def real_title_traps_file(self, number: int) -> Path:
+        """실제 뉴스 제목에 정답 칸을 매겨 둔 실제 제목 함정 가운데 그 번호의 벌."""
+        return self.config_dir / f"real_title_traps_{number}.toml"
+
     @property
     def results_dir(self) -> Path:
         """잰 숫자를 적어 저장소에 올리는 폴더. 받은 원본은 여기에 두지 않는다."""
