@@ -157,15 +157,15 @@ def answer_line(answer: TitleAnswer) -> str:
     return line + " | 두 방식의 답이 다름" if answer.methods_differ else line
 
 
-def typed_titles(read_line: Callable[[], str]) -> Iterator[str]:
-    """한 줄에 하나씩 받은 제목. 빈 줄이 오거나 더 받을 것이 없으면 끝난다."""
+def typed_lines(read_line: Callable[[], str], mark: str = TYPING_MARK) -> Iterator[str]:
+    """한 줄에 하나씩 받은 글. 줄마다 앞에 mark를 적는다. 빈 줄이 오거나 더 받을 것이 없으면 끝난다."""
     while True:
-        print(TYPING_MARK, end="", flush=True)
-        title = one_line(read_line())
-        if not title:
+        print(mark, end="", flush=True)
+        line = one_line(read_line())
+        if not line:
             print()
             return
-        yield title
+        yield line
 
 
 def run_theme_ask(settings: Settings, titles: Iterable[str], *, traps_number: int,
@@ -198,7 +198,7 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = _read_arguments(argv)
     settings = load_settings(find_config_dir())
-    titles = [title for title in map(one_line, args.titles) if title] or typed_titles(sys.stdin.readline)
+    titles = [title for title in map(one_line, args.titles) if title] or typed_lines(sys.stdin.readline)
     try:
         if args.model is not None:
             settings = replace(settings, llm=replace(settings.llm, model=args.model))

@@ -15,6 +15,7 @@ bash scripts/ui.sh
 "한 바퀴 실행"을 누르면 견본 공시 40건이 들어오고(수집), 문서로 바뀌고(정제), 범주가 붙어(규칙 라벨) 화면에 나옵니다. 견본 공시의 회사 이름과 종목 코드는 지어낸 것입니다.
 
 - "LLM 라벨"은 로컬 LLM에 공시 제목을 물어 범주를 붙이고, 규칙이 붙인 범주와 나란히 보여 줍니다. LLM 서버(Ollama)가 켜져 있어야 합니다. 주소를 정하는 법은 아래 "실행"에 있습니다.
+- "대화"는 찾고 싶은 것을 말하듯 적으면(예: "햇빛으로 전기 만드는 회사 소식 있어?") 저장된 뉴스 제목에서 찾아 답합니다. 저장된 뉴스가 없거나 무엇을 찾는지 알아듣지 못하면 그렇다고 답합니다. LLM 서버가 켜져 있어야 합니다. 뉴스를 받기 전에는 "저장된 뉴스가 없습니다"가 나옵니다.
 - "테마 칸 묻기"는 적어 넣은 제목을 로컬 LLM이 어느 테마 칸(태양광, 풍력, 수력 등)에 넣는지 보여 줍니다. 제목을 한 줄에 하나씩 적고 "칸 묻기"를 누릅니다. LLM 서버가 켜져 있어야 합니다. 물은 제목과 답은 저장하지 않습니다.
 - "시험 실행"은 코드 시험을 모두 돌려 통과한 수를 보여 줍니다.
 - 기본으로는 띄운 컴퓨터에서만 열립니다. 집 안의 다른 컴퓨터에서 보려면 `bash scripts/ui.sh --lan`으로 띄웁니다.
@@ -105,6 +106,9 @@ PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_traps --traps 2 --compar
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
 # 제목을 적지 않으면 한 줄에 하나씩 받는다 (빈 줄에서 끝남)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask
+
+# 대화: 말하듯 적은 것을 알아듣고, 저장된 뉴스 제목에서 찾아 답한다 (LLM 서버가 켜져 있어야 함)
+PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
 
 # 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
 PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_rules

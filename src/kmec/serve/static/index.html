@@ -36,9 +36,15 @@
   button:disabled { opacity: 0.5; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
   button.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-  input[type="date"], select, textarea { font: inherit; padding: 5px 8px; border-radius: 8px;
+  input[type="date"], input[type="text"], select, textarea { font: inherit; padding: 5px 8px; border-radius: 8px;
                        border: 1px solid var(--line); background: var(--card); color: var(--text); }
   textarea { display: block; width: 100%; padding: 8px 10px; resize: vertical; }
+  input[type="text"] { flex: 1; min-width: 200px; padding: 7px 10px; }
+  .chat { display: grid; gap: 8px; }
+  .chat > div { max-width: 85%; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
+  .chat .said { justify-self: end; background: var(--accent); color: var(--accent-text); }
+  .chat .reply { justify-self: start; background: var(--card); border: 1px solid var(--line); }
+  .chat ul { margin: 6px 0 0; padding-left: 18px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .card .label { font-size: 13px; color: var(--soft); }
@@ -104,6 +110,17 @@
       <div class="note" id="tests-note">아직 돌리지 않았습니다</div></div>
   </div>
 
+  <h2>대화 <span class="soft">찾고 싶은 것을 말하듯 적으면, 저장된 뉴스 제목에서 찾아 답합니다</span></h2>
+  <div id="chat-log" class="chat" aria-live="polite"></div>
+  <div class="bar" role="group" aria-label="대화">
+    <input id="chat-message" type="text" maxlength="200" aria-label="하실 말"
+           placeholder="예: 햇빛으로 전기 만드는 회사 소식 있어?">
+    <button id="chat-send" type="button">보내기</button>
+    <button id="chat-clear" type="button">대화 지우기</button>
+  </div>
+  <p class="soft">저장된 뉴스 제목에서만 찾습니다. 없으면 없다고 답합니다. 주가 예측은 하지 않습니다.
+    주고받은 말은 저장하지 않습니다. 화면을 새로 열면 사라집니다.</p>
+
   <h2>테마 칸 묻기 <span class="soft">제목을 적으면 LLM이 어느 테마 칸에 넣는지 보여 줍니다</span></h2>
   <textarea id="theme-titles" rows="3" aria-label="물을 제목"
             placeholder="제목을 한 줄에 하나씩 적습니다. 예: 누리산업, 옥상 발전 설비 수주"></textarea>
@@ -136,7 +153,7 @@
 const STEP_BUTTONS = { "run-collect": ["collect"], "run-normalize": ["normalize"], "run-label": ["label_rules"],
                        "run-all": ["collect", "normalize", "label_rules"] };
 const STEP_NAMES = { collect: "수집", normalize: "정제", label_rules: "규칙 라벨" };
-const view = { dataset: "demo", busy: false, llm: null, themeAnswers: [] };
+const view = { dataset: "demo", busy: false, llm: null, themeAnswers: [], chatReplies: [] };
 const byId = (id) => document.getElementById(id);
 
 function setText(id, text, tone) {
@@ -413,6 +430,63 @@ function clearThemeAnswers() {
   renderThemeAnswers();
 }
 
+// ── 대화 ────────────────────────────────────────────────────────────────────
+
+function chatBubble(className, text) {
+  const bubble = document.createElement("div");
+  bubble.className = className;
+  bubble.textContent = text;
+  return bubble;
+}
+
+function renderChat() {
+  const log = byId("chat-log");
+  log.replaceChildren();
+  if (view.chatReplies.length === 0) {
+    log.append(chatBubble("reply soft", "아직 주고받은 말이 없습니다. 아래에 적고 ‘보내기’를 눌러 보세요."));
+    return;
+  }
+  for (const reply of view.chatReplies) {
+    const answer = chatBubble("reply", reply.text);
+    if (reply.found.length > 0) {
+      const list = document.createElement("ul");
+      for (const news of reply.found) {
+        const item = document.createElement("li");
+        item.textContent = news.date + " · " + news.company + " · " + news.title;
+        list.append(item);
+      }
+      answer.append(list);
+    }
+    log.append(chatBubble("said", reply.message), answer);
+  }
+}
+
+function describeChatResult(result) {
+  if (result.stop_reason) {
+    return ["대화가 멈췄습니다: " + result.stop_reason + " — LLM 서버 주소는 " + view.llm.server +
+            " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
+  }
+  return ["답했습니다 (모델 " + result.model + ").", "good"];
+}
+
+function sendChat() {
+  const order = { dataset: view.dataset, message: byId("chat-message").value.trim() };
+  return doWhileBusy("말을 알아듣고, 저장된 뉴스를 살피고 있습니다…", async () => {
+    const result = await ask("/api/theme_chat", order);
+    if (result.reply) {
+      view.chatReplies.push(result.reply);   // 방금 주고받은 것이 아래로
+      byId("chat-message").value = "";
+      renderChat();
+    }
+    return describeChatResult(result);
+  });
+}
+
+function clearChat() {
+  view.chatReplies = [];
+  renderChat();
+}
+
 function chooseDataset(dataset) {
   if (view.busy) return;
   view.dataset = dataset;
@@ -427,6 +501,13 @@ byId("choose-demo").addEventListener("click", () => chooseDataset("demo"));
 byId("choose-real").addEventListener("click", () => chooseDataset("real"));
 byId("theme-ask").addEventListener("click", askTheme);
 byId("theme-clear").addEventListener("click", clearThemeAnswers);
+byId("chat-send").addEventListener("click", sendChat);
+byId("chat-clear").addEventListener("click", clearChat);
+// 한글을 조합하는 중에 누른 Enter는 보내지 않는다.
+byId("chat-message").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) sendChat();
+});
+renderChat();
 renderThemeAnswers();
 ask("/api/theme").then(renderThemeChoices).catch((error) => setText("theme-note", error.message, "bad"));
 refresh().catch((error) => showMessage(error.message, "bad"));

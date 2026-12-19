@@ -7,10 +7,18 @@ import pytest
 from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from fastapi.testclient import TestClient
 
+from kmec.domain.document import Document, news_doc_id
 from kmec.domain.settings import load_settings
 from kmec.serve import app as app_module
-from kmec.serve.app import MAX_REAL_DAYS_PER_RUN, MAX_TITLE_LENGTH, MAX_TITLES_PER_ASK, create_app
+from kmec.serve.app import (
+    MAX_MESSAGE_LENGTH,
+    MAX_REAL_DAYS_PER_RUN,
+    MAX_TITLE_LENGTH,
+    MAX_TITLES_PER_ASK,
+    create_app,
+)
 from kmec.serve.code_tests import CodeTestReport
+from kmec.store.db import add_document, connect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ALL_STEPS = ["collect", "normalize", "label_rules"]
@@ -67,7 +75,7 @@ def test_page_loads_nothing_from_other_sites(client):
 def test_page_has_every_button(client):
     page = client.get("/").text
     for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">LLM 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<",
-                  ">칸 묻기<", ">답 지우기<"):
+                  ">칸 묻기<", ">답 지우기<", ">보내기<", ">대화 지우기<"):
         assert label in page
 
 
@@ -180,7 +188,8 @@ def test_malformed_orders_are_refused(client, repo, body):
 
 # ── 다른 사이트가 몰래 누르지 못하게 ──────────────────────────────────────────
 
-@pytest.mark.parametrize("path", ["/api/run", "/api/label_llm", "/api/tests", "/api/theme_ask"])
+@pytest.mark.parametrize("path", ["/api/run", "/api/label_llm", "/api/tests", "/api/theme_ask",
+                                  "/api/theme_chat"])
 def test_only_json_requests_may_start_work(repo, path):
     called = []
     client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: called.append(1)))
@@ -197,7 +206,8 @@ def test_only_json_requests_may_start_work(repo, path):
 @pytest.mark.parametrize("path, body", [("/api/run", {"dataset": "demo", "steps": ALL_STEPS}),
                                         ("/api/label_llm", {"dataset": "demo"}),
                                         ("/api/tests", {}),
-                                        ("/api/theme_ask", {"titles": ["지어낸 제목"]})])
+                                        ("/api/theme_ask", {"titles": ["지어낸 제목"]}),
+                                        ("/api/theme_chat", {"dataset": "demo", "message": "지어낸 말"})])
 def test_work_is_refused_while_other_work_is_running(app, client, repo, path, body):
     assert app.state.busy.acquire(blocking=False)
     try:
@@ -496,4 +506,111 @@ def test_theme_button_keeps_the_answers_it_got_before_the_server_went_away(llm_c
 
 def test_work_can_start_again_after_a_refused_theme_order(app, client):
     assert theme_ask(client, []).status_code == 400
+    assert not app.state.busy.locked()
+
+
+# ── 대화 ──────────────────────────────────────────────────────────────────────
+# 테마는 저장소의 첫째 테마 함정에 적힌 묶음이다. 말, 회사, 뉴스 제목은 시험용으로 지어낸 것이다.
+WANTS_SUN = "햇빛으로 전기 만드는 회사 소식 있어?"
+
+
+def theme_chat(client, message=WANTS_SUN, dataset="demo"):
+    return client.post("/api/theme_chat", json={"dataset": dataset, "message": message})
+
+
+def store_demo_news(settings, *titles: str) -> None:
+    """견본 자료의 DB에 뉴스를 넣는다. 뒤에 적은 제목일수록 날짜가 늦다."""
+    conn = connect(settings.for_demo().db_file)
+    for number, title in enumerate(titles):
+        doc_id = news_doc_id("000001", f"https://news.example.invalid/{number}")
+        add_document(conn, Document(doc_id, "news", "000001", f"회사{number}", title, date(2026, 1, 2 + number)),
+                     raw_key=doc_id)
+    conn.close()
+
+
+def test_chat_says_there_is_no_news_when_none_is_stored(llm_client, llm_server, repo):
+    llm_server.chat_replies += [chose("태양광")]
+    response = theme_chat(llm_client)
+    assert response.status_code == 200
+    answer = response.json()
+    assert (answer["model"], answer["stop_reason"]) == ("fake-model:1b", None)
+    assert answer["reply"] == {
+        "message": WANTS_SUN, "kind": "no_news", "theme": "태양광", "looked": 0, "found": [],
+        "text": '"태양광" 이야기를 찾으시는군요. 저장된 뉴스가 없어서 알려 드릴 것이 없습니다.'}
+    assert len(llm_server.chat_bodies) == 1                       # 알아듣는 물음 한 번뿐
+    assert not (repo / "data").exists()                           # 아무것도 만들지 않는다
+
+
+def test_chat_says_when_it_did_not_understand(llm_client, llm_server, settings):
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주")
+    llm_server.chat_replies += [chose("관계없음")]
+    reply = theme_chat(llm_client, "요즘 뜨는 주식 알려 줘").json()["reply"]
+    assert (reply["kind"], reply["theme"], reply["found"]) == ("not_understood", None, [])
+    assert reply["text"].startswith("무엇을 찾으시는지 알아듣지 못했습니다. 지금 찾을 수 있는 테마는 태양광, 풍력,")
+    assert len(llm_server.chat_bodies) == 1                       # 뉴스 제목은 묻지 않았다
+
+
+def test_chat_shows_the_stored_news_of_the_theme(llm_client, llm_server, settings):
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주", "라마바, 날개 공장 준공")
+    llm_server.chat_replies += [chose("태양광"), chose("풍력"), chose("태양광")]
+    reply = theme_chat(llm_client).json()["reply"]
+    assert (reply["kind"], reply["theme"], reply["looked"]) == ("found", "태양광", 2)
+    assert reply["found"] == [{"date": "2026-01-02", "company": "회사0", "title": "가나다, 옥상 발전 설비 수주"}]
+    assert reply["text"].endswith("저장된 뉴스 가운데 최근 2건에서 1건을 찾았습니다.")
+
+
+def test_chat_reads_the_news_of_the_chosen_dataset_only(llm_client, llm_server, settings):
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주")
+    llm_server.chat_replies += [chose("태양광")]
+    assert theme_chat(llm_client, dataset="real").json()["reply"]["kind"] == "no_news"
+
+
+def test_a_chat_message_is_tidied_before_asking(llm_client, llm_server):
+    llm_server.chat_replies += [chose("태양광")]
+    assert theme_chat(llm_client, "  햇빛으로\n전기   만드는 곳 ").json()["reply"]["message"] == "햇빛으로 전기 만드는 곳"
+    assert llm_server.chat_bodies[0]["messages"][1]["content"] == "제목: 햇빛으로 전기 만드는 곳"
+
+
+@pytest.mark.parametrize("order, reason", [
+    ({"dataset": "demo", "message": ""}, "하실 말을 적어 주세요"),
+    ({"dataset": "demo", "message": " \n "}, "하실 말을 적어 주세요"),
+    ({"dataset": "demo", "message": "가" * (MAX_MESSAGE_LENGTH + 1)}, "말은 200자까지입니다 (적은 말: 201자)"),
+    ({"dataset": "sample", "message": WANTS_SUN}, "자료 종류"),
+])
+def test_chat_orders_that_make_no_sense_are_refused_before_asking(llm_client, llm_server, repo, order, reason):
+    response = llm_client.post("/api/theme_chat", json=order)
+    assert response.status_code == 400 and reason in response.json()["detail"]
+    assert llm_server.received == [] and not (repo / "data").exists()
+
+
+def test_a_chat_message_as_long_as_the_limit_is_answered(llm_client, llm_server):
+    llm_server.chat_replies += [chose("관계없음")]
+    assert theme_chat(llm_client, "가" * MAX_MESSAGE_LENGTH).json()["reply"]["kind"] == "not_understood"
+
+
+@pytest.mark.parametrize("body", [{}, {"dataset": "demo"}, {"message": WANTS_SUN},
+                                  {"dataset": "demo", "message": [WANTS_SUN]}])
+def test_malformed_chat_orders_are_refused(llm_client, llm_server, body):
+    assert llm_client.post("/api/theme_chat", json=body).status_code == 422
+    assert llm_server.received == []
+
+
+def test_chat_says_why_it_stopped_when_the_server_is_off(repo):
+    (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n', encoding="utf-8")
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
+    response = theme_chat(client)
+    assert response.status_code == 200
+    answer = response.json()
+    assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"] and answer["reply"] is None
+
+
+def test_chat_gives_no_half_answer_when_the_server_goes_away(llm_client, llm_server, settings):
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주", "라마바, 날개 공장 준공")
+    llm_server.chat_replies += [chose("태양광"), chose("태양광")]     # 둘째 뉴스의 답은 준비하지 않았다
+    answer = theme_chat(llm_client).json()
+    assert answer["reply"] is None and answer["stop_reason"]
+
+
+def test_work_can_start_again_after_a_refused_chat_order(app, client):
+    assert theme_chat(client, "").status_code == 400
     assert not app.state.busy.locked()

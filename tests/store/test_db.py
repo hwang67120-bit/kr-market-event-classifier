@@ -22,6 +22,7 @@ from kmec.store.db import (
     exclusion_reasons,
     get_document,
     iter_documents,
+    latest_documents,
     transaction,
 )
 
@@ -286,3 +287,17 @@ def test_documents_per_stock_counts_and_uses_the_latest_name(conn):
     assert documents_per_stock(conn, "dart", ["000002", "000009"]) == [
         ("000002", "둘째회사", 1), ("000009", "", 0)]
     assert documents_per_stock(conn, "news") == []
+
+
+def test_latest_documents_come_newest_first_up_to_the_limit(conn):
+    older = replace(NEWS, doc_id=news_doc_id("000001", "https://example.com/b"), pub_date=date(2026, 1, 2))
+    same_day_earlier = replace(NEWS, doc_id=news_doc_id("000001", "https://example.com/c"), pub_time=time(8, 0))
+    for number, document in enumerate([older, NEWS, same_day_earlier, DART]):
+        add_document(conn, document, raw_key=f"key-{number}")
+    assert latest_documents(conn, "news", 10) == [NEWS, same_day_earlier, older]
+    assert latest_documents(conn, "news", 2) == [NEWS, same_day_earlier]
+    assert latest_documents(conn, "dart", 10) == [DART]
+
+
+def test_latest_documents_of_an_empty_store_is_empty(conn):
+    assert latest_documents(conn, "news", 10) == []

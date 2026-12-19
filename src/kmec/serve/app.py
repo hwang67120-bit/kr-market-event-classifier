@@ -4,7 +4,8 @@
     bash scripts/ui.sh --lan      # 집 안의 다른 컴퓨터에서도 열림
 
 화면의 단추는 정해진 일만 한다: 공시 한 바퀴의 단계 실행, LLM 라벨 붙이기, 코드 시험 실행,
-칸 묻기(적어 넣은 제목을 LLM이 어느 테마 칸에 넣는지 보기).
+칸 묻기(적어 넣은 제목을 LLM이 어느 테마 칸에 넣는지 보기),
+대화(말하듯 적은 것을 알아듣고, 저장된 뉴스 제목에서 찾아 답하기).
 한 번에 한 가지 일만 한다. 앞의 일이 끝나기 전에 누른 단추는 거절한다.
 """
 import threading
@@ -34,6 +35,7 @@ from kmec.pipelines.filings_cycle import (
 from kmec.pipelines.label_llm import run_llm_labeling
 from kmec.pipelines.label_rules import FILING_SOURCE
 from kmec.pipelines.theme_ask import AskResult, ask_titles, one_line, read_theme_choices
+from kmec.pipelines.theme_chat import ChatReply, ChatResult, chat
 from kmec.serve.code_tests import CodeTestReport, run_code_tests
 from kmec.serve.status import LLM_LABELS_PER_CLICK, read_status
 
@@ -43,6 +45,8 @@ MAX_REAL_DAYS_PER_RUN = 31
 # 화면에서 한 번에 물을 수 있는 제목 수와 제목 하나의 길이. LLM을 오래 붙잡지 않게 한다.
 MAX_TITLES_PER_ASK = 20
 MAX_TITLE_LENGTH = 200
+# 대화에서 말 한 번의 길이.
+MAX_MESSAGE_LENGTH = 200
 
 
 class RunOrder(BaseModel):
@@ -63,6 +67,12 @@ class ThemeAskOrder(BaseModel):
     titles: list[str]
     target: str | None = None    # 찾는 테마. 없으면 테마 함정 파일의 찾는 테마
     compare: bool = False        # 견줄 방식(LLM 예/아니오)의 답도 함께 받을지
+
+
+class ChatOrder(BaseModel):
+    """화면이 보내는 대화 요청."""
+    dataset: str
+    message: str
 
 
 def _require_json(request: Request) -> None:
@@ -117,6 +127,28 @@ def _ask_result_for_page(result: AskResult) -> dict:
     return {**asdict(result), "answers": answers}
 
 
+def _message_to_answer(message: str) -> str:
+    """화면에서 온 말을 한 줄로 다듬고, 답해도 되는 길이인지 본다."""
+    cleaned = one_line(message)
+    if not cleaned:
+        raise ValueError("하실 말을 적어 주세요")
+    if len(cleaned) > MAX_MESSAGE_LENGTH:
+        raise ValueError(f"말은 {MAX_MESSAGE_LENGTH}자까지입니다 (적은 말: {len(cleaned)}자)")
+    return cleaned
+
+
+def _reply_for_page(reply: ChatReply) -> dict:
+    found = [{"date": news.pub_date.isoformat(), "company": news.corp_name, "title": news.title}
+             for news in reply.found]
+    return {"message": reply.message, "kind": reply.kind, "theme": reply.theme, "looked": reply.looked,
+            "text": reply.text, "found": found}
+
+
+def _chat_result_for_page(result: ChatResult) -> dict:
+    reply = _reply_for_page(result.reply) if result.reply is not None else None
+    return {"model": result.model, "stop_reason": result.stop_reason, "reply": reply}
+
+
 @contextmanager
 def _one_at_a_time(busy: threading.Lock) -> Iterator[None]:
     if not busy.acquire(blocking=False):
@@ -152,7 +184,7 @@ def _add_reading_routes(app: FastAPI, settings: Settings) -> None:
 
 def _add_working_routes(app: FastAPI, settings: Settings,
                         run_tests: Callable[[], CodeTestReport]) -> None:
-    """일을 시키는 주소: 단계 실행, LLM 라벨, 코드 시험, 칸 묻기. JSON 요청만 받고, 한 번에 한 가지만 한다."""
+    """일을 시키는 주소: 단계 실행, LLM 라벨, 코드 시험, 칸 묻기, 대화. JSON 요청만 받고, 한 번에 한 가지만 한다."""
 
     @app.post("/api/run", dependencies=[Depends(_require_json)])
     def run(order: RunOrder) -> dict:
@@ -180,6 +212,15 @@ def _add_working_routes(app: FastAPI, settings: Settings,
             except ValueError as error:   # 제목이 없거나 너무 많음, 모르는 테마: 아무것도 묻지 않았다
                 raise HTTPException(status_code=400, detail=str(error)) from error
         return _ask_result_for_page(result)
+
+    @app.post("/api/theme_chat", dependencies=[Depends(_require_json)])
+    def theme_chat(order: ChatOrder) -> dict:
+        with _one_at_a_time(app.state.busy):
+            try:
+                result = chat(settings_for(settings, order.dataset), _message_to_answer(order.message))
+            except ValueError as error:   # 말이 없거나 너무 김, 모르는 자료 종류: 아무것도 묻지 않았다
+                raise HTTPException(status_code=400, detail=str(error)) from error
+        return _chat_result_for_page(result)
 
     @app.post("/api/tests", dependencies=[Depends(_require_json)])
     def tests() -> dict:

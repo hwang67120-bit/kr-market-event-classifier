@@ -192,6 +192,15 @@ def iter_documents(conn: sqlite3.Connection, source: str | None = None,
         yield document_from_row(row)
 
 
+def latest_documents(conn: sqlite3.Connection, source: str, limit: int) -> list[Document]:
+    """그 출처의 문서를 최근 것부터 limit건까지 돌려준다."""
+    rows = conn.execute(
+        "SELECT * FROM document WHERE source = ? ORDER BY pub_date DESC, pub_time DESC, doc_id DESC LIMIT ?",
+        (source, limit),
+    )
+    return [document_from_row(row) for row in rows]
+
+
 def count_documents(conn: sqlite3.Connection, source: str) -> int:
     return conn.execute("SELECT count(*) FROM document WHERE source = ?", (source,)).fetchone()[0]
 

@@ -9,7 +9,7 @@ from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from kmec.domain.settings import load_settings
 from kmec.label.theme_llm import UNREADABLE
 from kmec.pipelines import theme_ask
-from kmec.pipelines.theme_ask import ask_titles, one_line, read_theme_choices, typed_titles
+from kmec.pipelines.theme_ask import ask_titles, one_line, read_theme_choices, typed_lines
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRAPS_NUMBER = 9
@@ -74,14 +74,19 @@ def test_a_title_becomes_one_line():
     assert one_line(" \n ") == ""
 
 
-def test_typed_titles_end_at_a_blank_line(capsys):
+def test_typed_lines_end_at_a_blank_line(capsys):
     typed = io.StringIO(f" {ROOF} \n{BLADE}\n\n읽지 않는 줄\n")
-    assert list(typed_titles(typed.readline)) == [ROOF, BLADE]
+    assert list(typed_lines(typed.readline)) == [ROOF, BLADE]
     assert capsys.readouterr().out.count("제목> ") == 3          # 제목 둘과 빈 줄 앞에 한 번씩
 
 
-def test_typed_titles_end_when_nothing_more_comes():
-    assert list(typed_titles(io.StringIO(f"{ROOF}\n").readline)) == [ROOF]
+def test_typed_lines_can_show_another_mark(capsys):
+    assert list(typed_lines(io.StringIO(f"{ROOF}\n").readline, "말> ")) == [ROOF]
+    assert capsys.readouterr().out.count("말> ") == 2
+
+
+def test_typed_lines_end_when_nothing_more_comes():
+    assert list(typed_lines(io.StringIO(f"{ROOF}\n").readline)) == [ROOF]
 
 
 # ── 묻기 ──────────────────────────────────────────────────────────────────────
