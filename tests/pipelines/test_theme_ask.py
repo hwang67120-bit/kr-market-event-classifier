@@ -6,9 +6,10 @@ from pathlib import Path
 import pytest
 from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 
+from kmec.domain.settings import load_settings
 from kmec.label.theme_llm import UNREADABLE
 from kmec.pipelines import theme_ask
-from kmec.pipelines.theme_ask import one_line, typed_titles
+from kmec.pipelines.theme_ask import ask_titles, one_line, read_theme_choices, typed_titles
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRAPS_NUMBER = 9
@@ -170,3 +171,37 @@ def test_a_broken_trap_file_is_reported_without_asking(repo, server, capsys):
     assert ask_about(ROOF) == 2
     assert "[칸 묻기] 실행할 수 없음" in capsys.readouterr().out
     assert server.received == []
+
+
+# ── 실행 화면이 쓰는 것 ───────────────────────────────────────────────────────
+
+def test_the_choices_are_read_without_asking_the_model(repo, server):
+    choices = read_theme_choices(load_settings(repo / "configs"), TRAPS_NUMBER)
+    assert choices.traps_file == "theme_traps_9.toml" and choices.default_target == "햇빛"
+    assert choices.themes == ("햇빛", "바람") and choices.buckets == ("햇빛", "바람", "관계없음")
+    assert server.received == []
+
+
+def test_asking_many_titles_returns_every_answer(repo, server):
+    server.chat_replies += replies("햇빛", "예", "바람", "예")
+    result = ask_titles(load_settings(repo / "configs"), [ROOF, BLADE], compare=True, traps_number=TRAPS_NUMBER)
+    assert (result.model, result.target, result.stop_reason) == ("fake-model:1b", "햇빛", None)
+    roof, blade = result.answers
+    assert (roof.bucket, roof.kept, roof.yes_no, roof.kept_by_yes_no, roof.methods_differ) == (
+        "햇빛", True, "예", True, False)
+    assert (blade.bucket, blade.kept, blade.kept_by_yes_no, blade.methods_differ) == ("바람", False, True, True)
+
+
+def test_without_comparing_there_is_no_yes_or_no_answer(repo, server):
+    server.chat_replies += replies("햇빛")
+    answer, = ask_titles(load_settings(repo / "configs"), [ROOF], traps_number=TRAPS_NUMBER).answers
+    assert (answer.yes_no, answer.kept_by_yes_no, answer.methods_differ) == (None, None, False)
+
+
+def test_a_stop_in_the_middle_keeps_the_answers_so_far(repo, server):
+    (repo / "configs" / "local.toml").write_text(
+        f'[llm]\nbase_url = "{server.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    server.chat_replies += replies("햇빛")                        # 둘째 제목의 답은 준비하지 않았다
+    result = ask_titles(load_settings(repo / "configs"), [ROOF, BLADE], target="바람", traps_number=TRAPS_NUMBER)
+    assert [answer.title for answer in result.answers] == [ROOF]
+    assert result.stop_reason and result.target == "바람"

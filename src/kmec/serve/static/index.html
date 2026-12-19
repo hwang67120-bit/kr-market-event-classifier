@@ -36,8 +36,9 @@
   button:disabled { opacity: 0.5; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
   button.chosen { border-color: var(--accent); color: var(--accent); font-weight: 600; }
-  input[type="date"] { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line);
-                       background: var(--card); color: var(--text); }
+  input[type="date"], select, textarea { font: inherit; padding: 5px 8px; border-radius: 8px;
+                       border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  textarea { display: block; width: 100%; padding: 8px 10px; resize: vertical; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 18px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
   .card .label { font-size: 13px; color: var(--soft); }
@@ -103,6 +104,22 @@
       <div class="note" id="tests-note">아직 돌리지 않았습니다</div></div>
   </div>
 
+  <h2>테마 칸 묻기 <span class="soft">제목을 적으면 LLM이 어느 테마 칸에 넣는지 보여 줍니다</span></h2>
+  <textarea id="theme-titles" rows="3" aria-label="물을 제목"
+            placeholder="제목을 한 줄에 하나씩 적습니다. 예: 누리산업, 옥상 발전 설비 수주"></textarea>
+  <div class="bar" role="group" aria-label="칸 묻기">
+    <label class="soft" for="theme-target">찾는 테마</label>
+    <select id="theme-target"></select>
+    <label class="soft"><input id="theme-compare" type="checkbox"> LLM 예/아니오의 답도 함께 보기</label>
+    <button id="theme-ask" type="button">칸 묻기</button>
+    <button id="theme-clear" type="button" class="right">답 지우기</button>
+  </div>
+  <p id="theme-note" class="soft"></p>
+  <table>
+    <thead><tr><th>제목</th><th>찾는 테마</th><th>고른 칸</th><th>결과</th><th>LLM 예/아니오</th></tr></thead>
+    <tbody id="theme-answers"></tbody>
+  </table>
+
   <h2>범주별 건수</h2>
   <div id="categories" class="bars"></div>
 
@@ -119,7 +136,7 @@
 const STEP_BUTTONS = { "run-collect": ["collect"], "run-normalize": ["normalize"], "run-label": ["label_rules"],
                        "run-all": ["collect", "normalize", "label_rules"] };
 const STEP_NAMES = { collect: "수집", normalize: "정제", label_rules: "규칙 라벨" };
-const view = { dataset: "demo", busy: false, llm: null };
+const view = { dataset: "demo", busy: false, llm: null, themeAnswers: [] };
 const byId = (id) => document.getElementById(id);
 
 function setText(id, text, tone) {
@@ -328,6 +345,74 @@ function runTests() {
   });
 }
 
+// ── 칸 묻기 ─────────────────────────────────────────────────────────────────
+
+function keptWord(kept) { return kept ? "남음" : "걸러짐"; }
+
+function renderThemeChoices(choices) {
+  const select = byId("theme-target");
+  select.replaceChildren();
+  for (const theme of choices.themes) {
+    const option = document.createElement("option");
+    option.value = theme;
+    option.textContent = theme;
+    option.selected = theme === choices.default_target;
+    select.append(option);
+  }
+  setText("theme-note", "고를 수 있는 칸: " + choices.buckets.join(", ") +
+          " · 물은 제목과 답은 저장하지 않습니다. 화면을 새로 열면 사라집니다.");
+}
+
+function renderThemeAnswers() {
+  const body = byId("theme-answers");
+  body.replaceChildren();
+  if (view.themeAnswers.length === 0) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 5;
+    cell.className = "soft";
+    cell.textContent = "아직 묻지 않았습니다. 제목을 적고 ‘칸 묻기’를 눌러 보세요.";
+    return;
+  }
+  for (const answer of view.themeAnswers) {
+    const row = body.insertRow();
+    const yesNo = answer.yes_no === null ? "–"
+      : answer.yes_no + " (" + keptWord(answer.kept_by_yes_no) + ")" + (answer.methods_differ ? " · 답이 다름" : "");
+    [answer.title, answer.target, answer.bucket, keptWord(answer.kept), yesNo].forEach((text, index) => {
+      const cell = row.insertCell();
+      cell.textContent = text;
+      if (index > 0) cell.className = "nowrap";
+    });
+    if (answer.kept) row.cells[3].classList.add("good");
+    if (answer.methods_differ) row.cells[4].classList.add("differs");
+  }
+}
+
+function describeThemeResult(result) {
+  if (result.stop_reason) {
+    return ["칸 묻기가 멈췄습니다: " + result.stop_reason + " — LLM 서버 주소는 " + view.llm.server +
+            " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
+  }
+  return ["제목 " + result.answers.length + "개를 물었습니다 (모델 " + result.model +
+          ", 찾는 테마 " + result.target + ").", "good"];
+}
+
+function askTheme() {
+  const titles = byId("theme-titles").value.split("\n").map((title) => title.trim()).filter(Boolean);
+  const order = { titles: titles, target: byId("theme-target").value || null, compare: byId("theme-compare").checked };
+  return doWhileBusy("LLM에 제목 " + titles.length + "개를 묻고 있습니다…", async () => {
+    const result = await ask("/api/theme_ask", order);
+    const asked = result.answers.map((answer) => ({ ...answer, target: result.target }));
+    view.themeAnswers = asked.concat(view.themeAnswers);   // 방금 물은 것이 위로
+    renderThemeAnswers();
+    return describeThemeResult(result);
+  });
+}
+
+function clearThemeAnswers() {
+  view.themeAnswers = [];
+  renderThemeAnswers();
+}
+
 function chooseDataset(dataset) {
   if (view.busy) return;
   view.dataset = dataset;
@@ -340,6 +425,10 @@ byId("run-llm").addEventListener("click", runLlm);
 byId("run-tests").addEventListener("click", runTests);
 byId("choose-demo").addEventListener("click", () => chooseDataset("demo"));
 byId("choose-real").addEventListener("click", () => chooseDataset("real"));
+byId("theme-ask").addEventListener("click", askTheme);
+byId("theme-clear").addEventListener("click", clearThemeAnswers);
+renderThemeAnswers();
+ask("/api/theme").then(renderThemeChoices).catch((error) => setText("theme-note", error.message, "bad"));
 refresh().catch((error) => showMessage(error.message, "bad"));
 </script>
 </body>

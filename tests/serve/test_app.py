@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from kmec.domain.settings import load_settings
 from kmec.serve import app as app_module
-from kmec.serve.app import MAX_REAL_DAYS_PER_RUN, create_app
+from kmec.serve.app import MAX_REAL_DAYS_PER_RUN, MAX_TITLE_LENGTH, MAX_TITLES_PER_ASK, create_app
 from kmec.serve.code_tests import CodeTestReport
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -66,7 +66,8 @@ def test_page_loads_nothing_from_other_sites(client):
 
 def test_page_has_every_button(client):
     page = client.get("/").text
-    for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">LLM 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<"):
+    for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">LLM 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<",
+                  ">칸 묻기<", ">답 지우기<"):
         assert label in page
 
 
@@ -179,7 +180,7 @@ def test_malformed_orders_are_refused(client, repo, body):
 
 # ── 다른 사이트가 몰래 누르지 못하게 ──────────────────────────────────────────
 
-@pytest.mark.parametrize("path", ["/api/run", "/api/label_llm", "/api/tests"])
+@pytest.mark.parametrize("path", ["/api/run", "/api/label_llm", "/api/tests", "/api/theme_ask"])
 def test_only_json_requests_may_start_work(repo, path):
     called = []
     client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: called.append(1)))
@@ -195,7 +196,8 @@ def test_only_json_requests_may_start_work(repo, path):
 
 @pytest.mark.parametrize("path, body", [("/api/run", {"dataset": "demo", "steps": ALL_STEPS}),
                                         ("/api/label_llm", {"dataset": "demo"}),
-                                        ("/api/tests", {})])
+                                        ("/api/tests", {}),
+                                        ("/api/theme_ask", {"titles": ["지어낸 제목"]})])
 def test_work_is_refused_while_other_work_is_running(app, client, repo, path, body):
     assert app.state.busy.acquire(blocking=False)
     try:
@@ -386,3 +388,112 @@ def test_llm_button_refuses_an_unknown_dataset(llm_client, llm_server, repo):
 
 def test_llm_order_without_a_dataset_is_refused(llm_client):
     assert llm_client.post("/api/label_llm", json={}).status_code == 422
+
+
+# ── 칸 묻기 ───────────────────────────────────────────────────────────────────
+# 칸은 저장소의 첫째 테마 함정(configs/theme_traps_1.toml)에 적힌 묶음이다. 제목은 시험용으로 지어낸 것이다.
+ROOF, BLADE = "가나다, 옥상 발전 설비 수주", "라마바, 날개 공장 준공"
+
+
+def chose(answer: str) -> tuple[int, bytes]:
+    return chat_reply(f'{{"answer": "{answer}"}}')
+
+
+def theme_ask(client, titles, **order):
+    return client.post("/api/theme_ask", json={"titles": titles, **order})
+
+
+def test_theme_choices_are_shown_without_asking_the_model(llm_client, llm_server):
+    choices = llm_client.get("/api/theme").json()
+    assert choices["default_target"] == "태양광" and choices["traps_file"] == "theme_traps_1.toml"
+    assert choices["themes"] == ["태양광", "풍력", "수력", "태양열", "천연에너지 일반", "다른 에너지"]
+    assert choices["buckets"] == [*choices["themes"], "관계없음"]
+    assert llm_server.received == []
+
+
+def test_theme_choices_say_when_the_trap_file_is_missing(client, repo):
+    (repo / "configs" / "theme_traps_1.toml").unlink()
+    response = client.get("/api/theme")
+    assert response.status_code == 400 and "테마 함정 파일이 없습니다" in response.json()["detail"]
+
+
+def test_theme_button_asks_each_title_and_shows_its_bucket(llm_client, llm_server, repo):
+    llm_server.chat_replies += [chose("태양광"), chose("풍력")]
+    response = theme_ask(llm_client, [ROOF, BLADE])
+    assert response.status_code == 200
+    answer = response.json()
+    assert (answer["model"], answer["target"], answer["stop_reason"]) == ("fake-model:1b", "태양광", None)
+    assert answer["answers"] == [
+        {"title": ROOF, "bucket": "태양광", "kept": True, "yes_no": None, "kept_by_yes_no": None,
+         "methods_differ": False},
+        {"title": BLADE, "bucket": "풍력", "kept": False, "yes_no": None, "kept_by_yes_no": None,
+         "methods_differ": False},
+    ]
+    sent = llm_server.chat_bodies
+    assert [body["messages"][1]["content"] for body in sent] == [f"제목: {ROOF}", f"제목: {BLADE}"]
+    assert sent[0]["format"]["properties"]["answer"]["enum"][-1] == "관계없음"
+    assert not (repo / "data").exists() and not (repo / "results").exists()   # 아무것도 적어 두지 않는다
+
+
+def test_theme_button_can_look_for_another_theme_and_compare_methods(llm_client, llm_server):
+    llm_server.chat_replies += [chose("태양광"), chose("예"), chose("풍력"), chose("예")]
+    answer = theme_ask(llm_client, [ROOF, BLADE], target="풍력", compare=True).json()
+    roof, blade = answer["answers"]
+    assert answer["target"] == "풍력"
+    assert (roof["kept"], roof["yes_no"], roof["kept_by_yes_no"], roof["methods_differ"]) == (False, "예", True, True)
+    assert (blade["kept"], blade["kept_by_yes_no"], blade["methods_differ"]) == (True, True, False)
+    assert '"풍력" 테마의 기사인지' in llm_server.chat_bodies[1]["messages"][0]["content"]
+
+
+def test_theme_titles_are_tidied_before_asking(llm_client, llm_server):
+    llm_server.chat_replies += [chose("태양광")]
+    answer = theme_ask(llm_client, ["  ", f" 가나다,\n옥상   발전 설비 수주 ", ""]).json()
+    assert [each["title"] for each in answer["answers"]] == [ROOF]
+    assert len(llm_server.chat_bodies) == 1
+
+
+@pytest.mark.parametrize("order, reason", [
+    ({"titles": []}, "물을 제목을 적어 주세요"),
+    ({"titles": ["  ", "\n"]}, "물을 제목을 적어 주세요"),
+    ({"titles": [f"제목 {number}" for number in range(MAX_TITLES_PER_ASK + 1)]}, "한 번에 20개까지만 묻습니다"),
+    ({"titles": ["가" * (MAX_TITLE_LENGTH + 1)]}, "제목 하나는 200자까지입니다"),
+    ({"titles": [ROOF], "target": "전기차"}, "그 이름의 칸이 없습니다: 전기차"),
+])
+def test_theme_orders_that_make_no_sense_are_refused_before_asking(llm_client, llm_server, order, reason):
+    response = llm_client.post("/api/theme_ask", json=order)
+    assert response.status_code == 400 and reason in response.json()["detail"]
+    assert llm_server.received == []
+
+
+def test_as_many_titles_as_the_limit_are_asked(llm_client, llm_server):
+    llm_server.chat_replies += [chose("관계없음")] * MAX_TITLES_PER_ASK
+    titles = [f"제목 {number}" for number in range(MAX_TITLES_PER_ASK)]
+    assert len(theme_ask(llm_client, titles).json()["answers"]) == MAX_TITLES_PER_ASK
+
+
+@pytest.mark.parametrize("body", [{}, {"titles": ROOF}, {"titles": [ROOF], "compare": "가끔"}])
+def test_malformed_theme_orders_are_refused(llm_client, llm_server, body):
+    assert llm_client.post("/api/theme_ask", json=body).status_code == 422
+    assert llm_server.received == []
+
+
+def test_theme_button_says_why_it_stopped_when_the_server_is_off(repo):
+    (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n', encoding="utf-8")
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
+    response = theme_ask(client, [ROOF])
+    assert response.status_code == 200
+    answer = response.json()
+    assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"]
+    assert answer["answers"] == [] and answer["target"] == "태양광"
+
+
+def test_theme_button_keeps_the_answers_it_got_before_the_server_went_away(llm_client, llm_server):
+    llm_server.chat_replies += [chose("태양광")]                  # 둘째 제목의 답은 준비하지 않았다
+    answer = theme_ask(llm_client, [ROOF, BLADE]).json()
+    assert [each["title"] for each in answer["answers"]] == [ROOF]
+    assert answer["stop_reason"]
+
+
+def test_work_can_start_again_after_a_refused_theme_order(app, client):
+    assert theme_ask(client, []).status_code == 400
+    assert not app.state.busy.locked()
