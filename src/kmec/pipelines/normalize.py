@@ -1,8 +1,8 @@
 """받아 둔 원본을 문서로 바꾸고, 건수가 맞는지 검사한다.
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart --stocks 000001,000002
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize news
+    python -m kmec.pipelines.normalize dart
+    python -m kmec.pipelines.normalize dart --stocks 000001,000002
+    python -m kmec.pipelines.normalize news
 
 저장소 폴더에서 실행한다. 인터넷을 쓰지 않는다. 몇 번을 다시 돌려도 결과가 같다.
 건수가 맞지 않으면(원본 ≠ 문서 + 뺀 것) 실패로 끝난다.

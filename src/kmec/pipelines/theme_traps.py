@@ -1,7 +1,7 @@
 """테마 함정 검사: 답을 아는 지어낸 제목으로, 테마 가르기가 옆 테마를 걸러 내는지 잰다 (docs/design.md 18번).
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_traps --traps 2
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_traps --traps 2 --compare --save
+    python -m kmec.pipelines.theme_traps --traps 2
+    python -m kmec.pipelines.theme_traps --traps 2 --compare --save
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않는다.
 

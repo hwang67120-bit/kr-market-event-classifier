@@ -1,7 +1,7 @@
 """문서 제목에 LLM 라벨을 붙인다.
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_llm --source dart --demo --limit 20
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_llm --source news
+    python -m kmec.pipelines.label_llm --source dart --demo --limit 20
+    python -m kmec.pipelines.label_llm --source news
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다.
 서버 주소와 모델은 configs/base.toml 의 [llm] 에 있다. 컴퓨터마다 다르면 configs/local.toml 에 적는다.

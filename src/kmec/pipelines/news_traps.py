@@ -1,6 +1,6 @@
 """함정 검사: 답을 아는 지어낸 제목을 뉴스 정제에 넣어, 정제가 제대로 가려 내는지 잰다.
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.news_traps
+    python -m kmec.pipelines.news_traps
 
 저장소 폴더에서 실행한다. 인터넷을 쓰지 않는다.
 함정은 수집이 쓰는 것과 같은 모양의 원본으로 임시 폴더에 써 넣고, 실제 정제 코드를 그대로 돌린다.

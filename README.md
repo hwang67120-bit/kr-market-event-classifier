@@ -6,10 +6,10 @@
 
 ## 바로 해 보기 (인증키 없이)
 
-저장소 폴더에서 화면을 띄우고, 브라우저에서 `http://127.0.0.1:8000`을 엽니다.
+저장소 폴더에서 화면을 띄우고, 브라우저에서 `http://127.0.0.1:8000`을 엽니다. 아래 명령은 윈도우의 터미널(PowerShell)에 칩니다. 탐색기에서 `scripts\ui.bat`을 두 번 눌러도 됩니다.
 
-```bash
-bash scripts/ui.sh
+```powershell
+scripts\ui.bat
 ```
 
 "한 바퀴 실행"을 누르면 견본 공시 40건이 들어오고(수집), 문서로 바뀌고(정제), 범주가 붙어(규칙 라벨) 화면에 나옵니다. 견본 공시의 회사 이름과 종목 코드는 지어낸 것입니다.
@@ -18,14 +18,18 @@ bash scripts/ui.sh
 - "대화"는 찾고 싶은 것을 말하듯 적으면(예: "햇빛으로 전기 만드는 회사 소식 있어?") 저장된 뉴스 제목에서 찾아 답합니다. 저장된 뉴스가 없거나 무엇을 찾는지 알아듣지 못하면 그렇다고 답합니다. LLM 서버가 켜져 있어야 합니다. 뉴스를 받기 전에는 "저장된 뉴스가 없습니다"가 나옵니다.
 - "테마 칸 묻기"는 적어 넣은 제목을 로컬 LLM이 어느 테마 칸(태양광, 풍력, 수력 등)에 넣는지 보여 줍니다. 제목을 한 줄에 하나씩 적고 "칸 묻기"를 누릅니다. LLM 서버가 켜져 있어야 합니다. 물은 제목과 답은 저장하지 않습니다.
 - "시험 실행"은 코드 시험을 모두 돌려 통과한 수를 보여 줍니다.
-- 기본으로는 띄운 컴퓨터에서만 열립니다. 집 안의 다른 컴퓨터에서 보려면 `bash scripts/ui.sh --lan`으로 띄웁니다.
+- 기본으로는 띄운 컴퓨터에서만 열립니다. 집 안의 다른 컴퓨터에서 보려면 `scripts\ui.bat --lan`으로 띄웁니다.
 - 인증키를 `.env`에 넣으면 같은 화면에서 "실제 공시"를 골라 받을 수 있습니다.
 
-처음 한 번은 패키지를 설치합니다.
+처음 한 번은 실행 환경(이 저장소만 쓰는 파이썬 폴더 `.venv`)을 만들고 패키지를 설치합니다. 파이썬 3.12 이상이 있어야 합니다.
 
-```bash
-uv pip install --python .venv/bin/python fastapi uvicorn pytest httpx
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e . --group dev
 ```
+
+- 이 문서의 명령은 윈도우 기준입니다. 2026-12-20부터 실행과 시험을 윈도우 PC에서 합니다.
+- 리눅스에서는 `.venv\Scripts\python.exe` 자리에 `.venv/bin/python`을, `scripts\ui.bat` 자리에 `bash scripts/ui.sh`를 씁니다. 2026-12-19까지 리눅스에서 돌렸습니다. 위의 설치 명령은 윈도우에서만 확인했습니다.
 
 ## 하는 것과 하지 않는 것
 
@@ -66,62 +70,62 @@ MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)�
 
 ## 시험 실행
 
-```bash
-.venv/bin/python -m pytest
+```powershell
+.venv\Scripts\python.exe -m pytest
 ```
 
 인터넷과 GPU 없이 돕니다.
 
 ## 실행
 
-저장소 폴더에서 실행합니다. 패키지를 설치하지 않고 쓰므로 `PYTHONPATH=src`를 앞에 붙입니다.
+저장소 폴더에서 실행합니다. 위 "바로 해 보기"의 설치를 마친 뒤여야 합니다.
 
-```bash
+```powershell
 # 견본 공시로 한 바퀴: 수집 → 정제 → 규칙 라벨 (인증키와 인터넷이 필요 없음)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.filings_cycle --demo
+.venv\Scripts\python.exe -m kmec.pipelines.filings_cycle --demo
 # 실제 공시로 한 바퀴 (인증키는 .env 에)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.filings_cycle --from 2026-01-02 --to 2026-01-02
+.venv\Scripts\python.exe -m kmec.pipelines.filings_cycle --from 2026-01-02 --to 2026-01-02
 
 # 아래는 단계를 하나씩 돌리는 명령
 # 공시 목록 받기 (인증키는 .env 에)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
+.venv\Scripts\python.exe -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
 
 # 뉴스 제목 받기: configs/stocks.toml 의 종목마다 네이버 뉴스 검색 (인증 정보는 .env 에. 아래 설명 참고)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect news --from 2026-01-02 --to 2026-01-02
+.venv\Scripts\python.exe -m kmec.pipelines.collect news --from 2026-01-02 --to 2026-01-02
 
 # 받아 둔 원본을 문서로 바꾸고 건수 검사 (인터넷을 쓰지 않음)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart
+.venv\Scripts\python.exe -m kmec.pipelines.normalize dart
 # 고른 종목의 문서 수도 함께 보기
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize dart --stocks 000001,000002
+.venv\Scripts\python.exe -m kmec.pipelines.normalize dart --stocks 000001,000002
 # 뉴스 원본을 문서로: 제목이 그 회사를 이름(회사 이름, 검색어, 적어 둔 줄인 이름)으로 부르는 것만 남기고, 나머지는 사유와 함께 뺀다
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.normalize news
+.venv\Scripts\python.exe -m kmec.pipelines.normalize news
 
 # 함정 검사: 답을 아는 지어낸 제목(configs/news_traps.toml)으로 뉴스 정제를 잰다 (인터넷을 쓰지 않음)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.news_traps
+.venv\Scripts\python.exe -m kmec.pipelines.news_traps
 
 # 테마 함정 검사: 답을 아는 지어낸 제목(configs/theme_traps_2.toml)으로 테마 가르기를 잰다 (LLM 서버가 켜져 있어야 함)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_traps --traps 2
+.venv\Scripts\python.exe -m kmec.pipelines.theme_traps --traps 2
 # 견줄 방식 넷도 함께 재고, 제목별 결과를 results/ 에 적기 (임베딩 모델 bge-m3 도 LLM 서버에 있어야 함)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_traps --traps 2 --compare --save
+.venv\Scripts\python.exe -m kmec.pipelines.theme_traps --traps 2 --compare --save
 
 # 칸 묻기: 제목을 직접 넣어 LLM이 어느 테마 칸에 넣는지 본다 (LLM 서버가 켜져 있어야 함)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
+.venv\Scripts\python.exe -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
 # 제목을 적지 않으면 한 줄에 하나씩 받는다 (빈 줄에서 끝남)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask
+.venv\Scripts\python.exe -m kmec.pipelines.theme_ask
 
 # 대화: 말하듯 적은 것을 알아듣고, 저장된 뉴스 제목에서 찾아 답한다 (LLM 서버가 켜져 있어야 함)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
+.venv\Scripts\python.exe -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
 
 # 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (LLM 서버와, 뉴스 제목을 받아 둔 DB가 있어야 함)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1
+.venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1
 # 매겨 둔 정답을 제목과 함께 보기 (LLM에 묻지 않음)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1 --answers
+.venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1 --answers
 
 # 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_rules
+.venv\Scripts\python.exe -m kmec.pipelines.label_rules
 
 # 견본 공시 20건에 LLM 라벨 붙이기 (LLM 서버가 켜져 있어야 함. 아래 설명 참고)
-PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_llm --source dart --demo --limit 20
+.venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20
 ```
 
 LLM 라벨은 로컬 LLM 서버(Ollama)를 부릅니다. 서버 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다).

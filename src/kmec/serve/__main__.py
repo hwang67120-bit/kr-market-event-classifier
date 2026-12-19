@@ -1,6 +1,7 @@
 """실행 화면을 띄운다.
 
-    bash scripts/ui.sh [--lan] [--port 8000]
+    scripts/ui.bat [--lan] [--port 8000]         # 윈도우
+    bash scripts/ui.sh [--lan] [--port 8000]     # 리눅스
 
 저장소 폴더에서 실행한다. 끄려면 Ctrl+C.
 """

@@ -1,10 +1,10 @@
 """바깥에서 자료를 받아 원본 파일에 덧붙인다.
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.collect news --from 2026-01-02 --to 2026-01-02
+    python -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
+    python -m kmec.pipelines.collect news --from 2026-01-02 --to 2026-01-02
 
 dart는 DART 공시 목록을 받는다. news는 configs/stocks.toml 의 종목마다 네이버 뉴스 제목을 받는다.
-저장소 폴더에서 실행한다. 패키지를 설치하지 않았으므로 PYTHONPATH=src 를 앞에 붙여야 한다.
+저장소 폴더에서 실행한다. python 은 실행 환경(.venv)의 파이썬이다 (README 의 "바로 해 보기").
 인증키는 환경 변수나 저장소 폴더의 .env 파일에서 읽는다
 (DART_API_KEY, NAVER_CLIENT_ID, NAVER_CLIENT_SECRET).
 

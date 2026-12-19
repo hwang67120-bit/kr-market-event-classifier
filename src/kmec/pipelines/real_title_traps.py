@@ -1,8 +1,8 @@
 """실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (docs/design.md 20번).
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1 --answers
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1 --part seen --wrong
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.real_title_traps --traps 1 --part unseen --prompt 2 --save
+    python -m kmec.pipelines.real_title_traps --traps 1 --answers
+    python -m kmec.pipelines.real_title_traps --traps 1 --part seen --wrong
+    python -m kmec.pipelines.real_title_traps --traps 1 --part unseen --prompt 2 --save
 
 저장소 폴더에서 실행한다. 제목은 실제 자료(data/)의 DB에서 읽기만 하고, DB에는 아무것도 적지 않는다.
 받은 제목을 저장소에 올리지 않으므로, 제목은 실행 화면에만 적고 결과 파일에는 문서 번호만 적는다.

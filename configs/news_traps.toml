@@ -1,7 +1,7 @@
 # 함정 자료: 뉴스 정제가 제대로 가려 내는지 재려고 넣는, 답을 아는 제목.
 #
 # 여기 적힌 제목은 모두 지어낸 것이다. 실제 기사가 아니고, 적힌 일은 실제로 일어난 일이 아니다.
-# 검사: PYTHONPATH=src .venv/bin/python -m kmec.pipelines.news_traps
+# 검사: python -m kmec.pipelines.news_traps
 #
 # stock  : configs/stocks.toml 에 있는 종목 코드. 이 종목을 검색해서 나온 기사인 것처럼 넣는다.
 # title  : 제목. 네이버가 주는 모양 그대로 넣는다 (<b> 꼬리표, &quot; 같은 글자 포함).

@@ -1,7 +1,7 @@
 """대화: 말하듯 적은 것을 알아듣고, 저장된 뉴스 제목에서 그 테마의 것을 찾아 답한다 (docs/design.md 19번).
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_chat
+    python -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
+    python -m kmec.pipelines.theme_chat
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다. 실제 자료(data/)는 읽기만 하고,
 주고받은 말을 어디에도 적어 두지 않는다. 실행 화면의 "대화"도 이 파일을 쓴다.

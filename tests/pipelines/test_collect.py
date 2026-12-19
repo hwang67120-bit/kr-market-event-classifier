@@ -219,7 +219,7 @@ def test_main_accepts_dates_without_dashes(repo, monkeypatch):
 
 
 def test_the_documented_command_line_really_starts():
-    """문서에 적은 실행 방법(PYTHONPATH=src python -m ...)이 실제로 도는지 본다.
+    """명령으로 불렀을 때(python -m ...) 실제로 도는지 본다. 시험에서는 설치 없이 PYTHONPATH=src 로 부른다.
 
     함수를 직접 부르는 시험만으로는, 명령으로 실행했을 때 모듈을 못 찾는 문제를 잡지 못한다.
     """

@@ -1,7 +1,7 @@
 """칸 묻기: 제목을 직접 넣어, LLM이 그 제목을 어느 테마 칸에 넣는지 본다 (docs/design.md 18번).
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.theme_ask
+    python -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
+    python -m kmec.pipelines.theme_ask
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않고,
 물은 것을 어디에도 적어 두지 않는다. 실행 화면의 "칸 묻기"도 이 파일을 쓴다.

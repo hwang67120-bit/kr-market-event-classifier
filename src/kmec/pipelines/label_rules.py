@@ -1,7 +1,7 @@
 """공시 문서에 규칙 라벨을 붙이고, 범주별 건수를 보여 준다.
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_rules
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.label_rules --top 50
+    python -m kmec.pipelines.label_rules
+    python -m kmec.pipelines.label_rules --top 50
 
 저장소 폴더에서 실행한다. 인터넷을 쓰지 않는다. 몇 번을 다시 돌려도 결과가 같다.
 규칙(configs/label_rules.toml)을 고치고 version을 올리지 않았으면, 이미 붙은 라벨과 어긋나는 순간 멈춘다.

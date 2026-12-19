@@ -1,7 +1,7 @@
 """공시 한 바퀴: 수집 → 정제 → 규칙 라벨을 차례로 돌린다.
 
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.filings_cycle --demo
-    PYTHONPATH=src .venv/bin/python -m kmec.pipelines.filings_cycle --from 2026-01-02 --to 2026-01-02
+    python -m kmec.pipelines.filings_cycle --demo
+    python -m kmec.pipelines.filings_cycle --from 2026-01-02 --to 2026-01-02
 
 --demo는 견본 공시(configs/demo_filings.toml)로 돈다. 인증키와 인터넷이 필요 없고,
 자료는 data/demo/ 에 따로 쌓인다. --from/--to는 DART에서 받는다(인증키 필요).
