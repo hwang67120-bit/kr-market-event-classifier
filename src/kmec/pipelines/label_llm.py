@@ -21,7 +21,7 @@ from kmec.domain.document import SOURCES, Document
 from kmec.domain.label import Label
 from kmec.domain.settings import LlmSettings, Settings, find_config_dir, load_settings
 from kmec.label.llm import LlmClient, LlmLabeler, load_prompt
-from kmec.label.ollama_client import LlmRequestRejected, LlmUnavailable, OllamaClient
+from kmec.label.ollama_client import FixedStartClient, LlmRequestRejected, LlmUnavailable, OllamaClient
 from kmec.store.db import connect, transaction
 from kmec.store.labels import (
     add_label,
@@ -50,12 +50,16 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def make_llm_client(llm: LlmSettings) -> OllamaClient:
-    """설정대로 LLM 서버에 묻는 것을 만든다. 아직 서버에 묻지는 않는다."""
-    return OllamaClient(llm.base_url, llm.model, num_ctx=llm.num_ctx,
-                        max_output_tokens=llm.max_output_tokens,
-                        timeout_seconds=llm.timeout_seconds,
-                        keep_alive_seconds=llm.keep_alive_seconds)
+def make_llm_client(llm: LlmSettings) -> FixedStartClient:
+    """설정대로 LLM 서버에 묻는 것을 만든다. 아직 서버에 묻지는 않는다.
+
+    실행 한 번에 하나씩 만든다. 처음 물을 때 모델을 내렸다 올리고 맨 처음 물음을 보내기 때문이다.
+    """
+    server = OllamaClient(llm.base_url, llm.model, num_ctx=llm.num_ctx,
+                          max_output_tokens=llm.max_output_tokens,
+                          timeout_seconds=llm.timeout_seconds,
+                          keep_alive_seconds=llm.keep_alive_seconds)
+    return FixedStartClient(server, llm.first_question)
 
 
 def make_llm_labeler(settings: Settings, categories: CategorySet) -> LlmLabeler:

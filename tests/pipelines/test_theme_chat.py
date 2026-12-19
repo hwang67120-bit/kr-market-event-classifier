@@ -90,6 +90,17 @@ def asked(server) -> list[str]:
     return [body["messages"][1]["content"] for body in server.chat_bodies]
 
 
+# ── 말 한 번마다 같은 상태에서 시작한다 ───────────────────────────────────────
+
+def test_every_message_starts_the_model_the_same_way(repo, server):
+    """앞에 무슨 말을 했든 같은 말에는 같은 답이 나오게, 말마다 모델을 내렸다 올리고 맨 처음 물음을 보낸다."""
+    server.chat_replies += replies("관계없음", "관계없음")
+    reply_to(repo, "요즘 뜨는 주식 알려 줘")
+    reply_to(repo, "요즘 뜨는 주식 알려 줘")
+    one_message = ["모델 목록", "모델 내리기", "맨 처음 물음", "물음"]
+    assert server.steps == one_message * 2
+
+
 # ── 가드레일 1: 알아듣지 못했으면 그렇다고 답한다 ─────────────────────────────
 
 def test_a_message_about_no_theme_is_not_understood_and_no_news_is_read(repo, server):

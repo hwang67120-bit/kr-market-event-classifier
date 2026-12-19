@@ -26,6 +26,7 @@ timeout_seconds = 120
 attempts = 3
 retry_wait_seconds = 10
 keep_alive_seconds = 60
+first_question = "첫 물음"
 
 [dart]
 min_interval_seconds = 1.0
@@ -230,6 +231,7 @@ def test_llm_settings_are_read(tmp_path):
     assert (llm.base_url, llm.model, llm.prompt_version) == ("http://127.0.0.1:11434", "qwen2.5:latest", 1)
     assert (llm.num_ctx, llm.max_output_tokens, llm.timeout_seconds) == (2048, 40, 120)
     assert (llm.attempts, llm.retry_wait_seconds, llm.keep_alive_seconds) == (3, 10, 60)
+    assert llm.first_question == "첫 물음"
 
 
 def test_another_computers_llm_address_goes_in_the_local_file(tmp_path):
@@ -263,6 +265,11 @@ def test_another_computers_llm_address_goes_in_the_local_file(tmp_path):
     "keep_alive_seconds = -1",
     "keep_alive_seconds = 1.5",
     "keep_alive_seconds = true",
+    'first_question = ""',
+    'first_question = "   "',                   # 빈칸뿐
+    'first_question = "첫 줄\\n둘째 줄"',         # 두 줄
+    f'first_question = "{"가" * 201}"',        # 너무 김
+    "first_question = 7",
 ])
 def test_out_of_range_llm_values_are_rejected(tmp_path, line):
     with pytest.raises(InvalidSettings):

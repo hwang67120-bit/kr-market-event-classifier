@@ -25,6 +25,7 @@ _NAVER_DAILY_LIMIT = 25000     # 무료로 부를 수 있는 하루 횟수. 매�
 
 _SERVER_URL = re.compile(r"https?://[A-Za-z0-9.\-]+(:[0-9]{1,5})?")   # 주소와 포트까지. 뒤에 경로를 붙이지 않는다
 _MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\-]*")
+_MAX_FIRST_QUESTION_CHARS = 200
 
 
 class InvalidSettings(ValueError):
@@ -107,6 +108,7 @@ class LlmSettings:
     attempts: int
     retry_wait_seconds: float
     keep_alive_seconds: int
+    first_question: str   # 모델을 올린 뒤 맨 처음에 늘 보내는 물음 (docs/troubleshooting.md 1번)
 
     def __post_init__(self) -> None:
         def number(name: str, low: float, high: float, whole: bool) -> None:
@@ -125,6 +127,12 @@ class LlmSettings:
         number("attempts", 1, 10, whole=True)
         number("retry_wait_seconds", 0, 3600, whole=False)
         number("keep_alive_seconds", 0, 3600, whole=True)
+        question = self.first_question
+        if (not isinstance(question, str) or not question.strip() or "\n" in question
+                or len(question) > _MAX_FIRST_QUESTION_CHARS):
+            raise InvalidSettings(
+                f"llm.first_question은 1~{_MAX_FIRST_QUESTION_CHARS}자의 한 줄짜리 글자여야 합니다: {question!r}"
+            )
 
 
 @dataclass(frozen=True, slots=True)

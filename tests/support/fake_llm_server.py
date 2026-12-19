@@ -1,12 +1,21 @@
 """시험용 가짜 LLM 서버. 이 컴퓨터 안에서만 열리고, 미리 넣어 둔 답을 차례로 돌려준다.
 
-Ollama의 주소 두 개만 흉내 낸다: GET /api/tags (모델 목록), POST /api/chat (물음).
+Ollama의 주소 세 개만 흉내 낸다: GET /api/tags (모델 목록), POST /api/chat (물음),
+POST /api/generate (모델 내리기).
+
+맨 처음 물음(실행마다 늘 먼저 보내는 물음, configs/base.toml 의 llm.first_question)에는
+넣어 둔 답을 쓰지 않고 빈 답을 돌려준다. 시험이 넣어 둔 답은 제목이나 말을 물을 때만 쓰인다.
 """
 import json
 import socket
 import threading
 import time
+import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+_REAL_BASE_SETTINGS = Path(__file__).resolve().parents[2] / "configs" / "base.toml"
+FIRST_QUESTION = tomllib.loads(_REAL_BASE_SETTINGS.read_text(encoding="utf-8"))["llm"]["first_question"]
 
 
 def chat_reply(content: str) -> tuple[int, bytes]:
@@ -20,6 +29,16 @@ def error_reply(status: int, reason: str) -> tuple[int, bytes]:
     return status, json.dumps({"error": reason}, ensure_ascii=False).encode("utf-8")
 
 
+def unload_reply() -> tuple[int, bytes]:
+    """모델을 내렸다는 응답."""
+    return 200, json.dumps({"model": "fake", "response": "", "done": True, "done_reason": "unload"}).encode("utf-8")
+
+
+def is_first_question(path: str, body: dict | None) -> bool:
+    """맨 처음 물음인가. 지시문은 무엇이든 되고, 물음의 글이 정해 둔 그 글이면 된다."""
+    return path == "/api/chat" and body["messages"][1]["content"] == FIRST_QUESTION
+
+
 class _Handler(BaseHTTPRequestHandler):
     def _serve(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
@@ -29,6 +48,10 @@ class _Handler(BaseHTTPRequestHandler):
         time.sleep(server.delay_seconds)
         if self.path == "/api/tags":
             status, payload = 200, json.dumps({"models": server.models}).encode("utf-8")
+        elif self.path == "/api/generate":
+            status, payload = unload_reply()
+        elif is_first_question(self.path, body):
+            status, payload = chat_reply("")
         elif server.chat_replies:
             status, payload = server.chat_replies.pop(0)
         else:
@@ -68,7 +91,20 @@ class FakeLlmServer(ThreadingHTTPServer):
 
     @property
     def chat_bodies(self) -> list[dict]:
-        return [body for _, path, body in self.received if path == "/api/chat"]
+        """제목이나 말을 물은 것. 맨 처음 물음은 뺀다."""
+        return [body for _, path, body in self.received
+                if path == "/api/chat" and not is_first_question(path, body)]
+
+    @property
+    def first_question_bodies(self) -> list[dict]:
+        return [body for _, path, body in self.received if is_first_question(path, body)]
+
+    @property
+    def steps(self) -> list[str]:
+        """받은 것을 차례대로, 종류만: "모델 목록", "모델 내리기", "맨 처음 물음", "물음"."""
+        kinds = {"/api/tags": "모델 목록", "/api/generate": "모델 내리기"}
+        return ["맨 처음 물음" if is_first_question(path, body) else kinds.get(path, "물음")
+                for _, path, body in self.received]
 
     def handle_error(self, request, client_address) -> None:
         pass   # 상대가 먼저 끊은 경우(시간 초과 시험)의 오류를 찍지 않는다

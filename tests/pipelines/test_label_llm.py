@@ -13,7 +13,7 @@ from kmec.domain.document import Document, news_doc_id
 from kmec.domain.label import Label
 from kmec.domain.settings import load_settings
 from kmec.label.llm import LlmLabeler, load_prompt
-from kmec.label.ollama_client import LlmRequestRejected, LlmUnavailable, OllamaClient
+from kmec.label.ollama_client import FixedStartClient, LlmRequestRejected, LlmUnavailable, OllamaClient
 from kmec.pipelines import label_llm as label_llm_pipeline
 from kmec.pipelines.filings_cycle import DEMO, plan_job, run_steps
 from kmec.pipelines.label_llm import (
@@ -287,8 +287,9 @@ def test_the_labeler_is_built_from_the_settings(repo, categories):
         "max_output_tokens = 32\ntimeout_seconds = 45\nkeep_alive_seconds = 0\n", encoding="utf-8")
     settings = load_settings(repo / "configs")
     labeler = make_llm_labeler(settings, categories)
-    assert labeler.client == OllamaClient("http://192.168.0.7:11434", "some-model:8b", num_ctx=4096,
-                                          max_output_tokens=32, timeout_seconds=45, keep_alive_seconds=0)
+    server = OllamaClient("http://192.168.0.7:11434", "some-model:8b", num_ctx=4096,
+                          max_output_tokens=32, timeout_seconds=45, keep_alive_seconds=0)
+    assert labeler.client == FixedStartClient(server, settings.llm.first_question)
     assert labeler.labeler == "llm:some-model-8b:p1"
     assert labeler.prompt == load_prompt(settings.prompt_file, 1)
 
@@ -319,6 +320,8 @@ def test_main_labels_through_the_server_and_prints_the_report(repo, server, conn
     assert "답을 읽지 못함 (parse_fail): 1건" in out
     sent = server.chat_bodies
     assert [body["messages"][1]["content"] for body in sent] == [f"제목: {title}" for title in TITLES[:3]]
+    assert server.steps == ["모델 목록", "모델 내리기", "맨 처음 물음", "물음", "물음", "물음"]
+    assert server.first_question_bodies[0]["messages"][0] == sent[0]["messages"][0]   # 같은 지시문으로
     assert sent[0]["options"]["temperature"] == 0 and sent[0]["options"]["num_ctx"] == 2048
     assert "shareholder_return" in sent[0]["format"]["properties"]["category"]["enum"]
     assert "- earnings: 실적" in sent[0]["messages"][0]["content"]

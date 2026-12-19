@@ -4,6 +4,7 @@
 - 온도 0, 시드 고정.
 - 문맥 길이와 답의 최대 길이를 물을 때마다 직접 적는다. 서버 기본값에 기대지 않는다.
 - 답의 모양(JSON 틀)을 함께 보낸다. 서버는 그 모양으로만 답한다.
+- 실행마다 모델을 내렸다가, 늘 같은 물음을 맨 처음에 보낸다 (FixedStartClient, docs/troubleshooting.md 1번).
 
 글을 벡터(숫자 줄)로 바꾸는 일도 같은 서버에 묻는다 (OllamaEmbedder).
 """
@@ -12,7 +13,7 @@ import json
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 USER_AGENT = "kmec-labeler"
 FIXED_SEED = 0
@@ -93,6 +94,11 @@ class OllamaClient:
                 return model.get("digest")
         return None
 
+    def unload(self) -> None:
+        """모델을 GPU 메모리에서 내린다. 다음 물음이 오면 서버가 새로 올린다. 올라가 있지 않아도 탈이 없다."""
+        self.send(f"{self.base_url}/api/generate", {"model": self.model, "keep_alive": 0},
+                  self.timeout_seconds)
+
     def _chat_body(self, system: str, user: str, answer_shape: dict) -> dict:
         return {
             "model": self.model,
@@ -103,6 +109,38 @@ class OllamaClient:
                         "num_predict": self.max_output_tokens},
             "keep_alive": self.keep_alive_seconds,
         }
+
+
+@dataclass(slots=True)
+class FixedStartClient:
+    """실행마다 같은 상태에서 묻게 하는 것. 실행 한 번에 하나씩 새로 만들어 쓴다.
+
+    서버는 모델을 올린 뒤 맨 처음 받은 물음에 따라 그 뒤의 답이 달라진다 (docs/troubleshooting.md 1번).
+    그래서 처음 물을 때 모델을 내렸다가, 늘 같은 물음(first_question)을 먼저 보낸다.
+    지시문이 바뀌면 그 지시문으로도 같은 물음을 한 번 먼저 보낸다.
+    """
+    client: OllamaClient
+    first_question: str
+    _started_systems: set[str] = field(default_factory=set)   # 맨 처음 물음을 이미 보낸 지시문
+
+    @property
+    def model(self) -> str:
+        return self.client.model
+
+    def answer(self, system: str, user: str, answer_shape: dict) -> str:
+        if system not in self._started_systems:
+            self._start(system, answer_shape)
+        return self.client.answer(system, user, answer_shape)
+
+    def model_digest(self) -> str | None:
+        return self.client.model_digest()
+
+    def _start(self, system: str, answer_shape: dict) -> None:
+        """이 지시문으로 맨 처음 물음을 보낸다. 이번 실행의 첫 물음이면 모델부터 내린다. 답은 쓰지 않는다."""
+        if not self._started_systems:
+            self.client.unload()
+        self.client.answer(system, self.first_question, answer_shape)
+        self._started_systems.add(system)
 
 
 def _is_vector(value: object) -> bool:

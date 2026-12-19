@@ -102,6 +102,7 @@ def test_each_title_is_asked_once_and_its_bucket_is_printed(repo, server, capsys
 
     sent = server.chat_bodies
     assert [body["messages"][1]["content"] for body in sent] == [f"제목: {ROOF}", f"제목: {BLADE}"]
+    assert server.steps == ["모델 목록", "모델 내리기", "맨 처음 물음", "물음", "물음"]
     assert "- 햇빛: 햇빛으로 전기를 만드는 일\n- 바람: 바람으로 전기를 만드는 일\n- 관계없음:" in (
         sent[0]["messages"][0]["content"])
     assert sent[0]["format"]["properties"]["answer"]["enum"] == ["햇빛", "바람", "관계없음"]

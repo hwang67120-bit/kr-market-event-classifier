@@ -56,6 +56,10 @@ attempts = 3
 retry_wait_seconds = 10
 # 마지막 물음 뒤에 모델을 GPU 메모리에 남겨 두는 시간(초). 0이면 답하자마자 내린다.
 keep_alive_seconds = 60
+# 실행마다 모델을 내렸다 올린 뒤 맨 처음에 늘 보내는 물음. 답은 쓰지 않는다.
+# 서버는 맨 처음 받은 물음에 따라 그 뒤의 답이 달라져서, 이것을 고정해야 같은 제목에 같은 답이 나온다.
+# 이 글을 바꾸면 그 뒤의 답도 달라질 수 있다 (docs/troubleshooting.md 1번).
+first_question = "오늘 날씨 어때?"
 
 [theme]
 # 테마 가르기 (docs/design.md 18번). 지금은 테마 함정 검사(theme_traps)만 이 값을 쓴다.
