@@ -10,6 +10,7 @@ from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from kmec.domain.document import Document, dart_doc_id, news_doc_id
 from kmec.domain.settings import load_settings
 from kmec.pipelines import theme_chat
+from kmec.pipelines.confirm_theme import run_theme_confirming
 from kmec.pipelines.label_theme import run_theme_labeling
 from kmec.pipelines.theme_chat import (
     FOUND,
@@ -85,8 +86,7 @@ def repo(tmp_path, monkeypatch):
 def server(repo):
     """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
     fake = FakeLlmServer().start()
-    (repo / "configs" / "local.toml").write_text(
-        f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
     fake.stop()
 
@@ -112,14 +112,24 @@ def news_of(*stock_codes: str) -> list[Document]:
             for number, code in enumerate(stock_codes)]
 
 
-def label_news(repo, server, *buckets: str, limit: int | None = None) -> None:
-    """저장된 뉴스에 테마 라벨을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고른 것으로 꾸민다.
+THEMES = ("햇빛", "바람")
 
+
+def label_news(repo, server, *buckets: str, limit: int | None = None, confirming: str | None = "예") -> None:
+    """저장된 뉴스에 테마 라벨과 테마 확인을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고른 것으로 꾸민다.
+
+    confirming: 확인하는 모델이 테마 칸으로 간 뉴스마다 하는 답. None이면 테마 확인을 붙이지 않는다.
     붙이면서 서버가 받은 것은 지운다. 그 뒤에 대화가 무엇을 물었는지만 보기 위해서다.
     """
+    settings = load_settings(repo / "configs")
     server.chat_replies += replies(*buckets)
-    result = run_theme_labeling(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER, limit=limit)
+    result = run_theme_labeling(settings, traps_number=TRAPS_NUMBER, limit=limit)
     assert result.stop_reason is None and result.counts["labeled"] == len(buckets)
+    if confirming is not None:
+        in_theme_buckets = sum(bucket in THEMES for bucket in buckets)
+        server.chat_replies += replies(*[confirming] * in_theme_buckets)
+        confirmed = run_theme_confirming(settings, traps_number=TRAPS_NUMBER)
+        assert confirmed.stop_reason is None and confirmed.counts["asked"] == in_theme_buckets
     server.received.clear()
 
 
@@ -231,8 +241,7 @@ def test_theme_labels_of_another_model_are_not_used(repo, server):
     store(repo, news("가나다, 지붕 위 판 설치"))
     label_news(repo, server, "햇빛")
     server.models.append({"name": "other-model:2b", "digest": "sha256:other-digest"})
-    (repo / "configs" / "local.toml").write_text(
-        f'[llm]\nbase_url = "{server.url}"\nmodel = "other-model:2b"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    (repo / "configs" / "local.toml").write_text(server.settings_text("other-model:2b"), encoding="utf-8")
     server.chat_replies += replies("햇빛")
     result = chat(load_settings(repo / "configs"), WANTS_SUN, traps_number=TRAPS_NUMBER)
     assert result.reply.kind == NOT_LABELED
@@ -252,10 +261,66 @@ def test_news_of_other_themes_only_means_nothing_found(repo, server):
 def test_a_title_whose_answer_could_not_be_read_is_not_a_find(repo, server):
     store(repo, news("가나다, 지붕 위 판 설치"))
     server.chat_replies += [chat_reply("칸을 모르겠습니다")]
-    run_theme_labeling(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER)
+    run_theme_labeling(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER)    # 테마 칸이 아니라 확인받을 것이 없다
     server.chat_replies += replies("햇빛")
     reply = reply_to(repo)
     assert (reply.kind, reply.looked) == (NO_MATCH, 1)
+
+
+# ── 테마 확인을 거친 뉴스만 찾는다 ────────────────────────────────────────────
+
+def test_news_the_confirming_model_rejected_are_not_found(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치", "가나다, 신제품 과자 출시"))
+    label_news(repo, server, "햇빛", "관계없음", confirming="아니오")
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked, reply.found_count, reply.found) == (NO_MATCH, 2, 0, ())
+    assert reply.text == '"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 2건을 모두 살폈지만 "햇빛" 뉴스는 없었습니다.'
+
+
+def test_news_whose_confirming_answer_could_not_be_read_are_not_found(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛", confirming="글쎄요")
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked, reply.found_count) == (NO_MATCH, 1, 0)
+
+
+def test_news_in_a_theme_bucket_but_not_confirmed_yet_were_not_looked_at(repo, server):
+    """테마 라벨만 붙고 테마 확인을 아직 받지 않은 뉴스를 "없었다"고 하지 않는다."""
+    store(repo, news("가나다, 지붕 위 판 설치", "가나다, 신제품 과자 출시"))
+    label_news(repo, server, "햇빛", "관계없음", confirming=None)
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked, reply.found) == (NO_MATCH, 1, ())
+    assert reply.text == ('"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 2건 가운데 테마별로 나눠 둔 1건을 살폈지만 '
+                          '"햇빛" 뉴스는 없었습니다. 아직 나눠 두지 않은 1건은 살피지 못했습니다.')
+
+
+def test_when_nothing_is_confirmed_yet_and_all_wait_it_says_it_could_not_look(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛", confirming=None)
+    server.chat_replies += replies("햇빛")
+    assert reply_to(repo).kind == NOT_LABELED
+
+
+def test_confirmations_of_another_confirming_model_are_not_used(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛")
+    server.models.append({"name": "other-confirmer:2b", "digest": "sha256:other-digest"})
+    local = repo / "configs" / "local.toml"
+    local.write_text(local.read_text(encoding="utf-8").replace("fake-confirmer:1b", "other-confirmer:2b"),
+                     encoding="utf-8")
+    server.chat_replies += replies("햇빛")
+    assert reply_to(repo).kind == NOT_LABELED
+
+
+def test_the_confirming_model_is_not_asked_while_answering(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛")
+    server.chat_replies += replies("햇빛")
+    reply_to(repo)
+    assert {body["model"] for body in server.chat_bodies} == {"fake-model:1b"}
 
 
 # ── 찾았을 때 ─────────────────────────────────────────────────────────────────

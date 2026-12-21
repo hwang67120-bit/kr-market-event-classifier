@@ -12,16 +12,19 @@
 - 찾는 종목: 종목 목록(configs/stocks.toml)의 이름이 말에 있는지 코드가 본다. LLM에 묻지 않는다.
 - 찾는 테마: 종목 이름을 뺀 나머지 말을 LLM에 묻는다 (18번의 칸 고르기 물음). LLM이 하는 일은 이것뿐이다.
   종목 이름을 빼고 묻는 까닭: 이름이 든 채로 물으면 LLM이 회사 이름만 보고 테마를 고르는 일이 있었다.
-뉴스 제목이 어느 테마인지는 여기서 묻지 않는다. 미리 붙여 둔 테마 라벨(label_theme)을 읽어,
+뉴스 제목이 어느 테마인지는 여기서 묻지 않는다. 미리 붙여 둔 테마 라벨과 테마 확인(label_theme)을 읽어,
 저장된 뉴스 전부에서 찾는다. 답의 글은 LLM이 쓰지 않고, 이 파일에 정해 둔 문장으로 만든다.
+그 테마의 뉴스로 보여 주는 것은 그 테마의 칸으로 갔고 테마 확인에서 확인된 뉴스뿐이다 (docs/design.md 22번).
 
 가드레일(막아 두는 규칙). 아래 경우에는 찾은 척하지 않고 그대로 말한다.
 - 찾는 종목도 찾는 테마도 알아듣지 못했다 → 알아듣지 못했다고 답한다. 뉴스를 살피지 않는다.
 - 저장된 뉴스가 없다 → 없다고 답한다.
 - 찾는 종목의 뉴스가 없다 → 없다고 답한다.
-- 테마를 찾는데 살필 뉴스에 테마 라벨이 하나도 없다 → 살피지 못했다고 답한다. "없었다"고 하지 않는다.
-- 테마 라벨이 붙은 뉴스 가운데 그 테마의 것이 없다 → 없다고 답한다.
-테마 라벨이 아직 붙지 않은 뉴스가 섞여 있으면, 그 뉴스는 살피지 못했다고 건수와 함께 말한다.
+- 테마를 찾는데 살필 뉴스 가운데 테마별로 다 나눠 둔 것이 하나도 없다 → 살피지 못했다고 답한다. "없었다"고 하지 않는다.
+- 테마별로 다 나눠 둔 뉴스 가운데 그 테마의 것이 없다 → 없다고 답한다.
+"테마별로 다 나눠 둔 뉴스"는 테마 라벨이 붙었고, 테마 칸으로 간 것은 테마 확인까지 받은 뉴스다.
+테마 라벨이 아직 붙지 않은 뉴스나, 테마 칸으로 갔는데 테마 확인을 아직 받지 않은 뉴스가 섞여 있으면,
+그 뉴스는 살피지 못했다고 건수와 함께 말한다.
 종목만 찾을 때는 테마 라벨을 읽지 않는다. 뉴스는 받을 때 이미 종목별로 저장되어 있다.
 답에 들어가는 회사, 날짜, 제목은 저장된 문서에서만 온다.
 
@@ -38,10 +41,21 @@ from kmec.domain.stocks import InvalidStocks, Stock, find_named_stocks, load_sto
 from kmec.domain.theme_traps import InvalidThemeTraps
 from kmec.pipelines.collect import NEWS_SOURCE
 from kmec.pipelines.text_streams import use_utf8_streams
-from kmec.pipelines.theme_ask import DEFAULT_TRAPS, ThemeAsker, one_line, open_asker, typed_lines
+from kmec.pipelines.theme_ask import (
+    DEFAULT_TRAPS,
+    ThemeAsker,
+    configured_confirmer,
+    one_line,
+    open_asker,
+    typed_lines,
+)
 from kmec.pipelines.theme_traps import STOPS
 from kmec.store.db import connect, count_documents, latest_documents
-from kmec.store.theme_labels import count_theme_labels_by_bucket, latest_documents_in_bucket
+from kmec.store.theme_confirmations import (
+    count_confirmed_in_bucket,
+    count_settled_documents,
+    latest_confirmed_in_bucket,
+)
 
 TAG = "[대화]"
 TYPING_MARK = "말> "
@@ -52,7 +66,7 @@ NEWS_SHOWN_PER_REPLY = 20
 # 답의 종류. 앞의 넷이 가드레일이다.
 NOT_UNDERSTOOD = "not_understood"   # 무엇을 찾는지 알아듣지 못했다
 NO_NEWS = "no_news"                 # 저장된 뉴스가 없다
-NOT_LABELED = "not_labeled"         # 살필 뉴스에 테마 라벨이 하나도 없어 살피지 못했다
+NOT_LABELED = "not_labeled"         # 살필 뉴스 가운데 테마별로 다 나눠 둔 것이 하나도 없어 살피지 못했다
 NO_MATCH = "no_match"               # 살펴본 뉴스 가운데 찾는 것이 없다
 FOUND = "found"                     # 찾는 뉴스를 찾았다
 
@@ -94,7 +108,7 @@ class StoredNews:
     """
     stored: int                           # 저장된 뉴스 수
     to_look: int                          # 그 가운데 살필 뉴스 수
-    looked: int                           # 그 가운데 살펴본 수. 테마를 찾을 때는 테마 라벨이 붙은 것만 살핀다
+    looked: int                           # 그 가운데 살펴본 수. 테마를 찾을 때는 테마별로 다 나눠 둔 것만 살핀다
     found_count: int                      # 그 가운데 찾는 뉴스 수
     latest_found: tuple[Document, ...]    # 찾는 뉴스, 최근 것부터 NEWS_SHOWN_PER_REPLY건까지
 
@@ -104,7 +118,8 @@ class StoredNews:
 
 
 # ── 답의 글 ───────────────────────────────────────────────────────────────────
-# 답의 글에서는 "테마 라벨이 붙은"을 "테마별로 나눠 둔"이라고 풀어 적는다. 읽는 사람이 처음 보는 말이기 때문이다.
+# 답의 글에서는 "테마 라벨이 붙고, 테마 칸으로 간 것은 테마 확인까지 받은"을 "테마별로 나눠 둔"이라고 풀어 적는다.
+# 읽는 사람이 처음 보는 말이기 때문이다.
 
 def _quoted(names: Sequence[str]) -> str:
     return ", ".join(f'"{name}"' for name in names)
@@ -207,7 +222,7 @@ def understood(listener: ThemeAsker, stocks: Sequence[Stock], message: str) -> W
 def read_stored_news(settings: Settings, listener: ThemeAsker, wanted: Wanted) -> StoredNews:
     """저장된 뉴스에서 찾는 것을 읽는다. DB가 없으면 만들지 않고 "뉴스 없음"으로 답한다.
 
-    읽는 테마 라벨은 지금 묻는 조건(같은 묶음, 같은 라벨러)으로 붙인 것뿐이다.
+    읽는 테마 라벨과 테마 확인은 지금 설정(같은 묶음, 같은 라벨러, 같은 확인하는 모델)으로 붙인 것뿐이다.
     """
     if not settings.db_file.is_file():
         return StoredNews(0, 0, 0, 0, ())
@@ -218,12 +233,12 @@ def read_stored_news(settings: Settings, listener: ThemeAsker, wanted: Wanted) -
         if wanted.theme is None:
             latest = latest_documents(conn, NEWS_SOURCE, NEWS_SHOWN_PER_REPLY, wanted.stock_codes)
             return StoredNews(stored, stored, stored, of_stocks, tuple(latest))
-        labels_of = (listener.theme_group, listener.labeler, NEWS_SOURCE)
-        by_bucket = count_theme_labels_by_bucket(conn, *labels_of, wanted.stock_codes)
-        latest = latest_documents_in_bucket(conn, *labels_of, wanted.theme, NEWS_SHOWN_PER_REPLY,
+        confirmations_of = (listener.theme_group, listener.labeler, configured_confirmer(settings), NEWS_SOURCE)
+        settled = count_settled_documents(conn, *confirmations_of, wanted.stock_codes)
+        confirmed = count_confirmed_in_bucket(conn, *confirmations_of, wanted.theme, wanted.stock_codes)
+        latest = latest_confirmed_in_bucket(conn, *confirmations_of, wanted.theme, NEWS_SHOWN_PER_REPLY,
                                             wanted.stock_codes)
-        return StoredNews(stored, of_stocks, sum(by_bucket.values()), by_bucket.get(wanted.theme, 0),
-                          tuple(latest))
+        return StoredNews(stored, of_stocks, settled, confirmed, tuple(latest))
     finally:
         conn.close()
 

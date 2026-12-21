@@ -51,7 +51,8 @@ def table_names(connection):
 def test_connect_creates_the_folder_file_and_tables(tmp_path):
     connection = connect(tmp_path / "new" / "kmec.db")
     assert (tmp_path / "new" / "kmec.db").is_file()
-    assert table_names(connection) == {"document", "excluded", "label", "prediction", "run", "theme_label"}
+    assert table_names(connection) == {"document", "excluded", "label", "prediction", "run", "theme_label",
+                                       "theme_confirmation"}
     assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     connection.close()
@@ -96,8 +97,8 @@ def table_definitions(connection) -> set[str]:
     return {row[0] for row in connection.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL")}
 
 
-def test_the_table_set_is_at_its_second_version():
-    assert SCHEMA_VERSION == 2      # 판을 올리면 문서(docs/design.md 4번)도 함께 고친다
+def test_the_table_set_is_at_its_third_version():
+    assert SCHEMA_VERSION == 3      # 판을 올리면 문서(docs/design.md 4번)도 함께 고친다
 
 
 def test_a_file_of_the_first_version_gets_the_new_table_and_keeps_its_data(tmp_path):
@@ -116,8 +117,29 @@ def test_a_file_of_the_first_version_gets_the_new_table_and_keeps_its_data(tmp_p
     connection.close()
 
 
-def test_a_raised_file_has_the_same_tables_as_a_new_one(tmp_path):
-    make_file_of_version(tmp_path / "old.db", 1)
+def test_a_file_of_the_second_version_gets_the_confirmation_table_and_keeps_its_theme_labels(tmp_path):
+    make_file_of_version(tmp_path / "kmec.db", 2)
+    old = sqlite3.connect(tmp_path / "kmec.db")
+    assert "theme_confirmation" not in table_names(old)
+    old.execute("INSERT INTO document VALUES (?, 'dart', '20260102000001', '000000', '가나다전자', ?, '2026-01-02', NULL)",
+                (DART.doc_id, DART.title))
+    old.execute("INSERT INTO theme_label VALUES"
+                " (?, 'aaaaaaaaaaaa', 'llm:fake-model-1b:p1', '햇빛', NULL, '2026-01-02T00:00:00Z')",
+                (DART.doc_id,))
+    old.commit()
+    old.close()
+
+    connection = connect(tmp_path / "kmec.db")
+    assert "theme_confirmation" in table_names(connection)
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    assert connection.execute("SELECT bucket FROM theme_label").fetchone()[0] == "햇빛"   # 있던 테마 라벨은 그대로다
+    assert connection.execute("SELECT count(*) FROM theme_confirmation").fetchone()[0] == 0
+    connection.close()
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_a_raised_file_has_the_same_tables_as_a_new_one(tmp_path, version):
+    make_file_of_version(tmp_path / "old.db", version)
     raised, new = connect(tmp_path / "old.db"), connect(tmp_path / "new.db")
     assert table_definitions(raised) == table_definitions(new)
     raised.close()

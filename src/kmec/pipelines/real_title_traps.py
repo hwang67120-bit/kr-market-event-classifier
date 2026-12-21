@@ -3,6 +3,7 @@
     python -m kmec.pipelines.real_title_traps --traps 1 --answers
     python -m kmec.pipelines.real_title_traps --traps 1 --part seen --wrong
     python -m kmec.pipelines.real_title_traps --traps 1 --part unseen --prompt 2 --save
+    python -m kmec.pipelines.real_title_traps --traps 1 --confirm --save
 
 저장소 폴더에서 실행한다. 제목은 실제 자료(data/)의 DB에서 읽기만 하고, DB에는 아무것도 적지 않는다.
 받은 제목을 저장소에 올리지 않으므로, 제목은 실행 화면에만 적고 결과 파일에는 문서 번호만 적는다.
@@ -12,7 +13,9 @@
 - --part: 잴 쪽. seen = 보는 쪽(프롬프트를 고칠 때 틀린 것을 들여다보는 쪽),
   unseen = 안 보는 쪽(고칠 때 들여다보지 않고 재기만 하는 쪽), all = 둘 다 (기본).
 - --prompt: 설정에 적힌 판 대신 이 판의 칸 고르기 프롬프트로 잰다.
-- --wrong: 틀린 제목을 하나씩 적는다.
+- --confirm: 테마 칸으로 간 제목에 테마 확인을 붙여, 확인된 것 가운데 맞는 것이 몇인지도 잰다 (docs/design.md 22번).
+  확인하는 모델(configs/base.toml 의 theme.confirm_model)이 서버에 있어야 한다.
+- --wrong: 틀린 제목을 하나씩 적는다. --confirm 과 함께 쓰면 확인됐는데 정답 칸이 아닌 제목도 적는다.
 - --save: 문서별 결과를 results/ 에 적는다.
 
 끝나는 값: 0 = 모두 맞음, 1 = 틀린 것이 있음, 2 = 재지 못함 (LLM 서버 문제, DB에 제목이 없음, 설정 문제).
@@ -40,10 +43,18 @@ from kmec.domain.real_title_traps import (
 )
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.domain.theme_traps import InvalidThemeTraps, load_theme_traps
-from kmec.domain.themes import UNRELATED_BUCKET, ThemeGroup
+from kmec.domain.themes import CONFIRMED, UNRELATED_BUCKET, VERDICT_NAMES, VERDICTS, ThemeGroup
 from kmec.label.llm import LlmClient
 from kmec.label.ollama_client import FIXED_SEED, THINKS_BEFORE_ANSWERING
-from kmec.label.theme_llm import ChoiceQuestion, ThemePrompt, ask, bucket_question, load_theme_prompt
+from kmec.label.theme_llm import (
+    ChoiceQuestion,
+    ThemeConfirmer,
+    ThemePrompt,
+    ask,
+    bucket_question,
+    load_theme_prompt,
+    make_confirmer,
+)
 from kmec.pipelines.label_llm import make_llm_client, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_traps import STOPS, model_for_file_name, save_record
@@ -94,7 +105,8 @@ def titled_traps(db_file: Path, traps: Sequence[RealTitleTrap]) -> list[TitledTr
 class TrapOutcome:
     trap: RealTitleTrap
     title: str
-    chosen: str   # LLM이 고른 칸
+    chosen: str                  # LLM이 고른 칸
+    verdict: str | None = None   # 테마 확인의 결과. 묻지 않았으면(테마 칸으로 가지 않았거나 --confirm 없이 쟀으면) None
 
     @property
     def passed(self) -> bool:
@@ -140,6 +152,10 @@ class PartResult:
         """정답이 그 칸인 것."""
         return [outcome for outcome in self.decided if outcome.trap.answer == bucket]
 
+    def with_verdict(self, verdict: str) -> list[TrapOutcome]:
+        """테마 확인에서 그 결과를 받은 것. 답을 정하지 않은 함정도 넣는다."""
+        return [outcome for outcome in self.outcomes if outcome.verdict == verdict]
+
 
 def right_count(outcomes: Sequence[TrapOutcome]) -> int:
     return sum(outcome.passed for outcome in outcomes)
@@ -157,6 +173,14 @@ def measure_part(client: LlmClient, question: ChoiceQuestion, part: str, titled:
     outcomes = tuple(TrapOutcome(item.trap, item.document.title, ask(client, question, item.document.title))
                      for item in titled)
     return PartResult(part, outcomes, round((timer() - started) / len(titled), 2))
+
+
+def confirm_part(confirmer: ThemeConfirmer, result: PartResult) -> PartResult:
+    """한 쪽에서 테마 칸으로 간 제목에 테마 확인을 붙인다. 고른 칸의 테마를 두고 묻는다."""
+    outcomes = tuple(replace(outcome, verdict=confirmer.verdict(outcome.title, outcome.chosen))
+                     if outcome.chosen in confirmer.questions else outcome
+                     for outcome in result.outcomes)
+    return replace(result, outcomes=outcomes)
 
 
 # ── 실행 화면에 적기 ──────────────────────────────────────────────────────────
@@ -203,23 +227,46 @@ def _print_part(result: PartResult, choices: Sequence[str], list_wrong: bool) ->
             print(f"{TAG}   틀림 — 정답 {outcome.trap.answer}, 고른 칸 {outcome.chosen}: {outcome.title}")
 
 
+def _print_confirmed_part(result: PartResult, confirm_model: str, list_wrong: bool) -> None:
+    """테마 확인의 결과별로, 그 가운데 정답 칸으로 간 것이 몇인지 적는다."""
+    asked = [outcome for outcome in result.outcomes if outcome.verdict is not None]
+    print(f"{TAG}   테마 확인 (확인하는 모델 {confirm_model}): 테마 칸으로 간 {len(asked)}개에 물음")
+    for verdict in VERDICTS:
+        of_verdict = result.with_verdict(verdict)
+        decided = [outcome for outcome in of_verdict if outcome.trap.is_decided]
+        right = right_count(decided)
+        print(f"{TAG}     {VERDICT_NAMES[verdict]} {len(of_verdict)}개 = 정답 칸 {right} + 정답이 아닌 칸 "
+              f"{len(decided) - right} + {UNDECIDED_NAME} {len(of_verdict) - len(decided)}")
+    if list_wrong:
+        for outcome in result.with_verdict(CONFIRMED):
+            if outcome.trap.is_decided and not outcome.passed:
+                print(f"{TAG}   확인됐는데 틀림 — 정답 {outcome.trap.answer}, 고른 칸 {outcome.chosen}: {outcome.title}")
+
+
 # ── 결과 파일 ─────────────────────────────────────────────────────────────────
 
+def _outcome_record(outcome: TrapOutcome) -> dict:
+    """제목 하나의 결과. 받은 제목은 저장소에 올리지 않으므로 문서 번호만 적는다."""
+    record = {"doc_id": outcome.trap.doc_id, "answer": outcome.trap.answer, "chosen": outcome.chosen}
+    if outcome.verdict is not None:
+        record["verdict"] = outcome.verdict
+    return record
+
+
 def _part_record(result: PartResult) -> dict:
-    """한 쪽의 결과. 받은 제목은 저장소에 올리지 않으므로 문서 번호만 적는다."""
     return {
         "part": result.part, "right": right_count(result.decided), "total": len(result.decided),
         "unrelated_right": right_count(result.unrelated), "unrelated_total": len(result.unrelated),
         "themed_right": right_count(result.themed), "themed_total": len(result.themed),
         "seconds_per_title": result.seconds_per_title,
-        "outcomes": [{"doc_id": o.trap.doc_id, "answer": o.trap.answer, "chosen": o.chosen}
-                     for o in result.outcomes],
+        "outcomes": [_outcome_record(outcome) for outcome in result.outcomes],
     }
 
 
 def result_file(results_dir: Path, day: str, traps_number: int, model: str, prompt_version: int,
-                parts: Sequence[str]) -> Path:
-    name = f"traps{traps_number}-{model_for_file_name(model)}-p{prompt_version}-{'-'.join(parts)}.json"
+                parts: Sequence[str], confirmed: bool = False) -> Path:
+    name = (f"traps{traps_number}-{model_for_file_name(model)}-p{prompt_version}-{'-'.join(parts)}"
+            f"{'-confirm' if confirmed else ''}.json")
     return results_dir / f"{day}-{RESULT_FOLDER}" / name
 
 
@@ -235,6 +282,12 @@ def _conditions(settings: Settings, traps_file: Path, missing: int, model_digest
         "think": THINKS_BEFORE_ANSWERING,
         "bucket_prompt": {"version": prompt.version, "fingerprint": prompt.fingerprint},
     }
+
+
+def _confirming_conditions(confirmer: ThemeConfirmer, model_digest: str) -> dict:
+    """테마 확인도 쟀을 때 조건에 더 적는 것."""
+    return {"confirm_model": confirmer.client.model, "confirm_model_digest": model_digest,
+            "yes_no_prompt": {"version": confirmer.prompt.version, "fingerprint": confirmer.prompt.fingerprint}}
 
 
 # ── 한 바퀴 ───────────────────────────────────────────────────────────────────
@@ -272,13 +325,22 @@ def _print_start(loaded: LoadedTraps) -> None:
           f"DB에 없어 재지 못하는 것 {loaded.missing}개")
 
 
+def _open_confirmer(settings: Settings, group: ThemeGroup) -> ThemeConfirmer:
+    yes_no_prompt = load_theme_prompt(settings.theme_yes_no_prompt_file, settings.theme.yes_no_prompt_version)
+    return make_confirmer(make_llm_client(settings.confirm_llm), yes_no_prompt, group)
+
+
 def run_real_title_traps(settings: Settings, traps_number: int, *, parts: Sequence[str], list_wrong: bool,
-                         save: bool, now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> int:
+                         save: bool, confirm: bool = False,
+                         now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> int:
     """실제 제목 함정을 재고, 실행 화면에 적고, 끝나는 값을 돌려준다. LLM 쪽 문제는 STOPS로 올린다."""
     loaded = load_traps(settings, traps_number)
     prompt = load_theme_prompt(settings.theme_bucket_prompt_file, settings.theme.bucket_prompt_version)
     client = make_llm_client(settings.llm)
     model_digest = require_model(client)
+    # 확인하는 모델이 서버에 없으면 재기 전에 멈추도록, 물을 것을 먼저 만들어 둔다.
+    confirmer = _open_confirmer(settings, loaded.group) if confirm else None
+    confirm_model_digest = require_model(confirmer.client) if confirmer else None
     _print_start(loaded)
     print(f"{TAG} 모델 {client.model}, 칸 고르기 프롬프트 {prompt.version}판")
 
@@ -291,12 +353,19 @@ def run_real_title_traps(settings: Settings, traps_number: int, *, parts: Sequen
             print(f"{TAG} {PART_NAMES[part]}: 잴 제목이 없음")
             continue
         results.append(measure_part(client, question, part, of_part))
-        _print_part(results[-1], loaded.group.choices, list_wrong)
+    if confirmer:   # 모델을 한 번만 바꾸도록, 칸을 고르는 모델로 모든 쪽을 잰 뒤에 묻는다
+        results = [confirm_part(confirmer, result) for result in results]
+    for result in results:
+        _print_part(result, loaded.group.choices, list_wrong)
+        if confirmer:
+            _print_confirmed_part(result, confirmer.client.model, list_wrong)
     if save and results:
         moment = now()
         path = result_file(settings.results_dir, kst_day(moment).isoformat(), traps_number, client.model,
-                           prompt.version, [result.part for result in results])
+                           prompt.version, [result.part for result in results], confirm)
         conditions = _conditions(settings, loaded.traps_file, loaded.missing, model_digest, prompt, moment)
+        if confirmer:
+            conditions |= _confirming_conditions(confirmer, confirm_model_digest)
         save_record({"conditions": conditions, "parts": [_part_record(result) for result in results]}, path)
         print(f"{TAG} 문서별 결과를 적은 곳: {path.relative_to(settings.repo_dir).as_posix()}")
     if not results:
@@ -326,6 +395,8 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--prompt", type=int, default=None, metavar="판",
                         help="설정에 적힌 판 대신 이 판의 칸 고르기 프롬프트로 잽니다")
     parser.add_argument("--model", default=None, help="설정에 적힌 모델 대신 이 모델로 잽니다")
+    parser.add_argument("--confirm", action="store_true",
+                        help="테마 칸으로 간 제목에 테마 확인을 붙여, 확인된 것 가운데 맞는 것도 잽니다")
     parser.add_argument("--wrong", action="store_true", help="틀린 제목을 하나씩 적습니다")
     parser.add_argument("--save", action="store_true", help="문서별 결과를 results/ 에 적습니다 (제목은 적지 않음)")
     return parser.parse_args(argv)
@@ -353,7 +424,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return run_show_answers(settings, args.traps, with_unrelated=args.answers == ALL_ANSWERS)
         parts = PARTS if args.part == ALL_PARTS else (args.part,)
         return run_real_title_traps(_settings_for(settings, args), args.traps, parts=parts,
-                                    list_wrong=args.wrong, save=args.save)
+                                    list_wrong=args.wrong, save=args.save, confirm=args.confirm)
     except (InvalidSettings, InvalidThemeTraps, InvalidRealTitleTraps, TitlesNotStored) as error:
         print(f"{TAG} 실행할 수 없음: {error}")
         return NOT_MEASURED

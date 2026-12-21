@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -48,6 +49,7 @@ max_requests_per_day = 1000
 [theme]
 bucket_prompt_version = 1
 yes_no_prompt_version = 1
+confirm_model = "qwen2.5:latest"
 embedding_model = "bge-m3"
 """
 
@@ -362,6 +364,13 @@ def test_secret_without_an_env_file(tmp_path):
 def test_theme_settings_are_read(tmp_path):
     theme = load_settings(make_configs(tmp_path)).theme
     assert (theme.bucket_prompt_version, theme.yes_no_prompt_version, theme.embedding_model) == (1, 1, "bge-m3")
+    assert theme.confirm_model == "qwen2.5:latest"
+
+
+def test_the_confirming_model_is_asked_with_the_same_values_as_the_labeling_model(tmp_path):
+    settings = load_settings(make_configs(tmp_path, local='[theme]\nconfirm_model = "other-model:2b"\n'))
+    assert settings.confirm_llm == replace(settings.llm, model="other-model:2b")
+    assert settings.llm.model != "other-model:2b"                 # 칸을 고르는 모델은 그대로다
 
 
 def test_theme_files_follow_the_settings(tmp_path):
@@ -383,6 +392,9 @@ def test_theme_files_follow_the_settings(tmp_path):
     'embedding_model = ""',
     'embedding_model = "bge m3"',     # 빈칸
     "embedding_model = 3",
+    'confirm_model = ""',
+    'confirm_model = "qwen 2.5"',     # 빈칸
+    "confirm_model = false",
 ])
 def test_out_of_range_theme_values_are_rejected(tmp_path, line):
     with pytest.raises(InvalidSettings):
@@ -392,6 +404,7 @@ def test_out_of_range_theme_values_are_rejected(tmp_path, line):
 @pytest.mark.parametrize("base", [
     BASE.split("[theme]")[0],                                              # [theme] 없음
     BASE.replace('embedding_model = "bge-m3"\n', ""),                      # 항목 하나 빠짐
+    BASE.replace('confirm_model = "qwen2.5:latest"\n', ""),               # 확인하는 모델이 빠짐
     BASE.replace('embedding_model = "bge-m3"\n', 'embedding_model = "bge-m3"\ntarget = "x"\n'),   # 모르는 항목
 ])
 def test_the_theme_table_must_be_complete_and_exact(tmp_path, base):

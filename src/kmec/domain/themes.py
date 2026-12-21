@@ -6,12 +6,20 @@
 묶음의 어느 칸에도 맞지 않는 제목은 "관계없음" 칸으로 간다.
 
 테마 라벨: 문서 하나가 한 묶음에서 어느 칸으로 갔는지 적어 둔 것. 누가 붙였는지(라벨러)도 함께 적는다.
+테마 확인: 테마 라벨이 테마 칸으로 보낸 문서가 그 테마의 기사가 맞는지, 다른 모델(확인하는 모델)이 한 번 더 답한 것.
 """
 import hashlib
 from dataclasses import dataclass
 
 UNRELATED_BUCKET = "관계없음"   # 묶음의 어느 칸에도 맞지 않는 제목이 가는 칸
 UNREAD_BUCKET = "parse_fail"   # 테마 라벨에서, 모델의 답을 읽지 못한 문서에 적는 칸
+
+# 테마 확인의 결과
+CONFIRMED = "confirmed"         # 확인하는 모델이 그 테마의 기사가 맞다고 답했다
+REJECTED = "rejected"           # 아니라고 답했다
+UNREAD_VERDICT = "parse_fail"   # 확인하는 모델의 답을 읽지 못했다
+VERDICTS = (CONFIRMED, REJECTED, UNREAD_VERDICT)
+VERDICT_NAMES = {CONFIRMED: "확인됨", REJECTED: "걸러짐", UNREAD_VERDICT: "답을 읽지 못함"}   # 실행 화면에 적는 이름
 
 _MIN_BUCKETS = 2   # 칸이 하나뿐이면 견줄 형제 테마가 없다
 
@@ -85,3 +93,21 @@ class ThemeLabel:
             text = getattr(self, field)
             if not isinstance(text, str) or not text.strip():
                 raise InvalidThemes(f"테마 라벨의 {field}이 비어 있습니다")
+
+
+@dataclass(frozen=True, slots=True)
+class ThemeConfirmation:
+    """테마 확인 한 건. 테마 라벨 하나(문서, 묶음, 라벨러)에 확인하는 모델 하나가 낸 결과다."""
+    doc_id: str
+    theme_group: str
+    labeler: str       # 확인을 받는 테마 라벨의 라벨러 (칸을 고른 쪽)
+    confirmer: str     # 확인한 쪽. 예: "llm:qwen2.5-latest:p1"(확인하는 모델과 예/아니오 프롬프트 판)
+    verdict: str       # CONFIRMED, REJECTED, UNREAD_VERDICT 가운데 하나
+
+    def __post_init__(self) -> None:
+        for field in ("doc_id", "theme_group", "labeler", "confirmer"):
+            text = getattr(self, field)
+            if not isinstance(text, str) or not text.strip():
+                raise InvalidThemes(f"테마 확인의 {field}이 비어 있습니다")
+        if self.verdict not in VERDICTS:
+            raise InvalidThemes(f"테마 확인의 결과는 {list(VERDICTS)} 가운데 하나여야 합니다: {self.verdict!r}")

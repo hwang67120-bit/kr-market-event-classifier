@@ -63,11 +63,15 @@ keep_alive_seconds = 60
 first_question = "오늘 날씨 어때?"
 
 [theme]
-# 테마 가르기 (docs/design.md 18번). 지금은 테마 함정 검사(theme_traps)만 이 값을 쓴다.
+# 테마 가르기 (docs/design.md 18번, 22번).
 # LLM 서버의 주소, 모델, 문맥 길이는 위의 [llm] 을 함께 쓴다.
 # 칸 고르기 프롬프트의 판. configs/prompts/theme_bucket_p<판>.toml 을 읽는다.
 bucket_prompt_version = 1
-# 예/아니오 프롬프트의 판. 칸 고르기와 견줄 때만 쓴다. configs/prompts/theme_yes_no_p<판>.toml 을 읽는다.
+# 예/아니오 프롬프트의 판. 테마 확인이 이 물음을 쓴다. configs/prompts/theme_yes_no_p<판>.toml 을 읽는다.
 yes_no_prompt_version = 1
+# 확인하는 모델. 위의 [llm] model 이 테마 칸으로 보낸 뉴스가 그 테마의 기사가 맞는지, 이 모델에 한 번 더 묻는다.
+# 칸을 고르는 모델과 다른 모델을 적는다. 모델마다 틀리는 제목이 달라서, 둘 다 그 테마라고 한 뉴스만 남기려는 것이다.
+# qwen3:8b 는 예/아니오 프롬프트 1판에 늘 "아니오"라고 답해서 이 자리에 쓸 수 없다 (docs/design.md 22번).
+confirm_model = "qwen2.5:latest"
 # 임베딩 모델: 글을 벡터(숫자 줄)로 바꾸는 모델. 벡터 유사성으로 가르는 방식과 견줄 때만 쓴다.
 embedding_model = "bge-m3"

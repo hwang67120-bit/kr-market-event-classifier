@@ -1,0 +1,146 @@
+{
+ "measured_on": "2026-12-22",
+ "what": "여섯 모델을 여덟 부분으로 나눠 맞은 수를 셈. 모든 부분에서 1등인 모델이 없어 칸 고르기와 테마 확인에 모델을 나눠 쓰게 된 근거",
+ "how": [
+  "같은 문제, 같은 프롬프트(칸 고르기 1판, 예/아니오 1판)로 모델만 바꿔 한 번씩 잼",
+  "프롬프트는 모두 qwen2.5:latest를 쓰던 때 쓴 것. 모델의 능력과 지시문이 그 모델에 맞는지를 가르지 못함",
+  "확인용 폴더에서 돌림. 실제 자료는 건드리지 않음"
+ ],
+ "parts": [
+  {
+   "part": "칸 고르기: 지어낸 함정을 가야 할 칸으로 보냄 (두 벌, 둘 다 나온 제목 6개는 뺌)",
+   "total": 102,
+   "right": {
+    "qwen3:8b": 99,
+    "qwen2.5:latest": 96,
+    "exaone3.5:7.8b": 98,
+    "llama3.2:3b": 84,
+    "gemma2:2b": 77,
+    "qwen2.5:3b": 78
+   },
+   "source": "results/2026-12-21-model-compare/theme-traps/"
+  },
+  {
+   "part": "칸 고르기: 실제 뉴스의 관계없는 제목을 \"관계없음\"으로 보냄",
+   "total": 814,
+   "right": {
+    "qwen3:8b": 801,
+    "qwen2.5:latest": 752,
+    "exaone3.5:7.8b": 781,
+    "llama3.2:3b": 712,
+    "gemma2:2b": 60,
+    "qwen2.5:3b": 797
+   },
+   "source": "results/2026-12-21-model-compare/real-title-traps/"
+  },
+  {
+   "part": "칸 고르기: 실제 뉴스의 테마 제목을 맞는 칸으로 보냄",
+   "total": 8,
+   "right": {
+    "qwen3:8b": 6,
+    "qwen2.5:latest": 7,
+    "exaone3.5:7.8b": 5,
+    "llama3.2:3b": 6,
+    "gemma2:2b": 4,
+    "qwen2.5:3b": 4
+   },
+   "source": "results/2026-12-21-model-compare/real-title-traps/"
+  },
+  {
+   "part": "예/아니오: 지어낸 진짜에 \"예\"",
+   "total": 28,
+   "right": {
+    "qwen3:8b": 0,
+    "qwen2.5:latest": 26,
+    "exaone3.5:7.8b": 23,
+    "llama3.2:3b": 0,
+    "gemma2:2b": 1,
+    "qwen2.5:3b": 0
+   },
+   "source": "results/2026-12-22-theme-confirm/model-parts/theme-traps/ 의 LLM 예/아니오"
+  },
+  {
+   "part": "예/아니오: 지어낸 가짜에 \"아니오\"",
+   "total": 66,
+   "right": {
+    "qwen3:8b": 66,
+    "qwen2.5:latest": 66,
+    "exaone3.5:7.8b": 66,
+    "llama3.2:3b": 66,
+    "gemma2:2b": 66,
+    "qwen2.5:3b": 66
+   },
+   "source": "results/2026-12-22-theme-confirm/model-parts/theme-traps/ 의 LLM 예/아니오"
+  },
+  {
+   "part": "예/아니오: qwen3:8b가 테마 칸으로 보낸 실제 뉴스 27건 가운데 맞는 6건에 \"예\"",
+   "total": 6,
+   "right": {
+    "qwen3:8b": 0,
+    "qwen2.5:latest": 4,
+    "exaone3.5:7.8b": 1,
+    "llama3.2:3b": 0,
+    "gemma2:2b": 0,
+    "qwen2.5:3b": 1
+   },
+   "source": "results/2026-12-22-theme-confirm/model-parts/yes-no-on-real-news/"
+  },
+  {
+   "part": "말 알아듣기",
+   "total": 16,
+   "right": {
+    "qwen3:8b": 16,
+    "qwen2.5:latest": 16,
+    "exaone3.5:7.8b": 16,
+    "llama3.2:3b": 12,
+    "gemma2:2b": 12,
+    "qwen2.5:3b": 14
+   },
+   "source": "results/2026-12-22-theme-confirm/model-parts/listen-*.json, results/2026-12-21-switch-to-qwen3/listen-*.json"
+  },
+  {
+   "part": "견본 공시의 범주: 규칙 라벨과 같은 수",
+   "total": 38,
+   "right": {
+    "qwen3:8b": 32,
+    "qwen2.5:latest": 34,
+    "exaone3.5:7.8b": 34,
+    "llama3.2:3b": 29,
+    "gemma2:2b": 36,
+    "qwen2.5:3b": 34
+   },
+   "source": "결과 파일 없음. 확인용 폴더의 견본 자료 사본에 붙인 것을 셈"
+  }
+ ],
+ "yes_no_answers_on_108_fabricated_titles": {
+  "qwen3:8b": {
+   "아니오": 108
+  },
+  "qwen2.5:latest": {
+   "예": 30,
+   "아니오": 78
+  },
+  "exaone3.5:7.8b": {
+   "예": 23,
+   "아니오": 85
+  },
+  "llama3.2:3b": {
+   "아니오": 108
+  },
+  "gemma2:2b": {
+   "예": 1,
+   "아니오": 107
+  },
+  "qwen2.5:3b": {
+   "아니오": 108
+  }
+ },
+ "yes_no_on_27_real_news_wrong_14_said_yes": {
+  "qwen3:8b": 0,
+  "qwen2.5:latest": 0,
+  "exaone3.5:7.8b": 0,
+  "llama3.2:3b": 0,
+  "gemma2:2b": 0,
+  "qwen2.5:3b": 0
+ }
+}

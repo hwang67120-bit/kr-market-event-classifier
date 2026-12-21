@@ -22,7 +22,16 @@ from dataclasses import dataclass, replace
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.domain.theme_traps import InvalidThemeTraps, ThemeTrapSet, load_theme_traps
 from kmec.label.llm import LlmClient, labeler_name
-from kmec.label.theme_llm import ChoiceQuestion, ask, bucket_question, load_theme_prompt, yes_no_question
+from kmec.label.theme_llm import (
+    ChoiceQuestion,
+    ThemeConfirmer,
+    ask,
+    bucket_question,
+    confirmer_name,
+    load_theme_prompt,
+    make_confirmer,
+    yes_no_question,
+)
 from kmec.pipelines.label_llm import make_llm_client, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_traps import STOPS, YES_NO_METHOD
@@ -42,6 +51,7 @@ class ThemeChoices:
     default_target: str           # 따로 고르지 않았을 때의 찾는 테마
     themes: tuple[str, ...]       # 찾는 테마로 고를 수 있는 이름
     buckets: tuple[str, ...]      # LLM이 고를 수 있는 칸 (테마들과 "관계없음")
+    theme_group: str              # 묶음의 지문. 칸의 이름이나 설명이 바뀌면 달라진다
 
 
 def _trap_set(settings: Settings, traps_number: int) -> ThemeTrapSet:
@@ -53,8 +63,9 @@ def _trap_set(settings: Settings, traps_number: int) -> ThemeTrapSet:
 
 def read_theme_choices(settings: Settings, traps_number: int = DEFAULT_TRAPS) -> ThemeChoices:
     trap_set = _trap_set(settings, traps_number)
+    group = trap_set.group
     return ThemeChoices(settings.theme_traps_file(traps_number).name, trap_set.target,
-                        trap_set.group.names, trap_set.group.choices)
+                        group.names, group.choices, group.fingerprint)
 
 
 # ── 묻기 ──────────────────────────────────────────────────────────────────────
@@ -80,10 +91,14 @@ class ThemeAsker:
     client: LlmClient
     target: str
     choices: ThemeChoices
-    theme_group: str                # 묶음의 지문. 칸의 이름이나 설명이 바뀌면 달라진다
     bucket_prompt_version: int
     bucket: ChoiceQuestion
     yes_no: ChoiceQuestion | None   # 견줄 방식도 물을 때만
+
+    @property
+    def theme_group(self) -> str:
+        """묶음의 지문."""
+        return self.choices.theme_group
 
     @property
     def labeler(self) -> str:
@@ -114,8 +129,29 @@ def open_asker(settings: Settings, *, traps_number: int = DEFAULT_TRAPS, target:
         yes_no = yes_no_question(yes_no_prompt, group, target)
     client = make_llm_client(settings.llm)
     require_model(client)
-    return ThemeAsker(client, target, read_theme_choices(settings, traps_number), group.fingerprint,
+    return ThemeAsker(client, target, read_theme_choices(settings, traps_number),
                       bucket_prompt.version, bucket_question(bucket_prompt, group, target), yes_no)
+
+
+# ── 테마 확인 ─────────────────────────────────────────────────────────────────
+
+def open_confirmer(settings: Settings, *, traps_number: int = DEFAULT_TRAPS) -> ThemeConfirmer:
+    """설정대로 테마 확인을 하는 것을 만든다. 서버에 확인하는 모델이 있는지까지 확인한다. LLM 쪽 문제는 STOPS로 올린다."""
+    group = _trap_set(settings, traps_number).group
+    prompt = load_theme_prompt(settings.theme_yes_no_prompt_file, settings.theme.yes_no_prompt_version)
+    client = make_llm_client(settings.confirm_llm)
+    require_model(client)
+    return make_confirmer(client, prompt, group)
+
+
+def configured_labeler(settings: Settings) -> str:
+    """설정대로 테마 라벨을 붙일 때의 라벨러 이름. 서버에 묻지 않고 안다."""
+    return labeler_name(settings.llm.model, settings.theme.bucket_prompt_version)
+
+
+def configured_confirmer(settings: Settings) -> str:
+    """설정대로 테마 확인을 할 때의 확인한 쪽 이름. 서버에 묻지 않고 안다."""
+    return confirmer_name(settings.theme.confirm_model, settings.theme.yes_no_prompt_version)
 
 
 @dataclass(frozen=True, slots=True)

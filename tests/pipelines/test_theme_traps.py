@@ -4,16 +4,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
+from fake_llm_server import CONFIRM_MODEL, FakeLlmServer, chat_reply, unused_local_url
 
 from kmec.domain.settings import load_settings
 from kmec.domain.theme_traps import DROP, KEEP, UNDECIDED, ThemeTrap, ThemeTrapSet
 from kmec.domain.themes import ThemeBucket, ThemeGroup
 from kmec.label.theme_baselines import bucket_text
-from kmec.label.theme_llm import UNREADABLE, ChoiceQuestion, ThemePrompt
+from kmec.label.theme_llm import UNREADABLE, ChoiceQuestion, ThemePrompt, make_confirmer
 from kmec.pipelines import theme_traps as theme_traps_pipeline
 from kmec.pipelines.theme_traps import (
     BUCKET_METHOD,
+    CONFIRMED_METHOD,
     FAR_WORD,
     SIBLING_METHOD,
     SIMILARITY_METHOD,
@@ -24,6 +25,7 @@ from kmec.pipelines.theme_traps import (
     check_buckets,
     choice_result,
     compare_methods,
+    confirmed_result,
     name_similarities,
     result_file,
     result_record,
@@ -273,6 +275,51 @@ def test_the_record_lists_the_compared_methods_after_the_bucket_method():
     assert record["name_similarities"] == {"바람": 0.0, FAR_WORD: 0.707}
 
 
+# ── 칸 고르기 뒤 테마 확인 ────────────────────────────────────────────────────
+
+def bucket_result(buckets: dict[ThemeTrap, str]) -> MethodResult:
+    clock = iter([0.0, 1.0])
+    return check_buckets(FakeClient(buckets), QUESTION, TRAPS, timer=lambda: next(clock)).result
+
+
+def test_only_titles_the_bucket_method_kept_are_asked_and_both_models_must_agree():
+    drawn_in = {**RIGHT_BUCKETS, STRAY: "햇빛"}                    # 칸 고르기가 가짜 하나를 남겼다
+    confirming_client = FakeClient({NAMED: "예", HINTED: "아니오", STRAY: "아니오"})
+    confirmer = make_confirmer(confirming_client, YES_NO_PROMPT, TRAP_SET.group)
+    result = confirmed_result(bucket_result(drawn_in), confirmer, "햇빛")
+    assert confirming_client.asked == [NAMED.title, HINTED.title, STRAY.title]   # 걸러진 제목은 묻지 않는다
+    assert [outcome.was_kept for outcome in result.outcomes] == [True, False, False, False, False]
+    assert [outcome.detail for outcome in result.outcomes] == [
+        "햇빛 → 확인됨", "햇빛 → 걸러짐", "바람", "햇빛 → 걸러짐", "바람"]
+    assert (result.method, result.note) == (CONFIRMED_METHOD, "확인하는 모델 fake-model:1b")
+    assert (result.right, result.total) == (3, 4)                 # 가짜는 걸러 냈지만 진짜 하나를 잃었다
+
+
+def test_an_answer_the_confirming_model_did_not_give_properly_does_not_keep_the_title():
+    confirming_client = FakeClient({NAMED: "글쎄요", HINTED: "예"})
+    confirmer = make_confirmer(confirming_client, YES_NO_PROMPT, TRAP_SET.group)
+    result = confirmed_result(bucket_result(RIGHT_BUCKETS), confirmer, "햇빛")
+    named, hinted = result.outcomes[:2]
+    assert (named.was_kept, named.detail) == (False, "햇빛 → 답을 읽지 못함")
+    assert hinted.was_kept
+
+
+def test_the_record_lists_the_confirmed_method_last():
+    clock = iter([0.0, 1.0])
+    check = check_buckets(FakeClient(RIGHT_BUCKETS), QUESTION, TRAPS, timer=lambda: next(clock))
+    confirmer = make_confirmer(FakeClient({NAMED: "예", HINTED: "예"}), YES_NO_PROMPT, TRAP_SET.group)
+    record = result_record({}, check, None, confirmed_result(check.result, confirmer, "햇빛"))
+    assert [method["method"] for method in record["methods"]] == [BUCKET_METHOD, CONFIRMED_METHOD]
+    assert record["methods"][1]["outcomes"][0]["detail"] == "햇빛 → 확인됨"
+
+
+def test_the_result_file_of_a_confirmed_run_has_its_own_name(tmp_path):
+    folder = tmp_path / "2026-01-06-theme-traps"
+    assert result_file(tmp_path, "2026-01-06", 2, "qwen3:8b", False, True) == folder / "traps2-qwen3-8b-confirm.json"
+    assert result_file(tmp_path, "2026-01-06", 2, "qwen3:8b", True, True) == (
+        folder / "traps2-qwen3-8b-compare-confirm.json")
+
+
 # ── 명령으로 실행 (가짜 서버) ─────────────────────────────────────────────────
 
 TRAPS_NUMBER = 9
@@ -424,3 +471,54 @@ def test_a_broken_trap_file_is_reported_instead_of_crashing(repo, server, capsys
     assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER)]) == 2
     assert "[테마 함정] 실행할 수 없음" in capsys.readouterr().out
     assert server.received == []
+
+
+# ── 명령: 테마 확인도 재기 ────────────────────────────────────────────────────
+
+@pytest.fixture
+def confirming(repo, server):
+    """설정이 가짜 서버에 있는 확인하는 모델을 보게 한다."""
+    (repo / "configs" / "local.toml").write_text(server.settings_text(), encoding="utf-8")
+    return server
+
+
+def test_confirming_asks_the_confirming_model_about_the_titles_that_stayed(repo, confirming, capsys):
+    drawn_in = ["햇빛", "햇빛", "바람", "햇빛", "바람"]             # 칸 고르기가 가짜 하나를 남겼다
+    confirming.chat_replies += [*bucket_check_replies(drawn_in),
+                                *(chat_reply(said(answer)) for answer in ["예", "아니오", "아니오"])]
+    assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER), "--confirm"]) == 1   # 끝나는 값은 칸 고르기를 따른다
+    out = capsys.readouterr().out
+    assert "LLM 칸 고르기: 4개 중 3개 맞음" in out
+    assert (f"칸 고르기 뒤 테마 확인 (확인하는 모델 {CONFIRM_MODEL}): 4개 중 3개 맞음 "
+            "(진짜 1/2 남음, 가짜 2/2 걸러 냄)") in out
+    assert "틀림 — 진짜인데 걸러짐 (답: 햇빛 → 걸러짐): [돌려 말한 제목] 지붕 위 판으로 전기 만든다" in out
+    assert "방식별 맞은 수" not in out
+
+    confirming_bodies = [body for body in confirming.chat_bodies if body["model"] == CONFIRM_MODEL]
+    assert [body["messages"][1]["content"] for body in confirming_bodies] == [
+        "제목: 가나다, 햇빛 발전소 준공", "제목: 지붕 위 판으로 전기 만든다", "제목: 햇빛 좋은 날 나들이 인파"]
+    assert all('"햇빛" 테마의 기사인지 답한다' in body["messages"][0]["content"] for body in confirming_bodies)
+    assert confirming.chat_bodies[-3:] == confirming_bodies        # 칸을 고르는 모델로 다 잰 뒤에 묻는다
+
+
+def test_saving_a_confirmed_run_writes_the_confirming_conditions(repo, confirming, capsys):
+    confirming.chat_replies += [*bucket_check_replies(RIGHT_ANSWERS), chat_reply(said("예")), chat_reply(said("예"))]
+    moment = datetime(2026, 1, 5, 16, 0, tzinfo=timezone.utc)
+    settings = load_settings(repo / "configs")
+    assert run_theme_traps(settings, TRAPS_NUMBER, compare=False, confirm=True, save=True, now=lambda: moment) == 0
+    name = "results/2026-01-06-theme-traps/traps9-fake-model-1b-confirm.json"
+    assert f"제목별 결과를 적은 곳: {name}" in capsys.readouterr().out
+    record = json.loads((repo / name).read_text(encoding="utf-8"))
+    conditions = record["conditions"]
+    assert (conditions["confirm_model"], conditions["confirm_model_digest"]) == (
+        CONFIRM_MODEL, "sha256:fake-confirmer-digest")
+    assert conditions["yes_no_prompt"]["version"] == 1 and "embedding_model" not in conditions
+    assert [(method["method"], method["right"]) for method in record["methods"]] == [
+        (BUCKET_METHOD, 4), (CONFIRMED_METHOD, 4)]
+
+
+def test_a_confirming_model_that_is_not_on_the_server_stops_before_asking(repo, server, capsys):
+    # 이 시험의 local.toml 은 confirm_model 을 적지 않아, base.toml 에 적힌 모델을 찾는다. 가짜 서버에는 그 모델이 없다.
+    assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER), "--confirm"]) == 2
+    assert "재지 못함: LLM 서버에 모델이 없습니다: qwen2.5:latest" in capsys.readouterr().out
+    assert server.chat_bodies == []

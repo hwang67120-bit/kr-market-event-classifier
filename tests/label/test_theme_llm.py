@@ -1,6 +1,14 @@
 import pytest
 
-from kmec.domain.themes import UNRELATED_BUCKET, InvalidThemes, ThemeBucket, ThemeGroup
+from kmec.domain.themes import (
+    CONFIRMED,
+    REJECTED,
+    UNREAD_VERDICT,
+    UNRELATED_BUCKET,
+    InvalidThemes,
+    ThemeBucket,
+    ThemeGroup,
+)
 from kmec.label.llm import InvalidPrompt
 from kmec.label.theme_llm import (
     NO,
@@ -11,8 +19,10 @@ from kmec.label.theme_llm import (
     answer_shape,
     ask,
     bucket_question,
+    confirmer_name,
     describe_buckets,
     load_theme_prompt,
+    make_confirmer,
     read_choice,
     yes_no_question,
 )
@@ -159,3 +169,40 @@ def test_ask_sends_the_filled_question_and_returns_the_choice():
 def test_ask_reports_an_unreadable_answer_instead_of_guessing():
     question = yes_no_question(YES_NO_PROMPT, GROUP, "바람")
     assert ask(FakeClient("글쎄요"), question, "제목") == UNREADABLE
+
+
+# ── 테마 확인 ─────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("reply, verdict", [
+    (said(YES), CONFIRMED),
+    (said(NO), REJECTED),
+    ("잘 모르겠습니다", UNREAD_VERDICT),
+    (said("아마도"), UNREAD_VERDICT),           # 정해 둔 답이 아니면 읽지 못한 것이다. "예"로 치지 않는다
+])
+def test_the_confirmer_turns_the_yes_or_no_answer_into_a_verdict(reply, verdict):
+    assert make_confirmer(FakeClient(reply), YES_NO_PROMPT, GROUP).verdict("가나다, 지붕 위 판 설치", "햇빛") == verdict
+
+
+def test_the_confirmer_asks_about_the_theme_of_the_bucket_the_title_went_to():
+    client = FakeClient(said(YES))
+    confirmer = make_confirmer(client, YES_NO_PROMPT, GROUP)
+    confirmer.verdict("라마바, 날개 공장 준공", "바람")
+    confirmer.verdict("가나다, 지붕 위 판 설치", "햇빛")
+    (wind_system, wind_user, shape), (sun_system, _, _) = client.asked
+    assert wind_system == yes_no_question(YES_NO_PROMPT, GROUP, "바람").system
+    assert sun_system == yes_no_question(YES_NO_PROMPT, GROUP, "햇빛").system
+    assert wind_user == "제목: 라마바, 날개 공장 준공"
+    assert shape == answer_shape((YES, NO))
+
+
+def test_the_confirmer_has_a_question_for_every_theme_of_the_group_only():
+    confirmer = make_confirmer(FakeClient(said(YES)), YES_NO_PROMPT, GROUP)
+    assert tuple(confirmer.questions) == GROUP.names and confirmer.theme_group == GROUP.fingerprint
+    with pytest.raises(KeyError):
+        confirmer.verdict("가나다, 신제품 과자 출시", UNRELATED_BUCKET)   # "관계없음"으로 간 제목은 묻지 않는다
+
+
+def test_the_confirmer_is_named_after_its_model_and_yes_no_prompt_version():
+    confirmer = make_confirmer(FakeClient(said(YES)), YES_NO_PROMPT, GROUP)
+    assert confirmer.name == "llm:fake-model-1b:p1" == confirmer_name("fake-model:1b", 1)
+    assert confirmer_name("Other/Model:2b", 3) == "llm:other-model-2b:p3"

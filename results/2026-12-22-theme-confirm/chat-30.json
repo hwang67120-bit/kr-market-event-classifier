@@ -1,0 +1,407 @@
+[
+ {
+  "message": "삼성전자 뉴스 알려줘",
+  "expected": "79건",
+  "kind": "found",
+  "stocks": [
+   "삼성전자"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 79,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "SK하이닉스 요즘 어때?",
+  "expected": "91건",
+  "kind": "found",
+  "stocks": [
+   "SK하이닉스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 91,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "sk 하이닉스 소식",
+  "expected": "91건",
+  "kind": "found",
+  "stocks": [
+   "SK하이닉스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 91,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "하닉 뉴스",
+  "expected": "91건",
+  "kind": "found",
+  "stocks": [
+   "SK하이닉스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 91,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "현대차 뉴스 보여줘",
+  "expected": "233건",
+  "kind": "found",
+  "stocks": [
+   "현대자동차"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 233,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "현대자동차 뉴스",
+  "expected": "233건",
+  "kind": "found",
+  "stocks": [
+   "현대자동차"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 233,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "LG엔솔 소식 있어?",
+  "expected": "30건",
+  "kind": "found",
+  "stocks": [
+   "LG에너지솔루션"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 30,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "lg에너지솔루션 뉴스 알려줘",
+  "expected": "30건",
+  "kind": "found",
+  "stocks": [
+   "LG에너지솔루션"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 30,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "포스코홀딩스 뉴스",
+  "expected": "86건",
+  "kind": "found",
+  "stocks": [
+   "POSCO홀딩스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 86,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "KB금융 뉴스",
+  "expected": "31건",
+  "kind": "found",
+  "stocks": [
+   "KB금융"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 31,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "삼성바이오 뉴스",
+  "expected": "50건",
+  "kind": "found",
+  "stocks": [
+   "삼성바이오로직스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 50,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "한화에어로 소식",
+  "expected": "54건",
+  "kind": "found",
+  "stocks": [
+   "한화에어로스페이스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 54,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "셀트리온",
+  "expected": "124건",
+  "kind": "found",
+  "stocks": [
+   "셀트리온"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 124,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "삼성전자하고 SK하이닉스 뉴스",
+  "expected": "170건",
+  "kind": "found",
+  "stocks": [
+   "삼성전자",
+   "SK하이닉스"
+  ],
+  "theme": null,
+  "looked": 870,
+  "found": 170,
+  "shown": 20,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "삼성전자서비스 뉴스",
+  "expected": "알아듣지 못함",
+  "kind": "not_understood",
+  "stocks": [],
+  "theme": null,
+  "looked": 0,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "현대차증권 뉴스",
+  "expected": "알아듣지 못함",
+  "kind": "not_understood",
+  "stocks": [],
+  "theme": null,
+  "looked": 0,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "삼성바이오에피스 뉴스",
+  "expected": "알아듣지 못함",
+  "kind": "not_understood",
+  "stocks": [],
+  "theme": null,
+  "looked": 0,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "셀트리온제약 뉴스 알려줘",
+  "expected": "알아듣지 못함",
+  "kind": "not_understood",
+  "stocks": [],
+  "theme": null,
+  "looked": 0,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "카카오 뉴스 알려줘",
+  "expected": "알아듣지 못함",
+  "kind": "not_understood",
+  "stocks": [],
+  "theme": null,
+  "looked": 0,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "삼전 뉴스",
+  "expected": "알아듣지 못함",
+  "kind": "not_understood",
+  "stocks": [],
+  "theme": null,
+  "looked": 0,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": null
+ },
+ {
+  "message": "현대차 원자력 뉴스 있어?",
+  "expected": "1건",
+  "kind": "found",
+  "stocks": [
+   "현대자동차"
+  ],
+  "theme": "원자력·수소",
+  "looked": 233,
+  "found": 1,
+  "shown": 1,
+  "right": true,
+  "answers_of_shown": {
+   "원자력·수소": 1
+  }
+ },
+ {
+  "message": "삼성전자 태양광 소식",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [
+   "삼성전자"
+  ],
+  "theme": "태양광",
+  "looked": 79,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ },
+ {
+  "message": "한화에어로스페이스 원자력 발전 소식",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [
+   "한화에어로스페이스"
+  ],
+  "theme": "원자력·수소",
+  "looked": 54,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ },
+ {
+  "message": "KB금융 풍력 뉴스",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [
+   "KB금융"
+  ],
+  "theme": "풍력",
+  "looked": 31,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ },
+ {
+  "message": "SK하이닉스의 바람으로 전기 만드는 소식",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [
+   "SK하이닉스"
+  ],
+  "theme": "풍력",
+  "looked": 91,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ },
+ {
+  "message": "햇빛으로 전기 만드는 회사 있어?",
+  "expected": "3건",
+  "kind": "found",
+  "stocks": [],
+  "theme": "태양광",
+  "looked": 870,
+  "found": 3,
+  "shown": 3,
+  "right": true,
+  "answers_of_shown": {
+   "태양광": 3
+  }
+ },
+ {
+  "message": "원자력 발전소 회사 찾아줘",
+  "expected": "1건",
+  "kind": "found",
+  "stocks": [],
+  "theme": "원자력·수소",
+  "looked": 870,
+  "found": 1,
+  "shown": 1,
+  "right": true,
+  "answers_of_shown": {
+   "원자력·수소": 1
+  }
+ },
+ {
+  "message": "바람으로 전기 만드는 회사 뭐 있어?",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [],
+  "theme": "풍력",
+  "looked": 870,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ },
+ {
+  "message": "친환경 에너지 회사 소식",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [],
+  "theme": "천연에너지 일반",
+  "looked": 870,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ },
+ {
+  "message": "물로 전기 만드는 회사 있어?",
+  "expected": "0건",
+  "kind": "no_match",
+  "stocks": [],
+  "theme": "수력",
+  "looked": 870,
+  "found": 0,
+  "shown": 0,
+  "right": true,
+  "answers_of_shown": {}
+ }
+]

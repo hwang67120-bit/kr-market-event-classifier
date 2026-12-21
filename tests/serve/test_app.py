@@ -18,6 +18,7 @@ from kmec.serve.app import (
     create_app,
 )
 from kmec.serve.code_tests import CodeTestReport
+from kmec.pipelines.confirm_theme import run_theme_confirming
 from kmec.pipelines.label_theme import run_theme_labeling
 from kmec.store.db import add_document, connect
 
@@ -291,9 +292,7 @@ def said(category: str) -> str:
 def llm_server(repo):
     """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
     fake = FakeLlmServer().start()
-    (repo / "configs" / "local.toml").write_text(
-        f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n',
-        encoding="utf-8")
+    (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
     fake.stop()
 
@@ -554,10 +553,15 @@ def test_chat_says_when_it_did_not_understand(llm_client, llm_server, settings):
 
 
 def label_demo_news(repo, llm_server, *buckets: str) -> None:
-    """견본 자료의 뉴스에 테마 라벨을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고른 것으로 꾸민다."""
+    """견본 자료의 뉴스에 테마 라벨과 테마 확인을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고르고,
+    확인하는 모델은 모두 "예"라고 답한 것으로 꾸민다."""
+    settings = load_settings(repo / "configs").for_demo()
     llm_server.chat_replies += [chose(bucket) for bucket in buckets]
-    result = run_theme_labeling(load_settings(repo / "configs").for_demo())
+    result = run_theme_labeling(settings)
     assert result.stop_reason is None and result.counts["labeled"] == len(buckets)
+    llm_server.chat_replies += [chose("예") for _ in buckets]
+    confirmed = run_theme_confirming(settings)
+    assert confirmed.stop_reason is None and confirmed.counts["asked"] == len(buckets)
     llm_server.received.clear()
 
 

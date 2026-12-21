@@ -4,11 +4,12 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
+from fake_llm_server import CONFIRM_MODEL, FakeLlmServer, chat_reply, unused_local_url
 
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.real_title_traps import SEEN, UNDECIDED, UNSEEN, RealTitleTrap
 from kmec.domain.settings import load_settings
+from kmec.domain.themes import CONFIRMED, REJECTED, UNREAD_VERDICT
 from kmec.pipelines import real_title_traps as pipeline
 from kmec.pipelines.real_title_traps import PartResult, TrapOutcome, result_file, run_real_title_traps
 from kmec.store.db import add_document, connect
@@ -122,8 +123,8 @@ def run(*arguments: str) -> int:
 
 # ── 점수 내기 ─────────────────────────────────────────────────────────────────
 
-def outcome(answer: str, chosen: str, part: str = UNSEEN) -> TrapOutcome:
-    return TrapOutcome(RealTitleTrap(f"news:000001:{answer}-{chosen}", part, answer), "제목", chosen)
+def outcome(answer: str, chosen: str, part: str = UNSEEN, verdict: str | None = None) -> TrapOutcome:
+    return TrapOutcome(RealTitleTrap(f"news:000001:{answer}-{chosen}", part, answer), "제목", chosen, verdict)
 
 
 def test_an_outcome_passes_only_when_the_answer_bucket_was_chosen():
@@ -143,6 +144,14 @@ def test_a_part_result_sorts_outcomes_by_their_answer():
     assert result.put_in("햇빛") == [drawn_in, right_sun]           # 답을 정하지 않은 것은 세지 않는다
     assert result.answered("햇빛") == [missed, right_sun]
     assert pipeline.right_count(result.put_in("햇빛")) == 1
+
+
+def test_a_part_result_finds_outcomes_by_their_verdict():
+    kept, dropped = outcome("햇빛", "햇빛", verdict=CONFIRMED), outcome("관계없음", "햇빛", verdict=REJECTED)
+    open_kept, not_asked = outcome(UNDECIDED, "바람", verdict=CONFIRMED), outcome("관계없음", "관계없음")
+    result = PartResult(UNSEEN, (kept, dropped, open_kept, not_asked), 0.1)
+    assert result.with_verdict(CONFIRMED) == [kept, open_kept]     # 답을 정하지 않은 것도 넣는다
+    assert result.with_verdict(REJECTED) == [dropped] and result.with_verdict(UNREAD_VERDICT) == []
 
 
 # ── 재기 ──────────────────────────────────────────────────────────────────────
@@ -233,6 +242,8 @@ def test_another_prompt_version_can_be_named(repo, server, capsys):
 def test_the_result_file_is_named_after_the_day_the_model_the_prompt_and_the_parts(tmp_path):
     assert result_file(tmp_path, "2026-01-06", 1, "qwen2.5:latest", 2, [SEEN, UNSEEN]) == (
         tmp_path / "2026-01-06-real-title-traps" / "traps1-qwen2.5-latest-p2-seen-unseen.json")
+    assert result_file(tmp_path, "2026-01-06", 1, "qwen3:8b", 1, [UNSEEN], True) == (
+        tmp_path / "2026-01-06-real-title-traps" / "traps1-qwen3-8b-p1-unseen-confirm.json")
 
 
 def test_saving_writes_document_numbers_but_no_titles(repo, server, capsys):
@@ -347,3 +358,86 @@ def test_measuring_writes_nothing_to_the_db(repo, server):
     server.chat_replies += replies(*RIGHT_SEEN, *RIGHT_UNSEEN)
     assert run() == 0
     assert db_file.read_bytes() == before
+
+
+# ── 테마 확인도 재기 ──────────────────────────────────────────────────────────
+
+@pytest.fixture
+def confirming(repo, server):
+    """설정이 가짜 서버에 있는 확인하는 모델을 보게 한다."""
+    (repo / "configs" / "local.toml").write_text(server.settings_text(), encoding="utf-8")
+    return server
+
+
+# 칸 고르기: 보는 쪽의 첫 제목을 "바람"으로 잘못 보내고, 안 보는 쪽은 햇빛·햇빛·바람으로 보낸다 (둘째가 잘못 간 것).
+DRAWN_IN = ["바람", "관계없음", "햇빛", "햇빛", "바람"]
+
+
+def test_confirming_counts_how_many_confirmed_titles_were_right(repo, confirming, capsys):
+    store(repo, documents())
+    confirming.chat_replies += [*replies(*DRAWN_IN),
+                                *(chat_reply(json.dumps({"answer": answer}, ensure_ascii=False))
+                                  for answer in ["아니오", "예", "예"]), chat_reply("글쎄요")]
+    assert run("--confirm") == 1                                   # 끝나는 값은 칸 고르기를 따른다
+    out = capsys.readouterr().out
+    seen_out, unseen_out = out.split("안 보는 쪽: ")
+    assert f"테마 확인 (확인하는 모델 {CONFIRM_MODEL}): 테마 칸으로 간 1개에 물음" in seen_out
+    assert "확인됨 0개 = 정답 칸 0 + 정답이 아닌 칸 0 + 답을 정하지 않음 0" in seen_out
+    assert "걸러짐 1개 = 정답 칸 0 + 정답이 아닌 칸 1 + 답을 정하지 않음 0" in seen_out
+    assert f"테마 확인 (확인하는 모델 {CONFIRM_MODEL}): 테마 칸으로 간 3개에 물음" in unseen_out
+    assert "확인됨 2개 = 정답 칸 1 + 정답이 아닌 칸 1 + 답을 정하지 않음 0" in unseen_out
+    assert "걸러짐 0개 = 정답 칸 0 + 정답이 아닌 칸 0 + 답을 정하지 않음 0" in unseen_out
+    assert "답을 읽지 못함 1개 = 정답 칸 0 + 정답이 아닌 칸 0 + 답을 정하지 않음 1" in unseen_out
+    assert "가나다" not in out                                     # --wrong 없이는 제목을 적지 않는다
+
+    confirming_bodies = [body for body in confirming.chat_bodies if body["model"] == CONFIRM_MODEL]
+    assert [body["messages"][1]["content"].removeprefix("제목: ") for body in confirming_bodies] == [
+        TITLES[0], TITLES[2], TITLES[3], TITLES[4]]               # "관계없음"으로 간 제목은 묻지 않는다
+    assert ['"바람" 테마' in body["messages"][0]["content"] for body in confirming_bodies] == [True, False, False, True]
+    assert confirming.chat_bodies[-4:] == confirming_bodies        # 칸을 고르는 모델로 두 쪽을 다 잰 뒤에 묻는다
+
+
+def test_confirmed_titles_in_a_wrong_bucket_are_listed_when_asked(repo, confirming, capsys):
+    store(repo, documents())
+    confirming.chat_replies += [*replies(*DRAWN_IN),
+                                *(chat_reply(json.dumps({"answer": answer}, ensure_ascii=False))
+                                  for answer in ["아니오", "예", "예", "예"])]
+    assert run("--confirm", "--wrong") == 1
+    out = capsys.readouterr().out
+    assert "확인됐는데 틀림 — 정답 관계없음, 고른 칸 햇빛: 사아자, 야구단 인수" in out
+    assert out.count("확인됐는데 틀림 —") == 1                     # 걸러진 것과 답을 정하지 않은 것은 적지 않는다
+
+
+def test_saving_a_confirmed_run_writes_the_verdicts_of_the_asked_titles(repo, confirming, capsys):
+    store(repo, documents())
+    confirming.chat_replies += [*replies(*RIGHT_SEEN, *RIGHT_UNSEEN),
+                                *(chat_reply(json.dumps({"answer": answer}, ensure_ascii=False))
+                                  for answer in ["예", "아니오"])]
+    moment = datetime(2026, 1, 5, 16, 0, tzinfo=timezone.utc)
+    settings = load_settings(repo / "configs")
+    assert run_real_title_traps(settings, TRAPS_NUMBER, parts=(SEEN, UNSEEN), list_wrong=False, save=True,
+                                confirm=True, now=lambda: moment) == 0
+    name = "results/2026-01-06-real-title-traps/traps9-fake-model-1b-p1-seen-unseen-confirm.json"
+    assert f"문서별 결과를 적은 곳: {name}" in capsys.readouterr().out
+    text = (repo / name).read_text(encoding="utf-8")
+    assert not any(title in text for title in TITLES)
+    record = json.loads(text)
+    conditions = record["conditions"]
+    assert (conditions["confirm_model"], conditions["confirm_model_digest"]) == (
+        CONFIRM_MODEL, "sha256:fake-confirmer-digest")
+    assert conditions["yes_no_prompt"]["version"] == 1 and len(conditions["yes_no_prompt"]["fingerprint"]) == 12
+    seen, unseen = record["parts"]
+    assert all("verdict" not in outcome for outcome in seen["outcomes"])
+    assert unseen["outcomes"] == [
+        {"doc_id": doc_id(2), "answer": "햇빛", "chosen": "햇빛", "verdict": CONFIRMED},
+        {"doc_id": doc_id(3), "answer": "관계없음", "chosen": "관계없음"},
+        {"doc_id": doc_id(4), "answer": UNDECIDED, "chosen": "바람", "verdict": REJECTED},
+    ]
+
+
+def test_a_confirming_model_that_is_not_on_the_server_stops_before_asking(repo, server, capsys):
+    # 이 시험의 local.toml 은 confirm_model 을 적지 않아, base.toml 에 적힌 모델을 찾는다. 가짜 서버에는 그 모델이 없다.
+    store(repo, documents())
+    assert run("--confirm") == 2
+    assert "재지 못함: LLM 서버에 모델이 없습니다: qwen2.5:latest" in capsys.readouterr().out
+    assert server.chat_bodies == []

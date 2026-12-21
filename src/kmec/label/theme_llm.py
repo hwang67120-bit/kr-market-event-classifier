@@ -1,8 +1,8 @@
 """테마 가르기: 제목 하나를 LLM에 물어 그 제목이 찾는 테마의 기사인지 가른다 (docs/design.md 18번).
 
 묻는 방식은 둘이다.
-- 칸 고르기: 묶음의 칸들과 "관계없음" 칸 가운데 하나를 고르게 한다. 설계가 고른 방식이다.
-- 예/아니오: "이 제목이 찾는 테마의 기사인가"를 묻는다. 칸 고르기와 견주려고 둔 방식이다.
+- 칸 고르기: 묶음의 칸들과 "관계없음" 칸 가운데 하나를 고르게 한다. 제목이 어느 칸으로 갈지는 이것으로 정한다.
+- 예/아니오: "이 제목이 찾는 테마의 기사인가"를 묻는다. 테마 확인(ThemeConfirmer)이 이 물음을 쓴다.
 
 두 방식 모두 "정해 둔 답 가운데 하나를 고르게 하는 물음"(ChoiceQuestion)으로 만들어 같은 길로 묻는다.
 프롬프트(모델에게 주는 지시문)는 configs/prompts/ 에 판 번호를 붙여 둔다.
@@ -12,8 +12,15 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from kmec.domain.themes import UNRELATED_BUCKET, ThemeGroup
-from kmec.label.llm import TITLE_SLOT, InvalidPrompt, LlmClient, prompt_fingerprint, read_prompt_file
+from kmec.domain.themes import CONFIRMED, REJECTED, UNREAD_VERDICT, UNRELATED_BUCKET, ThemeGroup
+from kmec.label.llm import (
+    TITLE_SLOT,
+    InvalidPrompt,
+    LlmClient,
+    labeler_name,
+    prompt_fingerprint,
+    read_prompt_file,
+)
 
 YES, NO = "예", "아니오"
 UNREADABLE = "(답을 읽지 못함)"   # 모델의 답을 읽을 수 없거나, 정해 둔 답이 아닐 때
@@ -111,3 +118,42 @@ def ask(client: LlmClient, question: ChoiceQuestion, title: str) -> str:
     answer = client.answer(question.system, question.user.replace(TITLE_SLOT, title),
                            answer_shape(question.choices))
     return read_choice(answer, question.choices)
+
+
+# ── 테마 확인 ─────────────────────────────────────────────────────────────────
+
+@dataclass(frozen=True, slots=True)
+class ThemeConfirmer:
+    """테마 확인을 하는 것: 칸 고르기가 테마 칸으로 보낸 제목이 그 테마의 기사가 맞는지 한 번 더 묻는다.
+
+    칸을 고른 모델과 다른 모델(확인하는 모델)에 묻는다. 모델마다 틀리는 제목이 달라서,
+    둘 다 그 테마라고 한 제목만 남기려는 것이다 (docs/design.md 22번).
+    """
+    client: LlmClient                      # 확인하는 모델에 묻는 것
+    theme_group: str                       # 묶음의 지문
+    prompt: ThemePrompt                    # 예/아니오 프롬프트
+    questions: dict[str, ChoiceQuestion]   # 테마 칸의 이름 → 그 테마를 두고 묻는 예/아니오 물음
+
+    @property
+    def name(self) -> str:
+        """테마 확인을 저장할 때 확인한 쪽의 이름. 확인하는 모델이나 예/아니오 프롬프트 판이 바뀌면 이름도 바뀐다."""
+        return confirmer_name(self.client.model, self.prompt.version)
+
+    def verdict(self, title: str, bucket: str) -> str:
+        """제목이 그 칸의 테마의 기사가 맞는지 묻고, 결과(CONFIRMED, REJECTED, UNREAD_VERDICT)를 돌려준다."""
+        question = self.questions[bucket]
+        said = ask(self.client, question, title)
+        if said == UNREADABLE:
+            return UNREAD_VERDICT
+        return CONFIRMED if said == question.kept_choice else REJECTED
+
+
+def confirmer_name(model: str, yes_no_prompt_version: int) -> str:
+    """확인한 쪽의 이름. 라벨러 이름과 같은 꼴이고, 끝의 판은 예/아니오 프롬프트의 판이다."""
+    return labeler_name(model, yes_no_prompt_version)
+
+
+def make_confirmer(client: LlmClient, prompt: ThemePrompt, group: ThemeGroup) -> ThemeConfirmer:
+    """묶음의 테마마다 예/아니오 물음을 만들어 둔다. 아직 서버에 묻지는 않는다."""
+    questions = {name: yes_no_question(prompt, group, name) for name in group.names}
+    return ThemeConfirmer(client, group.fingerprint, prompt, questions)

@@ -1,4 +1,4 @@
-"""정제본, 라벨, 테마 라벨, 예측, 실행 기록을 담는 DB (docs/design.md 4번).
+"""정제본, 라벨, 테마 라벨, 테마 확인, 예측, 실행 기록을 담는 DB (docs/design.md 4번).
 
 지키는 것:
 - 원본 한 건은 문서가 되거나, 사유와 함께 뺀 목록에 들어간다. 둘 다이거나 둘 다 아닐 수 없다.
@@ -18,9 +18,11 @@ from datetime import date, time
 from pathlib import Path
 
 from kmec.domain.document import SOURCES, Document
+from kmec.domain.themes import VERDICTS
 
 _REASON = re.compile(r"[a-z][a-z0-9_]*")
 _SOURCE_LIST = ", ".join(f"'{s}'" for s in SOURCES)
+_VERDICT_LIST = ", ".join(f"'{verdict}'" for verdict in VERDICTS)
 
 _TABLES_OF_VERSION_1 = f"""
 CREATE TABLE document (
@@ -93,8 +95,24 @@ CREATE TABLE theme_label (
 CREATE INDEX theme_label_by_bucket ON theme_label (theme_group, labeler, bucket);
 """
 
+# 3판(2026-12-22): 테마 확인. 테마 칸으로 간 문서가 그 테마의 기사가 맞는지 확인하는 모델이 답한 것
+# (docs/design.md 22번). 테마 라벨 하나에, 확인하는 모델(confirmer) 하나가 결과를 하나 남긴다.
+_TABLES_OF_VERSION_3 = f"""
+CREATE TABLE theme_confirmation (
+    doc_id       TEXT NOT NULL,
+    theme_group  TEXT NOT NULL,
+    labeler      TEXT NOT NULL,
+    confirmer    TEXT NOT NULL,
+    verdict      TEXT NOT NULL CHECK (verdict IN ({_VERDICT_LIST})),
+    run_id       INTEGER REFERENCES run (run_id),
+    created_at   TEXT NOT NULL,
+    PRIMARY KEY (doc_id, theme_group, labeler, confirmer),
+    FOREIGN KEY (doc_id, theme_group, labeler) REFERENCES theme_label (doc_id, theme_group, labeler)
+) STRICT;
+"""
+
 # 판마다 더한 표. 앞에서부터 차례로 만들면 지금 판의 표 구성이 된다. 이미 적은 판은 고치지 않는다.
-_TABLES_BY_VERSION = (_TABLES_OF_VERSION_1, _TABLES_OF_VERSION_2)
+_TABLES_BY_VERSION = (_TABLES_OF_VERSION_1, _TABLES_OF_VERSION_2, _TABLES_OF_VERSION_3)
 SCHEMA_VERSION = len(_TABLES_BY_VERSION)
 
 

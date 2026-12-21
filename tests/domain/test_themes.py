@@ -1,6 +1,19 @@
 import pytest
 
-from kmec.domain.themes import UNREAD_BUCKET, UNRELATED_BUCKET, InvalidThemes, ThemeBucket, ThemeGroup, ThemeLabel
+from kmec.domain.themes import (
+    CONFIRMED,
+    REJECTED,
+    UNREAD_BUCKET,
+    UNREAD_VERDICT,
+    UNRELATED_BUCKET,
+    VERDICT_NAMES,
+    VERDICTS,
+    InvalidThemes,
+    ThemeBucket,
+    ThemeConfirmation,
+    ThemeGroup,
+    ThemeLabel,
+)
 
 # 아래 칸은 모두 시험용으로 지어낸 것이다.
 SUN = ThemeBucket("햇빛", "햇빛으로 전기를 만드는 일")
@@ -89,3 +102,38 @@ def test_a_theme_label_needs_every_field(field, empty):
               "labeler": "llm:fake-model-1b:p1", "bucket": "햇빛", field: empty}
     with pytest.raises(InvalidThemes, match="비어 있습니다"):
         ThemeLabel(**values)
+
+
+# ── 테마 확인 ─────────────────────────────────────────────────────────────────
+
+CONFIRMATION = {"doc_id": "news:000001:abc", "theme_group": "aaaaaaaaaaaa", "labeler": "llm:fake-model-1b:p1",
+                "confirmer": "llm:fake-confirmer-1b:p1", "verdict": CONFIRMED}
+
+
+def test_a_theme_confirmation_says_what_the_confirming_model_found():
+    confirmation = ThemeConfirmation(**CONFIRMATION)
+    assert (confirmation.confirmer, confirmation.verdict) == ("llm:fake-confirmer-1b:p1", CONFIRMED)
+
+
+@pytest.mark.parametrize("verdict", VERDICTS)
+def test_the_three_verdicts_are_accepted_and_each_has_a_name(verdict):
+    assert ThemeConfirmation(**{**CONFIRMATION, "verdict": verdict}).verdict == verdict
+    assert VERDICT_NAMES[verdict]
+
+
+def test_the_verdicts_are_confirmed_rejected_and_unread():
+    assert VERDICTS == (CONFIRMED, REJECTED, UNREAD_VERDICT)
+    assert [VERDICT_NAMES[verdict] for verdict in VERDICTS] == ["확인됨", "걸러짐", "답을 읽지 못함"]
+
+
+@pytest.mark.parametrize("verdict", ["예", "yes", "", None])
+def test_any_other_verdict_is_rejected(verdict):
+    with pytest.raises(InvalidThemes, match="가운데 하나여야 합니다"):
+        ThemeConfirmation(**{**CONFIRMATION, "verdict": verdict})
+
+
+@pytest.mark.parametrize("field", ["doc_id", "theme_group", "labeler", "confirmer"])
+@pytest.mark.parametrize("empty", ["", "  ", None])
+def test_a_theme_confirmation_needs_every_field(field, empty):
+    with pytest.raises(InvalidThemes, match="비어 있습니다"):
+        ThemeConfirmation(**{**CONFIRMATION, field: empty})

@@ -139,14 +139,17 @@ class LlmSettings:
 class ThemeSettings:
     """테마 가르기에 쓰는 값 (docs/design.md 18번). LLM 서버의 주소와 모델은 LlmSettings를 함께 쓴다."""
     bucket_prompt_version: int    # 칸 고르기 프롬프트의 판
-    yes_no_prompt_version: int    # 예/아니오 프롬프트의 판. 칸 고르기와 견줄 때만 쓴다
+    yes_no_prompt_version: int    # 예/아니오 프롬프트의 판. 테마 확인이 이 물음을 쓴다
+    confirm_model: str            # 확인하는 모델: 테마 확인에서 예/아니오 물음에 답하는 모델 (docs/design.md 22번)
     embedding_model: str          # 글을 벡터(숫자 줄)로 바꾸는 모델. 견줄 때만 쓴다
 
     def __post_init__(self) -> None:
         for name in ("bucket_prompt_version", "yes_no_prompt_version"):
             _require_number(self, "theme", name, 1, 999, whole=True)
-        if not isinstance(self.embedding_model, str) or not _MODEL_NAME.fullmatch(self.embedding_model):
-            raise InvalidSettings(f"theme.embedding_model은 모델 이름이어야 합니다: {self.embedding_model!r}")
+        for name in ("confirm_model", "embedding_model"):
+            model = getattr(self, name)
+            if not isinstance(model, str) or not _MODEL_NAME.fullmatch(model):
+                raise InvalidSettings(f"theme.{name}은 모델 이름이어야 합니다: {model!r}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +164,11 @@ class Settings:
     @property
     def repo_dir(self) -> Path:
         return self.config_dir.parent
+
+    @property
+    def confirm_llm(self) -> LlmSettings:
+        """확인하는 모델에 물을 때 쓰는 값. 모델만 다르고 나머지는 [llm]과 같다."""
+        return replace(self.llm, model=self.theme.confirm_model)
 
     @property
     def categories_file(self) -> Path:

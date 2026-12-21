@@ -64,8 +64,7 @@ def repo(tmp_path, monkeypatch):
 def server(repo):
     """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
     fake = FakeLlmServer().start()
-    (repo / "configs" / "local.toml").write_text(
-        f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
     fake.stop()
 
@@ -235,8 +234,7 @@ def test_another_model_is_another_labeler_and_asks_again(repo, server):
     server.chat_replies += replies("햇빛", "바람")
     label(repo)
     server.models.append({"name": "other-model:2b", "digest": "sha256:other-digest"})
-    (repo / "configs" / "local.toml").write_text(
-        f'[llm]\nbase_url = "{server.url}"\nmodel = "other-model:2b"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    (repo / "configs" / "local.toml").write_text(server.settings_text("other-model:2b"), encoding="utf-8")
     result = label(repo)
     assert result.labeler == "llm:other-model-2b:p1" and result.counts["labeled"] == 1
     assert asked(server) == [f"제목: {ROOF}"] * 2
@@ -247,7 +245,7 @@ def test_another_prompt_version_is_another_labeler_and_asks_again(repo, server):
     server.chat_replies += replies("햇빛", "바람")
     label(repo)
     with open(repo / "configs" / "local.toml", "a", encoding="utf-8") as local:
-        local.write("\n[theme]\nbucket_prompt_version = 2\n")
+        local.write("bucket_prompt_version = 2\n")                 # local.toml 의 끝이 [theme] 표다
     result = label(repo)
     assert result.labeler == "llm:fake-model-1b:p2" and result.counts["labeled"] == 1
     assert asked(server) == [f"제목: {ROOF}"] * 2
@@ -300,7 +298,7 @@ def command(*arguments: str) -> int:
 
 def test_the_command_prints_what_it_labeled(repo, server, capsys):
     store(repo, news(ROOF, BLADE, SNACK))
-    server.chat_replies += [*replies("햇빛", "햇빛"), chat_reply("모르겠습니다")]
+    server.chat_replies += [*replies("햇빛", "햇빛"), chat_reply("모르겠습니다"), *replies("예", "아니오")]
     assert command() == 0
     out = capsys.readouterr().out
     assert f"[테마 라벨] 라벨러 {LABELER}, 묶음 " in out and f"(theme_traps_{TRAPS_NUMBER}.toml), 출처 news\n" in out
@@ -311,9 +309,47 @@ def test_the_command_prints_what_it_labeled(repo, server, capsys):
 
 def test_the_command_takes_a_limit(repo, server, capsys):
     store(repo, news(ROOF, BLADE))
-    server.chat_replies += replies("햇빛")
+    server.chat_replies += replies("햇빛", "예")
     assert command("--limit", "1") == 0
     assert "이번에 붙인 것 1건, 그중 답을 읽지 못한 것 0건, 아직 안 붙인 것 1건" in capsys.readouterr().out
+
+
+# ── 명령: 다 붙인 뒤 테마 확인을 이어서 돌린다 ────────────────────────────────
+
+def test_the_command_goes_on_to_confirm_the_news_in_theme_buckets(repo, server, capsys):
+    store(repo, news(ROOF, BLADE, SNACK))
+    server.chat_replies += [*replies("햇빛", "바람", "관계없음"), *replies("예", "아니오")]
+    assert command() == 0
+    out = capsys.readouterr().out
+    assert out.index("[테마 라벨] 이번에 붙인 것 3건") < out.index("[테마 확인] 확인한 쪽 llm:fake-confirmer-1b:p1")
+    assert "[테마 확인] 이번에 물은 것 2건 (확인됨 1건, 걸러짐 1건, 답을 읽지 못함 0건), 아직 묻지 않은 것 0건\n" in out
+    asked_models = [body["model"] for body in server.chat_bodies]
+    assert asked_models == ["fake-model:1b"] * 3 + ["fake-confirmer:1b"] * 2     # 칸을 다 고른 뒤에 확인하는 모델로 바꾼다
+
+
+def test_the_command_does_not_confirm_when_labeling_stopped_midway(repo, server, capsys):
+    store(repo, news(ROOF, BLADE))
+    server.chat_replies += replies("햇빛")
+    assert command() == 1
+    assert "[테마 확인]" not in capsys.readouterr().out
+
+
+def test_the_command_ends_with_one_when_confirming_stopped_midway(repo, server, capsys):
+    store(repo, news(ROOF, BLADE))
+    server.chat_replies += replies("햇빛", "바람", "예")                   # 둘째 확인의 답은 준비하지 않았다
+    assert command() == 1
+    out = capsys.readouterr().out
+    assert "[테마 확인] 멈춤: " in out and "[테마 확인] 멈추기 전에 물어서 저장한 것 1건\n" in out
+
+
+def test_the_command_ends_with_two_when_the_confirming_model_is_not_on_the_server(repo, server, capsys):
+    store(repo, news(ROOF))
+    server.models[:] = [model for model in server.models if model["name"] == "fake-model:1b"]
+    server.chat_replies += replies("햇빛")
+    assert command() == 2
+    out = capsys.readouterr().out
+    assert "[테마 라벨] 이번에 붙인 것 1건" in out                         # 붙인 것은 남는다
+    assert "[테마 확인] 시작하지 못함: LLM 서버에 모델이 없습니다: fake-confirmer:1b" in out
 
 
 def test_the_command_refuses_a_limit_below_one(repo, server):

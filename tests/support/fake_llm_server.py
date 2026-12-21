@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 _REAL_BASE_SETTINGS = Path(__file__).resolve().parents[2] / "configs" / "base.toml"
+MODEL = "fake-model:1b"                # 시험에서 칸을 고르는 모델
+CONFIRM_MODEL = "fake-confirmer:1b"    # 시험에서 확인하는 모델
 FIRST_QUESTION = tomllib.loads(_REAL_BASE_SETTINGS.read_text(encoding="utf-8"))["llm"]["first_question"]
 
 
@@ -78,9 +80,10 @@ def unused_local_url() -> str:
 class FakeLlmServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, model: str = "fake-model:1b"):
+    def __init__(self, model: str = MODEL):
         super().__init__(("127.0.0.1", 0), _Handler)
-        self.models = [{"name": model, "digest": "sha256:fake-digest"}]
+        self.models = [{"name": model, "digest": "sha256:fake-digest"},
+                       {"name": CONFIRM_MODEL, "digest": "sha256:fake-confirmer-digest"}]
         self.chat_replies: list[tuple[int, bytes]] = []   # 물음이 올 때마다 앞에서부터 하나씩 쓴다
         self.received: list[tuple[str, str, dict | None]] = []   # (방식, 주소, 받은 내용)
         self.delay_seconds = 0.0
@@ -94,6 +97,11 @@ class FakeLlmServer(ThreadingHTTPServer):
         """제목이나 말을 물은 것. 맨 처음 물음은 뺀다."""
         return [body for _, path, body in self.received
                 if path == "/api/chat" and not is_first_question(path, body)]
+
+    def settings_text(self, model: str = MODEL) -> str:
+        """이 서버를 보게 하는 local.toml 의 글. 끝이 [theme] 표라서, 뒤에 [theme] 항목을 이어 적을 수 있다."""
+        return (f'[llm]\nbase_url = "{self.url}"\nmodel = "{model}"\nretry_wait_seconds = 0\n'
+                f'\n[theme]\nconfirm_model = "{CONFIRM_MODEL}"\n')
 
     @property
     def first_question_bodies(self) -> list[dict]:

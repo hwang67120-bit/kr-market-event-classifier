@@ -2,12 +2,15 @@
 
     python -m kmec.pipelines.theme_traps --traps 2
     python -m kmec.pipelines.theme_traps --traps 2 --compare --save
+    python -m kmec.pipelines.theme_traps --traps 2 --confirm --save
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않는다.
 
 - 기본: 설계가 고른 방식(LLM 칸 고르기)만 잰다.
 - --compare: 견줄 방식 넷(벡터 유사성만, 형제 테마끼리 견주기, 낱말 규칙, LLM 예/아니오)도 잰다.
   임베딩 모델(글을 벡터로 바꾸는 모델)이 서버에 있어야 한다.
+- --confirm: 칸 고르기가 남긴 제목에 테마 확인을 붙인 방식(칸 고르기 뒤 테마 확인)도 잰다 (docs/design.md 22번).
+  확인하는 모델(configs/base.toml 의 theme.confirm_model)이 서버에 있어야 한다.
 - --model: 설정에 적힌 모델 대신 다른 모델로 잰다.
 - --save: 제목별 결과를 results/ 에 적는다.
 
@@ -24,6 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
+from kmec.domain.themes import CONFIRMED, VERDICT_NAMES
 from kmec.domain.theme_traps import (
     DROP,
     KEEP,
@@ -51,10 +55,12 @@ from kmec.label.theme_baselines import (
 )
 from kmec.label.theme_llm import (
     ChoiceQuestion,
+    ThemeConfirmer,
     ThemePrompt,
     ask,
     bucket_question,
     load_theme_prompt,
+    make_confirmer,
     yes_no_question,
 )
 from kmec.pipelines.label_llm import ModelNotOnServer, make_llm_client, require_model
@@ -68,6 +74,7 @@ YES_NO_METHOD = "LLM 예/아니오"
 SIMILARITY_METHOD = "벡터 유사성만"
 SIBLING_METHOD = "형제 테마끼리 견주기"
 WORD_METHOD = "낱말 규칙"
+CONFIRMED_METHOD = "칸 고르기 뒤 테마 확인"
 
 FAR_WORD = "반도체"              # 테마 이름끼리의 유사성을 볼 때 함께 재는, 테마와 관계없는 낱말
 RESULT_FOLDER = "theme-traps"    # results/<날짜>-theme-traps/ 에 적는다
@@ -157,6 +164,17 @@ def check_buckets(client: LlmClient, question: ChoiceQuestion, traps: Sequence[T
     return BucketCheck(first, same, round(seconds_per_title, 2))
 
 
+def confirmed_result(bucket_result: MethodResult, confirmer: ThemeConfirmer, target: str) -> MethodResult:
+    """칸 고르기가 남긴 제목만 확인하는 모델에 묻는다. 두 모델이 모두 찾는 테마라고 한 제목만 남는다."""
+    outcomes = []
+    for outcome in bucket_result.outcomes:
+        if outcome.was_kept:
+            verdict = confirmer.verdict(outcome.trap.title, target)
+            outcome = TrapOutcome(outcome.trap, verdict == CONFIRMED, f"{outcome.detail} → {VERDICT_NAMES[verdict]}")
+        outcomes.append(outcome)
+    return MethodResult(CONFIRMED_METHOD, tuple(outcomes), note=f"확인하는 모델 {confirmer.client.model}")
+
+
 def word_rule_result(trap_set: ThemeTrapSet) -> MethodResult:
     outcomes = []
     for trap in trap_set.traps:
@@ -233,6 +251,13 @@ def _print_bucket_check(check: BucketCheck) -> None:
         print(f"{TAG}   {name}: {len(side)}개 중 {sum(o.passed for o in side)}개 {verb}")
         for line in _kind_lines(side):
             print(line)
+    _print_wrong_and_undecided(result)
+    print(f"{TAG}   두 번 물어 같은 칸을 고른 제목 {check.same_on_repeat}/{len(result.outcomes)}, "
+          f"제목 하나에 {check.seconds_per_title:.2f}초")
+
+
+def _print_wrong_and_undecided(result: MethodResult) -> None:
+    """틀린 함정과 답을 정하지 않은 함정을 하나씩 적는다."""
     for outcome in result.decided:
         if not outcome.passed:
             what = "진짜인데 걸러짐" if outcome.trap.should_be_kept else "가짜인데 남음"
@@ -241,19 +266,26 @@ def _print_bucket_check(check: BucketCheck) -> None:
         fate = "남음" if outcome.was_kept else "걸러짐"
         print(f"{TAG}   답을 정하지 않음 — {fate} (답: {outcome.detail}): "
               f"[{outcome.trap.kind}] {outcome.trap.title}")
-    print(f"{TAG}   두 번 물어 같은 칸을 고른 제목 {check.same_on_repeat}/{len(result.outcomes)}, "
-          f"제목 하나에 {check.seconds_per_title:.2f}초")
+
+
+def _both_sides(result: MethodResult) -> str:
+    """진짜를 몇 개 남기고 가짜를 몇 개 걸러 냈는지 적은 글."""
+    kept = sum(o.passed for o in result.with_expect(KEEP))
+    dropped = sum(o.passed for o in result.with_expect(DROP))
+    return (f"진짜 {kept}/{len(result.with_expect(KEEP))} 남음, "
+            f"가짜 {dropped}/{len(result.with_expect(DROP))} 걸러 냄")
+
+
+def _print_confirmed(result: MethodResult) -> None:
+    print(f"{TAG} {result.method} ({result.note}): {result.total}개 중 {result.right}개 맞음 ({_both_sides(result)})")
+    _print_wrong_and_undecided(result)
 
 
 def _print_comparison(bucket_result: MethodResult, comparison: Comparison, target: str) -> None:
     print(f"{TAG} 방식별 맞은 수 ({bucket_result.total}개 중)")
     for result in (*comparison.results, bucket_result):
-        kept = sum(o.passed for o in result.with_expect(KEEP))
-        dropped = sum(o.passed for o in result.with_expect(DROP))
         note = f" — {result.note}" if result.note else ""
-        print(f"{TAG}   {result.method}: {result.right} "
-              f"(진짜 {kept}/{len(result.with_expect(KEEP))} 남음, "
-              f"가짜 {dropped}/{len(result.with_expect(DROP))} 걸러 냄){note}")
+        print(f"{TAG}   {result.method}: {result.right} ({_both_sides(result)}){note}")
     print(f'{TAG} 테마 이름끼리의 벡터 유사성 ("{target}"과 견줌)')
     for name, value in comparison.name_similarities.items():
         print(f"{TAG}   {name}: {value:.3f}")
@@ -269,15 +301,17 @@ def _method_record(result: MethodResult) -> dict:
     }
 
 
-def result_record(conditions: dict, check: BucketCheck, comparison: Comparison | None) -> dict:
+def result_record(conditions: dict, check: BucketCheck, comparison: Comparison | None,
+                  confirmed: MethodResult | None = None) -> dict:
     """결과 파일에 적는 내용: 잰 조건, 방식별 맞은 수, 제목별 결과."""
     compared = comparison.results if comparison else ()
+    with_confirming = (confirmed,) if confirmed else ()
     return {
         "conditions": conditions,
         "same_on_repeat": check.same_on_repeat,
         "seconds_per_title": check.seconds_per_title,
         "name_similarities": comparison.name_similarities if comparison else None,
-        "methods": [_method_record(result) for result in (check.result, *compared)],
+        "methods": [_method_record(result) for result in (check.result, *compared, *with_confirming)],
     }
 
 
@@ -286,8 +320,10 @@ def model_for_file_name(model: str) -> str:
     return _NOT_FOR_FILE_NAME.sub("-", model.lower())
 
 
-def result_file(results_dir: Path, day: str, traps_number: int, model: str, compared: bool) -> Path:
-    name = f"traps{traps_number}-{model_for_file_name(model)}{'-compare' if compared else ''}.json"
+def result_file(results_dir: Path, day: str, traps_number: int, model: str, compared: bool,
+                confirmed: bool = False) -> Path:
+    name = (f"traps{traps_number}-{model_for_file_name(model)}"
+            f"{'-compare' if compared else ''}{'-confirm' if confirmed else ''}.json")
     return results_dir / f"{day}-{RESULT_FOLDER}" / name
 
 
@@ -306,8 +342,9 @@ def _make_embedder(settings: Settings) -> OllamaEmbedder:
 
 
 def _conditions(settings: Settings, traps_file: Path, trap_set: ThemeTrapSet, model_digest: str,
-                bucket_prompt: ThemePrompt, yes_no_prompt: ThemePrompt | None, now: datetime) -> dict:
-    """결과가 달라질 수 있는 것을 모두 적는다."""
+                bucket_prompt: ThemePrompt, yes_no_prompt: ThemePrompt | None, now: datetime, *,
+                compared: bool, confirm_model_digest: str | None) -> dict:
+    """결과가 달라질 수 있는 것을 모두 적는다. confirm_model_digest는 테마 확인도 쟀을 때만 있다."""
     llm = settings.llm
     conditions = {
         "measured_at": utc_stamp(now), "code_commit": current_commit(settings.repo_dir),
@@ -321,11 +358,15 @@ def _conditions(settings: Settings, traps_file: Path, trap_set: ThemeTrapSet, mo
     if yes_no_prompt is not None:
         conditions["yes_no_prompt"] = {"version": yes_no_prompt.version,
                                        "fingerprint": yes_no_prompt.fingerprint}
+    if compared:
         conditions["embedding_model"] = settings.theme.embedding_model
+    if confirm_model_digest is not None:
+        conditions["confirm_model"] = settings.theme.confirm_model
+        conditions["confirm_model_digest"] = confirm_model_digest
     return conditions
 
 
-def run_theme_traps(settings: Settings, traps_number: int, *, compare: bool, save: bool,
+def run_theme_traps(settings: Settings, traps_number: int, *, compare: bool, save: bool, confirm: bool = False,
                     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> int:
     """테마 함정 한 벌을 재고, 실행 화면에 적고, 끝나는 값을 돌려준다. LLM 쪽 문제는 STOPS로 올린다."""
     traps_file = settings.theme_traps_file(traps_number)
@@ -333,25 +374,33 @@ def run_theme_traps(settings: Settings, traps_number: int, *, compare: bool, sav
     theme = settings.theme
     bucket_prompt = load_theme_prompt(settings.theme_bucket_prompt_file, theme.bucket_prompt_version)
     yes_no_prompt = (load_theme_prompt(settings.theme_yes_no_prompt_file, theme.yes_no_prompt_version)
-                     if compare else None)
+                     if compare or confirm else None)
     client = make_llm_client(settings.llm)
     model_digest = require_model(client)
+    # 확인하는 모델이 서버에 없으면 재기 전에 멈추도록, 물을 것을 먼저 만들어 둔다.
+    confirmer = (make_confirmer(make_llm_client(settings.confirm_llm), yes_no_prompt, trap_set.group)
+                 if confirm else None)
+    confirm_model_digest = require_model(confirmer.client) if confirmer else None
     _print_start(traps_file, trap_set, client.model, bucket_prompt)
 
     question = bucket_question(bucket_prompt, trap_set.group, trap_set.target)
     check = check_buckets(client, question, trap_set.traps)
     _print_bucket_check(check)
     comparison = None
-    if yes_no_prompt is not None:
+    if compare:
         comparison = compare_methods(client, _make_embedder(settings), trap_set, yes_no_prompt)
         _print_comparison(check.result, comparison, trap_set.target)
+    confirmed = None
+    if confirmer:   # 모델을 한 번만 바꾸도록, 칸을 고르는 모델로 잴 것을 다 잰 뒤에 묻는다
+        confirmed = confirmed_result(check.result, confirmer, trap_set.target)
+        _print_confirmed(confirmed)
     if save:
         moment = now()
         path = result_file(settings.results_dir, kst_day(moment).isoformat(), traps_number,
-                           client.model, compare)
-        conditions = _conditions(settings, traps_file, trap_set, model_digest, bucket_prompt,
-                                 yes_no_prompt, moment)
-        save_record(result_record(conditions, check, comparison), path)
+                           client.model, compare, confirm)
+        conditions = _conditions(settings, traps_file, trap_set, model_digest, bucket_prompt, yes_no_prompt,
+                                 moment, compared=compare, confirm_model_digest=confirm_model_digest)
+        save_record(result_record(conditions, check, comparison, confirmed), path)
         print(f"{TAG} 제목별 결과를 적은 곳: {path.relative_to(settings.repo_dir).as_posix()}")
     return ALL_RIGHT if check.result.right == check.result.total else SOME_WRONG
 
@@ -363,6 +412,8 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--traps", type=int, required=True, metavar="번호",
                         help="잴 테마 함정의 번호 (configs/theme_traps_<번호>.toml)")
     parser.add_argument("--compare", action="store_true", help="견줄 방식 넷도 함께 잽니다")
+    parser.add_argument("--confirm", action="store_true",
+                        help="칸 고르기가 남긴 제목에 테마 확인을 붙인 방식도 함께 잽니다")
     parser.add_argument("--model", default=None, help="설정에 적힌 모델 대신 이 모델로 잽니다")
     parser.add_argument("--save", action="store_true", help="제목별 결과를 results/ 에 적습니다")
     return parser.parse_args(argv)
@@ -377,7 +428,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             settings = replace(settings, llm=replace(settings.llm, model=args.model))
         if not settings.theme_traps_file(args.traps).is_file():
             raise InvalidSettings(f"그 번호의 테마 함정 파일이 없습니다: {settings.theme_traps_file(args.traps)}")
-        return run_theme_traps(settings, args.traps, compare=args.compare, save=args.save)
+        return run_theme_traps(settings, args.traps, compare=args.compare, confirm=args.confirm,
+                               save=args.save)
     except (InvalidSettings, InvalidThemeTraps) as error:
         print(f"{TAG} 실행할 수 없음: {error}")
         return NOT_MEASURED

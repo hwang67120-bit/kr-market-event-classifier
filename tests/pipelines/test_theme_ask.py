@@ -9,7 +9,16 @@ from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from kmec.domain.settings import load_settings
 from kmec.label.theme_llm import UNREADABLE
 from kmec.pipelines import theme_ask
-from kmec.pipelines.theme_ask import ask_titles, one_line, read_theme_choices, typed_lines
+from kmec.pipelines.label_llm import STOPS
+from kmec.pipelines.theme_ask import (
+    ask_titles,
+    configured_confirmer,
+    configured_labeler,
+    one_line,
+    open_confirmer,
+    read_theme_choices,
+    typed_lines,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRAPS_NUMBER = 9
@@ -185,6 +194,33 @@ def test_the_choices_are_read_without_asking_the_model(repo, server):
     choices = read_theme_choices(load_settings(repo / "configs"), TRAPS_NUMBER)
     assert choices.traps_file == "theme_traps_9.toml" and choices.default_target == "햇빛"
     assert choices.themes == ("햇빛", "바람") and choices.buckets == ("햇빛", "바람", "관계없음")
+    assert len(choices.theme_group) == 12
+    assert server.received == []
+
+
+# ── 테마 확인을 하는 것 ───────────────────────────────────────────────────────
+
+def test_the_confirmer_is_opened_on_the_confirming_model_with_the_yes_no_prompt(repo, server):
+    with open(repo / "configs" / "local.toml", "a", encoding="utf-8") as local:
+        local.write('\n[theme]\nconfirm_model = "fake-confirmer:1b"\n')
+    settings = load_settings(repo / "configs")
+    confirmer = open_confirmer(settings, traps_number=TRAPS_NUMBER)
+    assert confirmer.client.model == "fake-confirmer:1b" and confirmer.name == "llm:fake-confirmer-1b:p1"
+    assert confirmer.name == configured_confirmer(settings)
+    assert confirmer.theme_group == read_theme_choices(settings, TRAPS_NUMBER).theme_group
+    assert tuple(confirmer.questions) == ("햇빛", "바람")
+    assert server.steps == ["모델 목록"]                           # 모델이 있는지만 봤다. 아직 묻지 않았다
+
+
+def test_opening_the_confirmer_stops_when_the_confirming_model_is_not_on_the_server(repo, server):
+    with pytest.raises(STOPS, match="LLM 서버에 모델이 없습니다: qwen2.5:latest"):   # base.toml 에 적힌 모델
+        open_confirmer(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER)
+
+
+def test_the_configured_names_are_known_without_asking_the_server(repo, server):
+    settings = load_settings(repo / "configs")
+    assert configured_labeler(settings) == "llm:fake-model-1b:p1"
+    assert configured_confirmer(settings) == "llm:qwen2.5-latest:p1"
     assert server.received == []
 
 

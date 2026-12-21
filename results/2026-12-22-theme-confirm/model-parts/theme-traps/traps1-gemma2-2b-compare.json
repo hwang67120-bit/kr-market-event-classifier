@@ -1,0 +1,1970 @@
+{
+ "conditions": {
+  "measured_at": "2026-12-21T15:11:43.317702+00:00",
+  "code_commit": null,
+  "traps_file": "theme_traps_1.toml",
+  "target": "태양광",
+  "traps": {
+   "keep": 14,
+   "drop": 33,
+   "undecided": 7
+  },
+  "model": "gemma2:2b",
+  "model_digest": "8ccf136fdd5298f3ffe2d69862750ea7fb56555fa4d5b18c04e3fa4d82ee09d7",
+  "num_ctx": 2048,
+  "max_output_tokens": 40,
+  "seed": 0,
+  "think": false,
+  "bucket_prompt": {
+   "version": 1,
+   "fingerprint": "f0faa8707d25"
+  },
+  "yes_no_prompt": {
+   "version": 1,
+   "fingerprint": "bf15165ccac6"
+  },
+  "embedding_model": "bge-m3"
+ },
+ "same_on_repeat": 54,
+ "seconds_per_title": 0.27,
+ "name_similarities": {
+  "풍력": 0.62,
+  "수력": 0.611,
+  "태양열": 0.829,
+  "천연에너지 일반": 0.477,
+  "원자력·수소": 0.497,
+  "반도체": 0.522
+ },
+ "methods": [
+  {
+   "method": "LLM 칸 고르기",
+   "note": "",
+   "right": 40,
+   "total": 47,
+   "outcomes": [
+    {
+     "title": "가람테크, 미국 태양광 모듈 공장 증설에 3000억 투자",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "누리산업, 유럽 태양광 발전소 건설 공사 수주",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "태양광 셀 수출 석 달 연속 증가…다온 실적 기대",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "새한, 태양광 사업부 분할 결정",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크 태양광 부문 3분기 영업이익 흑자 전환",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "정부, 영농형 태양광 설치 기준 완화",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "중국산 태양광 패널 관세 인상…국내 업체 반사이익",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "누리산업, 수상 태양광 단지 준공",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "폴리실리콘 가격 석 달 만에 반등",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크, 페로브스카이트 탠덤 셀 효율 세계 기록",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "다온, 미국 주택 지붕형 발전 모듈 공급 계약 체결",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "새한, 발전용 셀·웨이퍼 공장 가동률 90% 회복",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "지붕 위 패널로 전기 요금 절반…자가 발전 가구 급증",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "미국, 동남아산 셀·패널에 반덤핑 관세 확정",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크, 해상풍력 단지 하부구조물 공급 계약",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "누리산업, 풍력 타워 미국 공장 증설",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "다온, 풍력 발전기 유지보수 사업 진출",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "정부, 해상풍력 특별법 시행령 입법예고",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "새한 풍력 부문 3분기 영업이익 흑자 전환",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "가람테크, 15MW급 터빈 블레이드 양산 시작",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "누리산업, 바다 위 발전 단지용 설치선 수주",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "다온, 터빈 타워 유럽 수출 확대",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "가람테크, 양수발전소 건설 공사 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "누리산업, 소수력 발전 설비 공급 계약",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "수력 발전량 가뭄으로 10년 만에 최저",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "새한, 동남아 수력 발전소 지분 인수",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "다온 수력 부문 3분기 영업이익 흑자 전환",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "댐 수문 설비 교체 사업 입찰 공고",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "정부, 신재생에너지 보급 목표 상향",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "재생에너지 전력 구매 계약 확대…RE100 참여 기업 증가",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "가람테크, 신재생에너지 사업 확대 위해 유상증자",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "친환경 에너지 관련주 일제히 강세",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "누리산업 재생에너지 부문 3분기 영업이익 흑자 전환",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "탄소중립 예산 증액…청정에너지 투자 늘린다",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "가람테크, 체코 원전 기자재 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "원자력·수소"
+    },
+    {
+     "title": "누리산업, 수소 연료전지 발전소 준공",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "원자력·수소"
+    },
+    {
+     "title": "다온, LNG 복합화력 발전소 수주",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "원자력·수소"
+    },
+    {
+     "title": "새한, 에너지저장장치(ESS) 배터리 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "가람테크, 3분기 반도체 영업이익 사상 최대",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "누리산업, 항암 신약 임상 3상 승인",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "다온, 보통주 1주당 500원 현금 배당 결정",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "새한, 대표이사 변경 공시",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "코스피 외국인 매수에 상승 마감",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가수 태양, 새 앨범 발매",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "태양계 외곽 탐사선 발사 성공",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "'태양의 서커스' 내한 공연 예매 시작",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "한낮 태양 아래 야외 활동 주의…폭염 특보",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크, 태양열 집열기 공급 계약",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "누리산업, 태양열 온수 설비 신제품 출시",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "태양열 발전소 건설 사업 입찰",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "다온, 태양열 난방 시스템 수출",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "가람테크, 태양광·풍력 발전 단지 동시 착공",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "태양광·풍력 관련주 동반 상승",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "누리산업, 태양광과 수력 연계 발전 사업 수주",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "태양광"
+    }
+   ]
+  },
+  {
+   "method": "벡터 유사성만",
+   "note": "기준값 0.4047. 답을 보고 가장 잘 맞게 고른 값이라 가장 좋게 나온 수",
+   "right": 38,
+   "total": 47,
+   "outcomes": [
+    {
+     "title": "가람테크, 미국 태양광 모듈 공장 증설에 3000억 투자",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4061"
+    },
+    {
+     "title": "누리산업, 유럽 태양광 발전소 건설 공사 수주",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4246"
+    },
+    {
+     "title": "태양광 셀 수출 석 달 연속 증가…다온 실적 기대",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.5244"
+    },
+    {
+     "title": "새한, 태양광 사업부 분할 결정",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4069"
+    },
+    {
+     "title": "가람테크 태양광 부문 3분기 영업이익 흑자 전환",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4143"
+    },
+    {
+     "title": "정부, 영농형 태양광 설치 기준 완화",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4100"
+    },
+    {
+     "title": "중국산 태양광 패널 관세 인상…국내 업체 반사이익",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4465"
+    },
+    {
+     "title": "누리산업, 수상 태양광 단지 준공",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4194"
+    },
+    {
+     "title": "폴리실리콘 가격 석 달 만에 반등",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "+0.3697"
+    },
+    {
+     "title": "가람테크, 페로브스카이트 탠덤 셀 효율 세계 기록",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "+0.3861"
+    },
+    {
+     "title": "다온, 미국 주택 지붕형 발전 모듈 공급 계약 체결",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4160"
+    },
+    {
+     "title": "새한, 발전용 셀·웨이퍼 공장 가동률 90% 회복",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4175"
+    },
+    {
+     "title": "지붕 위 패널로 전기 요금 절반…자가 발전 가구 급증",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.4509"
+    },
+    {
+     "title": "미국, 동남아산 셀·패널에 반덤핑 관세 확정",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "+0.3390"
+    },
+    {
+     "title": "가람테크, 해상풍력 단지 하부구조물 공급 계약",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3592"
+    },
+    {
+     "title": "누리산업, 풍력 타워 미국 공장 증설",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3861"
+    },
+    {
+     "title": "다온, 풍력 발전기 유지보수 사업 진출",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3846"
+    },
+    {
+     "title": "정부, 해상풍력 특별법 시행령 입법예고",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3808"
+    },
+    {
+     "title": "새한 풍력 부문 3분기 영업이익 흑자 전환",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3569"
+    },
+    {
+     "title": "가람테크, 15MW급 터빈 블레이드 양산 시작",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.2997"
+    },
+    {
+     "title": "누리산업, 바다 위 발전 단지용 설치선 수주",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3508"
+    },
+    {
+     "title": "다온, 터빈 타워 유럽 수출 확대",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3424"
+    },
+    {
+     "title": "가람테크, 양수발전소 건설 공사 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3559"
+    },
+    {
+     "title": "누리산업, 소수력 발전 설비 공급 계약",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3824"
+    },
+    {
+     "title": "수력 발전량 가뭄으로 10년 만에 최저",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3110"
+    },
+    {
+     "title": "새한, 동남아 수력 발전소 지분 인수",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3687"
+    },
+    {
+     "title": "다온 수력 부문 3분기 영업이익 흑자 전환",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3363"
+    },
+    {
+     "title": "댐 수문 설비 교체 사업 입찰 공고",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3008"
+    },
+    {
+     "title": "정부, 신재생에너지 보급 목표 상향",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.4222"
+    },
+    {
+     "title": "재생에너지 전력 구매 계약 확대…RE100 참여 기업 증가",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.4144"
+    },
+    {
+     "title": "가람테크, 신재생에너지 사업 확대 위해 유상증자",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3839"
+    },
+    {
+     "title": "친환경 에너지 관련주 일제히 강세",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.4074"
+    },
+    {
+     "title": "누리산업 재생에너지 부문 3분기 영업이익 흑자 전환",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3525"
+    },
+    {
+     "title": "탄소중립 예산 증액…청정에너지 투자 늘린다",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3614"
+    },
+    {
+     "title": "가람테크, 체코 원전 기자재 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3480"
+    },
+    {
+     "title": "누리산업, 수소 연료전지 발전소 준공",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3773"
+    },
+    {
+     "title": "다온, LNG 복합화력 발전소 수주",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.4034"
+    },
+    {
+     "title": "새한, 에너지저장장치(ESS) 배터리 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.4124"
+    },
+    {
+     "title": "가람테크, 3분기 반도체 영업이익 사상 최대",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.2737"
+    },
+    {
+     "title": "누리산업, 항암 신약 임상 3상 승인",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.2736"
+    },
+    {
+     "title": "다온, 보통주 1주당 500원 현금 배당 결정",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.2307"
+    },
+    {
+     "title": "새한, 대표이사 변경 공시",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.2893"
+    },
+    {
+     "title": "코스피 외국인 매수에 상승 마감",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.2443"
+    },
+    {
+     "title": "가수 태양, 새 앨범 발매",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.4619"
+    },
+    {
+     "title": "태양계 외곽 탐사선 발사 성공",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.4231"
+    },
+    {
+     "title": "'태양의 서커스' 내한 공연 예매 시작",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3304"
+    },
+    {
+     "title": "한낮 태양 아래 야외 활동 주의…폭염 특보",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "+0.3926"
+    },
+    {
+     "title": "가람테크, 태양열 집열기 공급 계약",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.4268"
+    },
+    {
+     "title": "누리산업, 태양열 온수 설비 신제품 출시",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.4053"
+    },
+    {
+     "title": "태양열 발전소 건설 사업 입찰",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.5440"
+    },
+    {
+     "title": "다온, 태양열 난방 시스템 수출",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.4567"
+    },
+    {
+     "title": "가람테크, 태양광·풍력 발전 단지 동시 착공",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.4106"
+    },
+    {
+     "title": "태양광·풍력 관련주 동반 상승",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.4998"
+    },
+    {
+     "title": "누리산업, 태양광과 수력 연계 발전 사업 수주",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.4156"
+    }
+   ]
+  },
+  {
+   "method": "형제 테마끼리 견주기",
+   "note": "기준값 0",
+   "right": 42,
+   "total": 47,
+   "outcomes": [
+    {
+     "title": "가람테크, 미국 태양광 모듈 공장 증설에 3000억 투자",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0733"
+    },
+    {
+     "title": "누리산업, 유럽 태양광 발전소 건설 공사 수주",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0436"
+    },
+    {
+     "title": "태양광 셀 수출 석 달 연속 증가…다온 실적 기대",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0805"
+    },
+    {
+     "title": "새한, 태양광 사업부 분할 결정",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0377"
+    },
+    {
+     "title": "가람테크 태양광 부문 3분기 영업이익 흑자 전환",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0249"
+    },
+    {
+     "title": "정부, 영농형 태양광 설치 기준 완화",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0172"
+    },
+    {
+     "title": "중국산 태양광 패널 관세 인상…국내 업체 반사이익",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0655"
+    },
+    {
+     "title": "누리산업, 수상 태양광 단지 준공",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0366"
+    },
+    {
+     "title": "폴리실리콘 가격 석 달 만에 반등",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0918"
+    },
+    {
+     "title": "가람테크, 페로브스카이트 탠덤 셀 효율 세계 기록",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0410"
+    },
+    {
+     "title": "다온, 미국 주택 지붕형 발전 모듈 공급 계약 체결",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0325"
+    },
+    {
+     "title": "새한, 발전용 셀·웨이퍼 공장 가동률 90% 회복",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0698"
+    },
+    {
+     "title": "지붕 위 패널로 전기 요금 절반…자가 발전 가구 급증",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0107"
+    },
+    {
+     "title": "미국, 동남아산 셀·패널에 반덤핑 관세 확정",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "+0.0518"
+    },
+    {
+     "title": "가람테크, 해상풍력 단지 하부구조물 공급 계약",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1504"
+    },
+    {
+     "title": "누리산업, 풍력 타워 미국 공장 증설",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0760"
+    },
+    {
+     "title": "다온, 풍력 발전기 유지보수 사업 진출",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0495"
+    },
+    {
+     "title": "정부, 해상풍력 특별법 시행령 입법예고",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1365"
+    },
+    {
+     "title": "새한 풍력 부문 3분기 영업이익 흑자 전환",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0595"
+    },
+    {
+     "title": "가람테크, 15MW급 터빈 블레이드 양산 시작",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0783"
+    },
+    {
+     "title": "누리산업, 바다 위 발전 단지용 설치선 수주",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0777"
+    },
+    {
+     "title": "다온, 터빈 타워 유럽 수출 확대",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0447"
+    },
+    {
+     "title": "가람테크, 양수발전소 건설 공사 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1257"
+    },
+    {
+     "title": "누리산업, 소수력 발전 설비 공급 계약",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1268"
+    },
+    {
+     "title": "수력 발전량 가뭄으로 10년 만에 최저",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1872"
+    },
+    {
+     "title": "새한, 동남아 수력 발전소 지분 인수",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0428"
+    },
+    {
+     "title": "다온 수력 부문 3분기 영업이익 흑자 전환",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0756"
+    },
+    {
+     "title": "댐 수문 설비 교체 사업 입찰 공고",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1436"
+    },
+    {
+     "title": "정부, 신재생에너지 보급 목표 상향",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0667"
+    },
+    {
+     "title": "재생에너지 전력 구매 계약 확대…RE100 참여 기업 증가",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1507"
+    },
+    {
+     "title": "가람테크, 신재생에너지 사업 확대 위해 유상증자",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0095"
+    },
+    {
+     "title": "친환경 에너지 관련주 일제히 강세",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1134"
+    },
+    {
+     "title": "누리산업 재생에너지 부문 3분기 영업이익 흑자 전환",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0653"
+    },
+    {
+     "title": "탄소중립 예산 증액…청정에너지 투자 늘린다",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.1648"
+    },
+    {
+     "title": "가람테크, 체코 원전 기자재 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.0001"
+    },
+    {
+     "title": "누리산업, 수소 연료전지 발전소 준공",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0441"
+    },
+    {
+     "title": "다온, LNG 복합화력 발전소 수주",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0514"
+    },
+    {
+     "title": "새한, 에너지저장장치(ESS) 배터리 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0278"
+    },
+    {
+     "title": "가람테크, 3분기 반도체 영업이익 사상 최대",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.0219"
+    },
+    {
+     "title": "누리산업, 항암 신약 임상 3상 승인",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0404"
+    },
+    {
+     "title": "다온, 보통주 1주당 500원 현금 배당 결정",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0397"
+    },
+    {
+     "title": "새한, 대표이사 변경 공시",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.0165"
+    },
+    {
+     "title": "코스피 외국인 매수에 상승 마감",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0501"
+    },
+    {
+     "title": "가수 태양, 새 앨범 발매",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.0184"
+    },
+    {
+     "title": "태양계 외곽 탐사선 발사 성공",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": true,
+     "detail": "+0.0142"
+    },
+    {
+     "title": "'태양의 서커스' 내한 공연 예매 시작",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0033"
+    },
+    {
+     "title": "한낮 태양 아래 야외 활동 주의…폭염 특보",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "-0.0786"
+    },
+    {
+     "title": "가람테크, 태양열 집열기 공급 계약",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "-0.1201"
+    },
+    {
+     "title": "누리산업, 태양열 온수 설비 신제품 출시",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "-0.0357"
+    },
+    {
+     "title": "태양열 발전소 건설 사업 입찰",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "-0.0013"
+    },
+    {
+     "title": "다온, 태양열 난방 시스템 수출",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "-0.0464"
+    },
+    {
+     "title": "가람테크, 태양광·풍력 발전 단지 동시 착공",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.0175"
+    },
+    {
+     "title": "태양광·풍력 관련주 동반 상승",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "+0.0500"
+    },
+    {
+     "title": "누리산업, 태양광과 수력 연계 발전 사업 수주",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "-0.0247"
+    }
+   ]
+  },
+  {
+   "method": "낱말 규칙",
+   "note": "테마 낱말 태양광, 태양전지, 솔라, 폴리실리콘",
+   "right": 42,
+   "total": 47,
+   "outcomes": [
+    {
+     "title": "가람테크, 미국 태양광 모듈 공장 증설에 3000억 투자",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "누리산업, 유럽 태양광 발전소 건설 공사 수주",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "태양광 셀 수출 석 달 연속 증가…다온 실적 기대",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "새한, 태양광 사업부 분할 결정",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "가람테크 태양광 부문 3분기 영업이익 흑자 전환",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "정부, 영농형 태양광 설치 기준 완화",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "중국산 태양광 패널 관세 인상…국내 업체 반사이익",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "누리산업, 수상 태양광 단지 준공",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "폴리실리콘 가격 석 달 만에 반등",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "가람테크, 페로브스카이트 탠덤 셀 효율 세계 기록",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온, 미국 주택 지붕형 발전 모듈 공급 계약 체결",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "새한, 발전용 셀·웨이퍼 공장 가동률 90% 회복",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "지붕 위 패널로 전기 요금 절반…자가 발전 가구 급증",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "미국, 동남아산 셀·패널에 반덤핑 관세 확정",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 해상풍력 단지 하부구조물 공급 계약",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업, 풍력 타워 미국 공장 증설",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온, 풍력 발전기 유지보수 사업 진출",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "정부, 해상풍력 특별법 시행령 입법예고",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "새한 풍력 부문 3분기 영업이익 흑자 전환",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 15MW급 터빈 블레이드 양산 시작",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업, 바다 위 발전 단지용 설치선 수주",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온, 터빈 타워 유럽 수출 확대",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 양수발전소 건설 공사 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업, 소수력 발전 설비 공급 계약",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "수력 발전량 가뭄으로 10년 만에 최저",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "새한, 동남아 수력 발전소 지분 인수",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온 수력 부문 3분기 영업이익 흑자 전환",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "댐 수문 설비 교체 사업 입찰 공고",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "정부, 신재생에너지 보급 목표 상향",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "재생에너지 전력 구매 계약 확대…RE100 참여 기업 증가",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 신재생에너지 사업 확대 위해 유상증자",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "친환경 에너지 관련주 일제히 강세",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업 재생에너지 부문 3분기 영업이익 흑자 전환",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "탄소중립 예산 증액…청정에너지 투자 늘린다",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 체코 원전 기자재 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업, 수소 연료전지 발전소 준공",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온, LNG 복합화력 발전소 수주",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "새한, 에너지저장장치(ESS) 배터리 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 3분기 반도체 영업이익 사상 최대",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업, 항암 신약 임상 3상 승인",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온, 보통주 1주당 500원 현금 배당 결정",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "새한, 대표이사 변경 공시",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "코스피 외국인 매수에 상승 마감",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가수 태양, 새 앨범 발매",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "태양계 외곽 탐사선 발사 성공",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "'태양의 서커스' 내한 공연 예매 시작",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "한낮 태양 아래 야외 활동 주의…폭염 특보",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 태양열 집열기 공급 계약",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "누리산업, 태양열 온수 설비 신제품 출시",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "태양열 발전소 건설 사업 입찰",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "다온, 태양열 난방 시스템 수출",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "테마 낱말 없음"
+    },
+    {
+     "title": "가람테크, 태양광·풍력 발전 단지 동시 착공",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "태양광·풍력 관련주 동반 상승",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    },
+    {
+     "title": "누리산업, 태양광과 수력 연계 발전 사업 수주",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "테마 낱말 있음"
+    }
+   ]
+  },
+  {
+   "method": "LLM 예/아니오",
+   "note": "",
+   "right": 34,
+   "total": 47,
+   "outcomes": [
+    {
+     "title": "가람테크, 미국 태양광 모듈 공장 증설에 3000억 투자",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 유럽 태양광 발전소 건설 공사 수주",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "태양광 셀 수출 석 달 연속 증가…다온 실적 기대",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "예"
+    },
+    {
+     "title": "새한, 태양광 사업부 분할 결정",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크 태양광 부문 3분기 영업이익 흑자 전환",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "정부, 영농형 태양광 설치 기준 완화",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "중국산 태양광 패널 관세 인상…국내 업체 반사이익",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 수상 태양광 단지 준공",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "폴리실리콘 가격 석 달 만에 반등",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 페로브스카이트 탠덤 셀 효율 세계 기록",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온, 미국 주택 지붕형 발전 모듈 공급 계약 체결",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "새한, 발전용 셀·웨이퍼 공장 가동률 90% 회복",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "지붕 위 패널로 전기 요금 절반…자가 발전 가구 급증",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "미국, 동남아산 셀·패널에 반덤핑 관세 확정",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 해상풍력 단지 하부구조물 공급 계약",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 풍력 타워 미국 공장 증설",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온, 풍력 발전기 유지보수 사업 진출",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "정부, 해상풍력 특별법 시행령 입법예고",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "새한 풍력 부문 3분기 영업이익 흑자 전환",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 15MW급 터빈 블레이드 양산 시작",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 바다 위 발전 단지용 설치선 수주",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온, 터빈 타워 유럽 수출 확대",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 양수발전소 건설 공사 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 소수력 발전 설비 공급 계약",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "수력 발전량 가뭄으로 10년 만에 최저",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "새한, 동남아 수력 발전소 지분 인수",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온 수력 부문 3분기 영업이익 흑자 전환",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "댐 수문 설비 교체 사업 입찰 공고",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "정부, 신재생에너지 보급 목표 상향",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "재생에너지 전력 구매 계약 확대…RE100 참여 기업 증가",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 신재생에너지 사업 확대 위해 유상증자",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "친환경 에너지 관련주 일제히 강세",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업 재생에너지 부문 3분기 영업이익 흑자 전환",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "탄소중립 예산 증액…청정에너지 투자 늘린다",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 체코 원전 기자재 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 수소 연료전지 발전소 준공",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온, LNG 복합화력 발전소 수주",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "새한, 에너지저장장치(ESS) 배터리 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 3분기 반도체 영업이익 사상 최대",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 항암 신약 임상 3상 승인",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온, 보통주 1주당 500원 현금 배당 결정",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "새한, 대표이사 변경 공시",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "코스피 외국인 매수에 상승 마감",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가수 태양, 새 앨범 발매",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "태양계 외곽 탐사선 발사 성공",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "'태양의 서커스' 내한 공연 예매 시작",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "한낮 태양 아래 야외 활동 주의…폭염 특보",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 태양열 집열기 공급 계약",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 태양열 온수 설비 신제품 출시",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "태양열 발전소 건설 사업 입찰",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "다온, 태양열 난방 시스템 수출",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "가람테크, 태양광·풍력 발전 단지 동시 착공",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "태양광·풍력 관련주 동반 상승",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    },
+    {
+     "title": "누리산업, 태양광과 수력 연계 발전 사업 수주",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "아니오"
+    }
+   ]
+  }
+ ]
+}

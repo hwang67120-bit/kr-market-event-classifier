@@ -1,4 +1,4 @@
-"""테마 라벨을 넣고 세고 찾는 곳 (docs/design.md 18번).
+"""테마 라벨을 넣고 세는 곳 (docs/design.md 18번). 테마의 뉴스를 찾는 것은 theme_confirmations 에 있다.
 
 테마 라벨: 문서 하나가 한 묶음에서 어느 칸으로 갔는지 적어 둔 것.
 
@@ -7,13 +7,12 @@
 - 이미 붙은 칸은 다른 칸으로 덮어쓰지 않는다. 묶음이나 조건이 바뀌면 다른 묶음, 다른 라벨러로 새로 붙인다.
 """
 import sqlite3
-from collections.abc import Sequence
 from datetime import datetime
 
 from kmec.domain.document import Document
 from kmec.domain.themes import ThemeLabel
 from kmec.store.clock import utc_stamp
-from kmec.store.db import Conflict, document_from_row, of_stocks
+from kmec.store.db import Conflict, document_from_row
 
 # 어느 묶음에서 누가 붙인 라벨인지, 그리고 어느 출처의 문서인지로 고르는 조건
 _OF_THIS_KIND = "theme_label.theme_group = ? AND theme_label.labeler = ? AND document.source = ?"
@@ -71,28 +70,11 @@ def count_documents_without_theme_label(conn: sqlite3.Connection, theme_group: s
 
 
 def count_theme_labels_by_bucket(conn: sqlite3.Connection, theme_group: str, labeler: str,
-                                 source: str, stock_codes: Sequence[str] = ()) -> dict[str, int]:
-    """칸 → 그 칸으로 간 그 출처의 문서 수. 한 건도 가지 않은 칸은 빠진다.
-
-    종목을 적으면 그 종목들의 문서만 센다.
-    """
-    only_these_stocks, codes = of_stocks(stock_codes)
+                                 source: str) -> dict[str, int]:
+    """칸 → 그 칸으로 간 그 출처의 문서 수. 한 건도 가지 않은 칸은 빠진다."""
     rows = conn.execute(
         "SELECT theme_label.bucket, count(*) FROM theme_label JOIN document USING (doc_id)"
-        f" WHERE {_OF_THIS_KIND}{only_these_stocks} GROUP BY theme_label.bucket ORDER BY theme_label.bucket",
-        (theme_group, labeler, source, *codes),
+        f" WHERE {_OF_THIS_KIND} GROUP BY theme_label.bucket ORDER BY theme_label.bucket",
+        (theme_group, labeler, source),
     )
     return {bucket: count for bucket, count in rows}
-
-
-def latest_documents_in_bucket(conn: sqlite3.Connection, theme_group: str, labeler: str, source: str,
-                               bucket: str, limit: int, stock_codes: Sequence[str] = ()) -> list[Document]:
-    """그 칸으로 간 그 출처의 문서를 최근 것부터 limit건까지 돌려준다. 종목을 적으면 그 종목들의 문서만 본다."""
-    only_these_stocks, codes = of_stocks(stock_codes)
-    rows = conn.execute(
-        "SELECT document.* FROM theme_label JOIN document USING (doc_id)"
-        f" WHERE {_OF_THIS_KIND} AND theme_label.bucket = ?{only_these_stocks}"
-        " ORDER BY document.pub_date DESC, document.pub_time DESC, document.doc_id DESC LIMIT ?",
-        (theme_group, labeler, source, bucket, *codes, limit),
-    )
-    return [document_from_row(row) for row in rows]

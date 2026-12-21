@@ -13,8 +13,10 @@
   다른 라벨러가 되어 처음부터 새로 붙인다. 예전에 붙인 것은 지우지 않는다.
 - 문서를 빼지 않는다. "관계없음"으로 간 제목도, 답을 읽지 못한 제목도 그대로 적어 둔다.
 - 칸은 테마 함정 파일에 적힌 묶음에서 읽는다 (--traps, 기본 1). 실제로 쓸 묶음은 아직 정하지 않았다.
+- 끝까지 붙였으면 테마 확인(confirm_theme)을 이어서 돌린다. 테마 칸으로 간 뉴스가 그 테마의 기사가 맞는지
+  확인하는 모델에 한 번 더 묻는 일이다 (docs/design.md 22번). 대화는 확인까지 된 뉴스만 보여 준다.
 
-끝나는 값: 0 = 끝까지 붙였음, 1 = LLM 서버 문제로 붙이다가 멈췄음, 2 = 시작하지 못했음.
+끝나는 값: 0 = 끝까지 붙이고 확인했음, 1 = LLM 서버 문제로 붙이거나 확인하다가 멈췄음, 2 = 시작하지 못했음.
 """
 import argparse
 import sqlite3
@@ -30,6 +32,7 @@ from kmec.domain.theme_traps import InvalidThemeTraps
 from kmec.domain.themes import UNREAD_BUCKET, ThemeLabel
 from kmec.label.llm import prompt_fingerprint
 from kmec.pipelines.collect import NEWS_SOURCE
+from kmec.pipelines.confirm_theme import confirm_and_report
 from kmec.pipelines.label_llm import STOPS, ask_until_answered, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_ask import DEFAULT_TRAPS, ThemeAsker, TitleAnswer, open_asker
@@ -163,7 +166,7 @@ def _print_stop(result: ThemeLabelingResult) -> None:
 
 def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.label_theme",
-                                     description="뉴스 제목에 테마 라벨을 붙여 저장합니다.")
+                                     description="뉴스 제목에 테마 라벨을 붙여 저장하고, 테마 칸으로 간 뉴스에 테마 확인을 이어서 붙입니다.")
     parser.add_argument("--limit", type=int, default=None,
                         help="이번에 몇 건까지 붙일지 (적지 않으면 남은 것 모두)")
     parser.add_argument("--traps", type=int, default=DEFAULT_TRAPS, metavar="번호",
@@ -190,7 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _print_stop(result)
         return STOPPED_MIDWAY
     _print_report(result)
-    return LABELED_ALL
+    return confirm_and_report(settings, traps_number=args.traps)
 
 
 if __name__ == "__main__":

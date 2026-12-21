@@ -1,0 +1,104 @@
+{
+ "model": "qwen2.5:3b",
+ "right": 14,
+ "total": 16,
+ "seconds_per_message": 5.5,
+ "messages": [
+  {
+   "message": "햇빛으로 전기 만드는 회사 있어?",
+   "expected": "태양광",
+   "bucket": "태양열",
+   "right": false
+  },
+  {
+   "message": "태양광 뉴스 알려줘",
+   "expected": "태양광",
+   "bucket": "태양광",
+   "right": true
+  },
+  {
+   "message": "솔라 패널 소식",
+   "expected": "태양광",
+   "bucket": "태양열",
+   "right": false
+  },
+  {
+   "message": "바람으로 전기 만드는 회사 뭐 있어?",
+   "expected": "풍력",
+   "bucket": "풍력",
+   "right": true
+  },
+  {
+   "message": "해상풍력 소식 있어?",
+   "expected": "풍력",
+   "bucket": "풍력",
+   "right": true
+  },
+  {
+   "message": "댐으로 전기 만드는 곳 뉴스",
+   "expected": "수력",
+   "bucket": "수력",
+   "right": true
+  },
+  {
+   "message": "지붕에 물 데우는 장치 만드는 곳",
+   "expected": "태양열",
+   "bucket": "태양열",
+   "right": true
+  },
+  {
+   "message": "재생에너지 정책 뉴스",
+   "expected": "천연에너지 일반",
+   "bucket": "천연에너지 일반",
+   "right": true
+  },
+  {
+   "message": "탄소중립 소식",
+   "expected": "천연에너지 일반",
+   "bucket": "천연에너지 일반",
+   "right": true
+  },
+  {
+   "message": "원자력 발전소 회사 찾아줘",
+   "expected": "원자력·수소",
+   "bucket": "원자력·수소",
+   "right": true
+  },
+  {
+   "message": "수소 관련 뉴스",
+   "expected": "원자력·수소",
+   "bucket": "원자력·수소",
+   "right": true
+  },
+  {
+   "message": "요즘 뜨는 주식 알려줘",
+   "expected": "관계없음",
+   "bucket": "관계없음",
+   "right": true
+  },
+  {
+   "message": "뉴스 알려줘",
+   "expected": "관계없음",
+   "bucket": "관계없음",
+   "right": true
+  },
+  {
+   "message": "지금 찾은 뉴스에 뭐가 있는지 정리해서 말해줘",
+   "expected": "관계없음",
+   "bucket": "관계없음",
+   "right": true
+  },
+  {
+   "message": "반도체 소식",
+   "expected": "관계없음",
+   "bucket": "관계없음",
+   "right": true
+  },
+  {
+   "message": "오늘 점심 뭐 먹지",
+   "expected": "관계없음",
+   "bucket": "관계없음",
+   "right": true
+  }
+ ]
+}

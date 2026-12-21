@@ -1,0 +1,246 @@
+{
+ "words": {
+  "태양광": [
+   "태양광",
+   "태양광",
+   "태양전지",
+   "모듈",
+   "패널",
+   "폴리실리콘",
+   "인버터"
+  ],
+  "풍력": [
+   "풍력",
+   "풍력",
+   "해상풍력",
+   "터빈",
+   "블레이드",
+   "타워",
+   "하부구조물"
+  ],
+  "수력": [
+   "수력",
+   "수력",
+   "양수발전",
+   "소수력",
+   "수차"
+  ],
+  "태양열": [
+   "태양열",
+   "태양열",
+   "집열기",
+   "온수",
+   "난방"
+  ],
+  "천연에너지 일반": [
+   "천연에너지",
+   "신재생에너지",
+   "재생에너지",
+   "정책",
+   "RE100",
+   "탄소중립",
+   "친환경",
+   "에너지"
+  ],
+  "원자력·수소": [
+   "원자력",
+   "수소",
+   "원자력",
+   "수소",
+   "LNG",
+   "화력",
+   "에너지저장장치"
+  ]
+ },
+ "rows": [
+  {
+   "doc_id": "news:005380:94c5a49279f3139c",
+   "bucket": "천연에너지 일반",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:005380:b6a26aafce653835",
+   "bucket": "태양광",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:005380:d5b6ae561fd713d3",
+   "bucket": "천연에너지 일반",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:005380:deb17c6ab2685487",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:005380:f18293355fb7f254",
+   "bucket": "천연에너지 일반",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:1a45e832bb0196b6",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:6f68860db5b274d1",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:c43548fb179bc0ea",
+   "bucket": "태양광",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:c833be934b8167c5",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:e02cb42338c65abc",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:3773a91026b1773b",
+   "bucket": "천연에너지 일반",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:6c0c062904c11155",
+   "bucket": "천연에너지 일반",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:8add67f1f3cfb09b",
+   "bucket": "천연에너지 일반",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:ad06fd3411a0ede9",
+   "bucket": "천연에너지 일반",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:ba3a15c33c59c87e",
+   "bucket": "천연에너지 일반",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:bfff3bceebfaed55",
+   "bucket": "천연에너지 일반",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:005380:147bbcf998154d9b",
+   "bucket": "태양광",
+   "answer": "태양광",
+   "yes_no": "아니오",
+   "word": true
+  },
+  {
+   "doc_id": "news:005380:86948cdcd3380f57",
+   "bucket": "태양광",
+   "answer": "태양광",
+   "yes_no": "아니오",
+   "word": true
+  },
+  {
+   "doc_id": "news:005380:f52363d33198c423",
+   "bucket": "원자력·수소",
+   "answer": "원자력·수소",
+   "yes_no": "아니오",
+   "word": true
+  },
+  {
+   "doc_id": "news:012450:1c1b76b9122a1e7e",
+   "bucket": "태양광",
+   "answer": "천연에너지 일반",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:329180:b5b59aa5b39438e2",
+   "bucket": "풍력",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:329180:e174c1011e72d44c",
+   "bucket": "원자력·수소",
+   "answer": "undecided",
+   "yes_no": "아니오",
+   "word": true
+  },
+  {
+   "doc_id": "news:373220:707a72df326519fb",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:81c0ffaf4aa5f397",
+   "bucket": "원자력·수소",
+   "answer": "원자력·수소",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:ae28449fc072cdac",
+   "bucket": "원자력·수소",
+   "answer": "원자력·수소",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:373220:eb6ae2a9949f54da",
+   "bucket": "원자력·수소",
+   "answer": "관계없음",
+   "yes_no": "아니오",
+   "word": false
+  },
+  {
+   "doc_id": "news:000660:4794c21ad0fedcfe",
+   "bucket": "태양광",
+   "answer": "태양광",
+   "yes_no": "아니오",
+   "word": true
+  }
+ ]
+}

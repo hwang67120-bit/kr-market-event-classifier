@@ -1,0 +1,338 @@
+{
+ "measured_on": "2026-12-22",
+ "what": "테마 확인: qwen3:8b가 테마 칸으로 보낸 제목을 qwen2.5:latest에 예/아니오로 한 번 더 물어, 둘 다 그 테마라고 한 것만 남김",
+ "how": [
+  "이 변경의 코드 그대로 잼. 설정 사본과 자료 사본을 둔 확인용 폴더에서 돌려 code_commit이 비어 있음. 실제 자료는 건드리지 않음",
+  "한 번씩 잼. 실제 제목 함정의 정답은 한 사람이 매겼고 사용자의 확인 전",
+  "받은 뉴스 제목은 적지 않고 문서 번호만 적음"
+ ],
+ "fabricated_theme_traps": [
+  {
+   "file": "results/2026-12-22-theme-confirm/theme-traps/traps1-qwen3-8b-confirm.json",
+   "method": "LLM 칸 고르기",
+   "right": 47,
+   "total": 47,
+   "real_kept": 14,
+   "real_total": 14,
+   "fake_dropped": 33,
+   "fake_total": 33,
+   "undecided_kept": 2,
+   "undecided_total": 7
+  },
+  {
+   "file": "results/2026-12-22-theme-confirm/theme-traps/traps1-qwen3-8b-confirm.json",
+   "method": "칸 고르기 뒤 테마 확인",
+   "right": 46,
+   "total": 47,
+   "real_kept": 13,
+   "real_total": 14,
+   "fake_dropped": 33,
+   "fake_total": 33,
+   "undecided_kept": 2,
+   "undecided_total": 7
+  },
+  {
+   "file": "results/2026-12-22-theme-confirm/theme-traps/traps2-qwen3-8b-confirm.json",
+   "method": "LLM 칸 고르기",
+   "right": 47,
+   "total": 47,
+   "real_kept": 14,
+   "real_total": 14,
+   "fake_dropped": 33,
+   "fake_total": 33,
+   "undecided_kept": 1,
+   "undecided_total": 7
+  },
+  {
+   "file": "results/2026-12-22-theme-confirm/theme-traps/traps2-qwen3-8b-confirm.json",
+   "method": "칸 고르기 뒤 테마 확인",
+   "right": 46,
+   "total": 47,
+   "real_kept": 13,
+   "real_total": 14,
+   "fake_dropped": 33,
+   "fake_total": 33,
+   "undecided_kept": 1,
+   "undecided_total": 7
+  }
+ ],
+ "real_title_traps": {
+  "file": "results/2026-12-22-theme-confirm/real-title-traps/traps1-qwen3-8b-p1-seen-unseen-confirm.json",
+  "titles": 832,
+  "sent_to_theme_buckets": 27,
+  "by_verdict": {
+   "rejected": {
+    "wrong_bucket": 14,
+    "right_bucket": 2,
+    "undecided": 7
+   },
+   "confirmed": {
+    "right_bucket": 4
+   }
+  },
+  "titles_whose_answer_is_a_theme_bucket": {
+   "total": 8,
+   "right_bucket": 6,
+   "right_bucket_and_confirmed": 4
+  }
+ },
+ "copy_of_real_news": {
+  "what": "자료 사본의 뉴스 870건. qwen3:8b가 붙인 테마 라벨 가운데 테마 칸으로 간 것에 label_theme 명령이 테마 확인을 이어 붙임",
+  "labeler": "llm:qwen3-8b:p1",
+  "confirmer": "llm:qwen2.5-latest:p1",
+  "theme_group": "097f3e104b5a",
+  "table_version": 3,
+  "run": {
+   "run_id": 11,
+   "kind": "confirm_theme",
+   "status": "ok",
+   "started_at": "2026-12-21T15:59:27.040367+00:00",
+   "finished_at": "2026-12-21T15:59:38.410666+00:00",
+   "code_commit": null,
+   "config": {
+    "confirmer": "llm:qwen2.5-latest:p1",
+    "first_question": "오늘 날씨 어때?",
+    "labeler": "llm:qwen3-8b:p1",
+    "limit": null,
+    "max_output_tokens": 40,
+    "model": "qwen2.5:latest",
+    "num_ctx": 2048,
+    "source": "news",
+    "theme_group": "097f3e104b5a",
+    "yes_no_prompt_fingerprint": "bf15165ccac6",
+    "yes_no_prompt_version": 1
+   },
+   "counts": {
+    "asked": 27,
+    "by_bucket": {
+     "원자력·수소": {
+      "confirmed": 1,
+      "rejected": 10
+     },
+     "천연에너지 일반": {
+      "rejected": 9
+     },
+     "태양광": {
+      "confirmed": 3,
+      "rejected": 3
+     },
+     "풍력": {
+      "rejected": 1
+     }
+    },
+    "confirmed": 4,
+    "model_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "parse_fail": 0,
+    "rejected": 23,
+    "remaining": 0,
+    "seconds": 11.33
+   },
+   "error": null
+  },
+  "asked": 27,
+  "by_verdict": {
+   "rejected": {
+    "undecided": 7,
+    "unrelated": 13,
+    "other_theme": 1,
+    "right_bucket": 2
+   },
+   "confirmed": {
+    "right_bucket": 4
+   }
+  },
+  "by_bucket": {
+   "천연에너지 일반": {
+    "rejected": 9
+   },
+   "태양광": {
+    "confirmed": 3,
+    "rejected": 3
+   },
+   "원자력·수소": {
+    "rejected": 10,
+    "confirmed": 1
+   },
+   "풍력": {
+    "rejected": 1
+   }
+  },
+  "documents": [
+   {
+    "doc_id": "news:000660:3773a91026b1773b",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:000660:4794c21ad0fedcfe",
+    "bucket": "태양광",
+    "verdict": "confirmed",
+    "answer": "태양광"
+   },
+   {
+    "doc_id": "news:000660:6c0c062904c11155",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:000660:8add67f1f3cfb09b",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:000660:ad06fd3411a0ede9",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:000660:ba3a15c33c59c87e",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:000660:bfff3bceebfaed55",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:005380:147bbcf998154d9b",
+    "bucket": "태양광",
+    "verdict": "confirmed",
+    "answer": "태양광"
+   },
+   {
+    "doc_id": "news:005380:86948cdcd3380f57",
+    "bucket": "태양광",
+    "verdict": "confirmed",
+    "answer": "태양광"
+   },
+   {
+    "doc_id": "news:005380:94c5a49279f3139c",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:005380:b6a26aafce653835",
+    "bucket": "태양광",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:005380:d5b6ae561fd713d3",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:005380:deb17c6ab2685487",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:005380:f18293355fb7f254",
+    "bucket": "천연에너지 일반",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:005380:f52363d33198c423",
+    "bucket": "원자력·수소",
+    "verdict": "confirmed",
+    "answer": "원자력·수소"
+   },
+   {
+    "doc_id": "news:012450:1c1b76b9122a1e7e",
+    "bucket": "태양광",
+    "verdict": "rejected",
+    "answer": "천연에너지 일반"
+   },
+   {
+    "doc_id": "news:329180:b5b59aa5b39438e2",
+    "bucket": "풍력",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:329180:e174c1011e72d44c",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "undecided"
+   },
+   {
+    "doc_id": "news:373220:1a45e832bb0196b6",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:373220:6f68860db5b274d1",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:373220:707a72df326519fb",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:373220:81c0ffaf4aa5f397",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "원자력·수소"
+   },
+   {
+    "doc_id": "news:373220:ae28449fc072cdac",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "원자력·수소"
+   },
+   {
+    "doc_id": "news:373220:c43548fb179bc0ea",
+    "bucket": "태양광",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:373220:c833be934b8167c5",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:373220:e02cb42338c65abc",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   },
+   {
+    "doc_id": "news:373220:eb6ae2a9949f54da",
+    "bucket": "원자력·수소",
+    "verdict": "rejected",
+    "answer": "관계없음"
+   }
+  ]
+ },
+ "chat": {
+  "file": "results/2026-12-22-theme-confirm/chat-30.json",
+  "messages": 30,
+  "right": 30,
+  "what": "자료 사본을 보는 대화에 답을 아는 말을 넣음. 기대하는 건수는 대화 코드를 거치지 않고 DB에서 따로 셈. 앞의 26개는 2026-12-21과 같은 말, 뒤의 4개는 테마만 묻는 말"
+ },
+ "mutations": {
+  "what": "코드를 한 군데씩 일부러 틀리게 바꿔 시험이 떨어지는지 봄",
+  "tried": 18,
+  "caught": 18
+ },
+ "tests_passed": 1482,
+ "model_parts": "results/2026-12-22-theme-confirm/model-parts/summary.json"
+}
