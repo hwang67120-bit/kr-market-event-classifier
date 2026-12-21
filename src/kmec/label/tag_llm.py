@@ -227,7 +227,7 @@ class TagResult:
 
 
 def tagger_name(model: str, prompt_version: int, method: str, tag_set: TagSet) -> str:
-    """태그를 붙인 것의 이름. 모델, 프롬프트 판, 방식, 태그 묶음 가운데 하나라도 바뀌면 이름도 바뀐다.
+    """태그를 붙인 쪽의 이름. 모델, 프롬프트 판, 방식, 태그 묶음 가운데 하나라도 바뀌면 이름도 바뀐다.
 
     예: llm:qwen3-8b:p1:tag-c:4cfe5b8bef88
     """

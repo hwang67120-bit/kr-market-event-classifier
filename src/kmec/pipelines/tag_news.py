@@ -131,7 +131,7 @@ def run_news_tagging(settings: Settings, *, limit: int | None = None) -> NewsTag
 # ── 명령 ──────────────────────────────────────────────────────────────────────
 
 def _print_condition(result: NewsTaggingResult) -> None:
-    print(f"{TAG} 붙인 것의 이름 {result.tagger}, 방식 {result.method} ({METHOD_NAMES[result.method]}), 출처 {NEWS_SOURCE}")
+    print(f"{TAG} 태그를 붙인 쪽 {result.tagger}, 방식 {result.method} ({METHOD_NAMES[result.method]}), 출처 {NEWS_SOURCE}")
 
 
 def _print_report(result: NewsTaggingResult) -> None:
