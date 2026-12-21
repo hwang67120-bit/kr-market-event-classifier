@@ -1,0 +1,271 @@
+[
+  {
+    "message": "삼성전자 뉴스",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 삼성전자",
+    "not_understood": "",
+    "found": 79,
+    "shown": 20,
+    "shown_with_word": null,
+    "shown_days": [
+      "2026-12-19"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 79,
+    "not_checked_lines": []
+  },
+  {
+    "message": "삼성전자 배당금 소식",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 삼성전자 · 사건 배당·자사주",
+    "not_understood": "",
+    "found": 2,
+    "shown": 2,
+    "shown_with_word": 2,
+    "shown_days": [
+      "2026-12-16",
+      "2026-12-17"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 79,
+    "not_checked_lines": []
+  },
+  {
+    "message": "삼성전자 반도체 수주 뉴스만",
+    "kind": "no_match",
+    "heard": "알아들은 조건: 종목 삼성전자 · 태그 반도체 · 사건 수주·공급계약",
+    "not_understood": "",
+    "found": 0,
+    "shown": 0,
+    "shown_with_word": 0,
+    "shown_days": [],
+    "shown_stock_unknown": 0,
+    "checked": 79,
+    "not_checked_lines": []
+  },
+  {
+    "message": "현대차 전기차 뉴스만",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 현대자동차 · 태그 자동차/전기차",
+    "not_understood": "",
+    "found": 15,
+    "shown": 15,
+    "shown_with_word": 14,
+    "shown_days": [
+      "2026-12-16"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 233,
+    "not_checked_lines": []
+  },
+  {
+    "message": "삼성전자 어제 뉴스만",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 삼성전자 · 날짜 2026-12-18",
+    "not_understood": "",
+    "found": 7,
+    "shown": 7,
+    "shown_with_word": null,
+    "shown_days": [
+      "2026-12-18"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 7,
+    "not_checked_lines": []
+  },
+  {
+    "message": "ESS 관련 소식",
+    "kind": "found",
+    "heard": "알아들은 조건: 태그 2차전지/ESS",
+    "not_understood": "",
+    "found": 9,
+    "shown": 9,
+    "shown_with_word": 9,
+    "shown_days": [
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18"
+    ],
+    "shown_stock_unknown": 5,
+    "checked": 5044,
+    "not_checked_lines": []
+  },
+  {
+    "message": "LG엔솔 ESS 소식",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 LG에너지솔루션 · 태그 2차전지/ESS",
+    "not_understood": "",
+    "found": 4,
+    "shown": 4,
+    "shown_with_word": 4,
+    "shown_days": [
+      "2026-12-17",
+      "2026-12-18"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 30,
+    "not_checked_lines": []
+  },
+  {
+    "message": "삼성전자 HBM 수주",
+    "kind": "no_match",
+    "heard": "알아들은 조건: 종목 삼성전자 · 태그 반도체/HBM · 사건 수주·공급계약",
+    "not_understood": "",
+    "found": 0,
+    "shown": 0,
+    "shown_with_word": 0,
+    "shown_days": [],
+    "shown_stock_unknown": 0,
+    "checked": 79,
+    "not_checked_lines": []
+  },
+  {
+    "message": "어제 태양광 뉴스",
+    "kind": "found",
+    "heard": "알아들은 조건: 날짜 2026-12-18 · 태그 에너지/태양광",
+    "not_understood": "",
+    "found": 18,
+    "shown": 18,
+    "shown_with_word": 17,
+    "shown_days": [
+      "2026-12-18"
+    ],
+    "shown_stock_unknown": 15,
+    "checked": 1725,
+    "not_checked_lines": []
+  },
+  {
+    "message": "태양광 뉴스",
+    "kind": "found",
+    "heard": "알아들은 조건: 태그 에너지/태양광",
+    "not_understood": "",
+    "found": 21,
+    "shown": 20,
+    "shown_with_word": 19,
+    "shown_days": [
+      "2026-12-18",
+      "2026-12-19"
+    ],
+    "shown_stock_unknown": 17,
+    "checked": 5044,
+    "not_checked_lines": []
+  },
+  {
+    "message": "12월 18일 KB금융 인사 소식 알려줘",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 KB금융 · 날짜 2026-12-18 · 사건 경영진 변경",
+    "not_understood": "",
+    "found": 8,
+    "shown": 8,
+    "shown_with_word": 7,
+    "shown_days": [
+      "2026-12-18"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 13,
+    "not_checked_lines": []
+  },
+  {
+    "message": "최근 3일 조선 수주",
+    "kind": "found",
+    "heard": "알아들은 조건: 날짜 2026-12-17~2026-12-19 · 태그 조선 · 사건 수주·공급계약",
+    "not_understood": "",
+    "found": 5,
+    "shown": 5,
+    "shown_with_word": 2,
+    "shown_days": [
+      "2026-12-17",
+      "2026-12-18"
+    ],
+    "shown_stock_unknown": 4,
+    "checked": 2909,
+    "not_checked_lines": []
+  },
+  {
+    "message": "삼성전자랑 SK하이닉스 D램 소식",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 삼성전자, SK하이닉스 · 태그 반도체/D램",
+    "not_understood": "",
+    "found": 10,
+    "shown": 10,
+    "shown_with_word": 10,
+    "shown_days": [
+      "2026-12-16",
+      "2026-12-18",
+      "2026-12-19"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 170,
+    "not_checked_lines": []
+  },
+  {
+    "message": "햇빛으로 전기 만드는 회사 소식 있어?",
+    "kind": "found",
+    "heard": "알아들은 조건: 태그 에너지/태양광",
+    "not_understood": "",
+    "found": 21,
+    "shown": 20,
+    "shown_with_word": 19,
+    "shown_days": [
+      "2026-12-18",
+      "2026-12-19"
+    ],
+    "shown_stock_unknown": 17,
+    "checked": 5044,
+    "not_checked_lines": []
+  },
+  {
+    "message": "요즘 뜨는 주식 알려줘",
+    "kind": "not_understood",
+    "heard": "무엇을 찾으시는지 알아듣지 못했습니다. 뉴스를 살피지 않았습니다.",
+    "not_understood": "뜨는 주식",
+    "found": 0,
+    "shown": 0,
+    "shown_with_word": null,
+    "shown_days": [],
+    "shown_stock_unknown": 0,
+    "checked": 0,
+    "not_checked_lines": []
+  },
+  {
+    "message": "삼성전자 가장 많이 오른 날 뉴스",
+    "kind": "found",
+    "heard": "알아들은 조건: 종목 삼성전자",
+    "not_understood": "가장 많이 오른 날",
+    "found": 79,
+    "shown": 20,
+    "shown_with_word": null,
+    "shown_days": [
+      "2026-12-19"
+    ],
+    "shown_stock_unknown": 0,
+    "checked": 79,
+    "not_checked_lines": []
+  },
+  {
+    "message": "카카오 뉴스 알려줘",
+    "kind": "not_understood",
+    "heard": "무엇을 찾으시는지 알아듣지 못했습니다. 뉴스를 살피지 않았습니다.",
+    "not_understood": "카카오",
+    "found": 0,
+    "shown": 0,
+    "shown_with_word": null,
+    "shown_days": [],
+    "shown_stock_unknown": 0,
+    "checked": 0,
+    "not_checked_lines": []
+  },
+  {
+    "message": "LG엔솔 풍력 소식",
+    "kind": "no_match",
+    "heard": "알아들은 조건: 종목 LG에너지솔루션 · 태그 에너지/풍력",
+    "not_understood": "",
+    "found": 0,
+    "shown": 0,
+    "shown_with_word": 0,
+    "shown_days": [],
+    "shown_stock_unknown": 0,
+    "checked": 30,
+    "not_checked_lines": []
+  }
+]

@@ -17,6 +17,11 @@ from pathlib import Path
 # 가정 (공식 문서로 확인하지 못함): 종목 코드는 6자리이고 숫자 또는 영문 대문자다.
 STOCK_CODE_PATTERN = re.compile(r"[0-9A-Z]{6}")
 
+# 종목 연관성: 뉴스 제목이 검색한 종목을 어떻게 다루는가 (docs/design.md 23번).
+DIRECT = "direct"     # 직접 관련: 제목이 그 회사를 이름으로 부른다
+UNKNOWN = "unknown"   # 종목 미확인: 제목에 그 회사의 이름이 없다. 검색에는 걸렸지만 누구의 기사인지 제목으로는 모른다
+RELATION_NAMES = {DIRECT: "직접 관련", UNKNOWN: "종목 미확인"}   # 실행 화면에 적는 이름
+
 _MAX_STOCKS = 50   # 종목 하나가 요청 여러 번이므로, 목록이 길면 요청 수 상한에 금방 닿는다
 _MIN_ALIAS_LENGTH = 2   # 한 글자짜리 줄인 이름은 아무 제목에나 들어 있다
 _STOCK_FIELDS = {"code", "name", "query", "aliases", "lookalikes"}
@@ -48,6 +53,10 @@ class Stock:
         for lookalike in self.lookalikes:
             title = title.replace(lookalike, " ")
         return any(name in title for name in self.names)
+
+    def relation_to(self, title: str) -> str:
+        """제목과 이 종목의 종목 연관성. 이름으로 부르면 직접 관련, 아니면 종목 미확인."""
+        return DIRECT if self.is_named_in(title) else UNKNOWN
 
 
 @dataclass(frozen=True, slots=True)

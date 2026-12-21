@@ -191,7 +191,7 @@ def test_malformed_orders_are_refused(client, repo, body):
 # ── 다른 사이트가 몰래 누르지 못하게 ──────────────────────────────────────────
 
 @pytest.mark.parametrize("path", ["/api/run", "/api/label_llm", "/api/tests", "/api/theme_ask",
-                                  "/api/theme_chat"])
+                                  "/api/theme_chat", "/api/news_chat"])
 def test_only_json_requests_may_start_work(repo, path):
     called = []
     client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: called.append(1)))
@@ -209,7 +209,8 @@ def test_only_json_requests_may_start_work(repo, path):
                                         ("/api/label_llm", {"dataset": "demo"}),
                                         ("/api/tests", {}),
                                         ("/api/theme_ask", {"titles": ["지어낸 제목"]}),
-                                        ("/api/theme_chat", {"dataset": "demo", "message": "지어낸 말"})])
+                                        ("/api/theme_chat", {"dataset": "demo", "message": "지어낸 말"}),
+                                        ("/api/news_chat", {"dataset": "demo", "message": "지어낸 말"})])
 def test_work_is_refused_while_other_work_is_running(app, client, repo, path, body):
     assert app.state.busy.acquire(blocking=False)
     try:
@@ -654,3 +655,64 @@ def test_chat_gives_a_reason_when_the_server_does_not_answer_the_message(llm_cli
 def test_work_can_start_again_after_a_refused_chat_order(app, client):
     assert theme_chat(client, "").status_code == 400
     assert not app.state.busy.locked()
+
+
+# ── 새 대화 (조건을 버리지 않는다) ────────────────────────────────────────────
+
+def news_chat(client, message, dataset="demo"):
+    return client.post("/api/news_chat", json={"dataset": dataset, "message": message})
+
+
+SAMSUNG_CODE = "005930"       # configs/stocks.toml 의 삼성전자
+
+
+def store_samsung_news(settings, *titles: str) -> None:
+    """견본 자료의 DB에 삼성전자를 검색해 받은 것처럼 뉴스를 넣는다. 뒤에 적은 제목일수록 날짜가 늦다."""
+    conn = connect(settings.for_demo().db_file)
+    for number, title in enumerate(titles):
+        doc_id = news_doc_id(SAMSUNG_CODE, f"https://news.example.invalid/{number}")
+        add_document(conn, Document(doc_id, "news", SAMSUNG_CODE, "삼성전자", title, date(2026, 1, 2 + number)),
+                     raw_key=doc_id)
+    conn.close()
+
+
+def test_the_page_talks_to_the_new_chat(client):
+    page = client.get("/").text
+    assert '"/api/news_chat"' in page and '"/api/theme_chat"' not in page
+
+
+def test_news_chat_keeps_the_condition_after_the_stock(llm_client, llm_server, settings):
+    """종목 이름이 든 제목 가운데, 말한 낱말의 태그가 붙지 않은 것은 나오지 않는다. 지어낸 제목이다."""
+    store_samsung_news(settings, "삼성전자, 새 공장 착공", "삼성전자, 지역 행사 후원", "반도체주 강세에 지수 상승")
+    response = news_chat(llm_client, "삼성전자 뉴스")
+    assert response.status_code == 200
+    reply = response.json()["reply"]
+    assert (reply["kind"], reply["found_count"], reply["not_understood"]) == ("found", 2, "")
+    assert reply["found"][0] == {"date": "2026-01-03", "company": "삼성전자", "title": "삼성전자, 지역 행사 후원"}
+    assert reply["text"].startswith("알아들은 조건: 종목 삼성전자\n")
+
+    narrowed = news_chat(llm_client, "삼성전자 HBM 뉴스").json()["reply"]
+    assert narrowed["kind"] == "not_checked" and narrowed["found"] == []      # 태그를 붙이지 않은 뉴스를 찾은 척하지 않는다
+    assert "태그가 아직 붙지 않아 살피지 못한 뉴스가 2건" in narrowed["text"]
+    assert llm_server.chat_bodies == []                                       # 낱말로 알아들어 LLM에 묻지 않았다
+
+
+def test_news_chat_says_when_it_did_not_understand(llm_client, llm_server, settings):
+    store_samsung_news(settings, "삼성전자, 새 공장 착공")
+    llm_server.chat_replies += [chat_reply('{"answers": []}')]
+    reply = news_chat(llm_client, "요즘 뜨는 주식 알려줘").json()["reply"]
+    assert (reply["kind"], reply["found"], reply["checked"]) == ("not_understood", [], 0)
+
+
+def test_news_chat_reports_a_stopped_server(repo):
+    (repo / "configs" / "local.toml").write_text(
+        f'[llm]\nbase_url = "{unused_local_url()}"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
+    answer = news_chat(client, "요즘 뜨는 주식 알려줘").json()
+    assert answer["reply"] is None and answer["stop_reason"]
+
+
+@pytest.mark.parametrize("message", ["", "   ", "가" * 201])
+def test_news_chat_refuses_an_empty_or_too_long_message(llm_client, llm_server, message):
+    assert news_chat(llm_client, message).status_code == 400
+    assert llm_server.received == []

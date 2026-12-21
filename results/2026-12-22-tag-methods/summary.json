@@ -1,0 +1,478 @@
+{
+  "source": "answers1-qwen3-8b-p1-ABCD.json",
+  "answers_file": "tag_answers_1.toml",
+  "titles": 580,
+  "required_uppers": 231,
+  "note": "방식을 고르려고 본 자료로 센 숫자다. 성과로 읽지 않는다. words_only 와 joined 는 재고 난 뒤에 계산해 본 것이다.",
+  "by_upper": {
+    "반도체": {
+      "titles_to_find": 27,
+      "hit": {
+        "A": 17,
+        "B": 22,
+        "C": 26,
+        "D": 18
+      },
+      "wrong": {
+        "A": 2,
+        "B": 6,
+        "C": 24,
+        "D": 0
+      },
+      "word_in_title": 22
+    },
+    "AI·데이터센터": {
+      "titles_to_find": 8,
+      "hit": {
+        "A": 7,
+        "B": 7,
+        "C": 8,
+        "D": 8
+      },
+      "wrong": {
+        "A": 1,
+        "B": 0,
+        "C": 4,
+        "D": 0
+      },
+      "word_in_title": 8
+    },
+    "2차전지": {
+      "titles_to_find": 22,
+      "hit": {
+        "A": 13,
+        "B": 17,
+        "C": 21,
+        "D": 13
+      },
+      "wrong": {
+        "A": 0,
+        "B": 1,
+        "C": 2,
+        "D": 0
+      },
+      "word_in_title": 21
+    },
+    "자동차": {
+      "titles_to_find": 27,
+      "hit": {
+        "A": 13,
+        "B": 26,
+        "C": 26,
+        "D": 12
+      },
+      "wrong": {
+        "A": 1,
+        "B": 4,
+        "C": 19,
+        "D": 0
+      },
+      "word_in_title": 15
+    },
+    "로봇": {
+      "titles_to_find": 2,
+      "hit": {
+        "A": 0,
+        "B": 1,
+        "C": 2,
+        "D": 2
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 13,
+        "D": 0
+      },
+      "word_in_title": 2
+    },
+    "에너지": {
+      "titles_to_find": 4,
+      "hit": {
+        "A": 2,
+        "B": 3,
+        "C": 3,
+        "D": 3
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 4,
+        "D": 4
+      },
+      "word_in_title": 3
+    },
+    "바이오": {
+      "titles_to_find": 56,
+      "hit": {
+        "A": 51,
+        "B": 56,
+        "C": 56,
+        "D": 43
+      },
+      "wrong": {
+        "A": 0,
+        "B": 2,
+        "C": 5,
+        "D": 1
+      },
+      "word_in_title": 54
+    },
+    "조선": {
+      "titles_to_find": 10,
+      "hit": {
+        "A": 3,
+        "B": 8,
+        "C": 10,
+        "D": 7
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 4,
+        "D": 0
+      },
+      "word_in_title": 7
+    },
+    "방산": {
+      "titles_to_find": 40,
+      "hit": {
+        "A": 33,
+        "B": 7,
+        "C": 10,
+        "D": 31
+      },
+      "wrong": {
+        "A": 0,
+        "B": 1,
+        "C": 1,
+        "D": 0
+      },
+      "word_in_title": 33
+    },
+    "우주항공": {
+      "titles_to_find": 11,
+      "hit": {
+        "A": 10,
+        "B": 10,
+        "C": 10,
+        "D": 10
+      },
+      "wrong": {
+        "A": 1,
+        "B": 13,
+        "C": 24,
+        "D": 0
+      },
+      "word_in_title": 11
+    },
+    "금융": {
+      "titles_to_find": 16,
+      "hit": {
+        "A": 6,
+        "B": 10,
+        "C": 3,
+        "D": 11
+      },
+      "wrong": {
+        "A": 0,
+        "B": 3,
+        "C": 14,
+        "D": 0
+      },
+      "word_in_title": 16
+    },
+    "철강·소재": {
+      "titles_to_find": 8,
+      "hit": {
+        "A": 4,
+        "B": 6,
+        "C": 8,
+        "D": 5
+      },
+      "wrong": {
+        "A": 0,
+        "B": 13,
+        "C": 49,
+        "D": 0
+      },
+      "word_in_title": 6
+    }
+  },
+  "missed_titles": {
+    "A": 70,
+    "B": 58,
+    "C": 48,
+    "D": 68,
+    "by_all_four": 9,
+    "by_any": 128
+  },
+  "defense_answers_got": {
+    "A": {
+      "방산": 33,
+      "없음": 6,
+      "반도체": 1
+    },
+    "B": {
+      "조선": 26,
+      "방산": 7,
+      "없음": 5,
+      "자동차": 1,
+      "반도체": 1
+    },
+    "C": {
+      "조선": 26,
+      "방산": 5,
+      "방산+조선": 3,
+      "금융+방산": 1,
+      "로봇+방산": 1,
+      "로봇+에너지": 1,
+      "자동차": 1,
+      "AI·데이터센터+반도체": 1,
+      "조선+철강·소재": 1
+    },
+    "D": {
+      "방산": 27,
+      "없음": 8,
+      "방산+조선": 4,
+      "조선": 1
+    }
+  },
+  "by_relation": {
+    "direct": {
+      "titles": 380,
+      "A": {
+        "hit": 136,
+        "missed": 37,
+        "wrong": 2,
+        "precision": 0.986,
+        "recall": 0.786,
+        "f1": 0.875
+      },
+      "B": {
+        "hit": 132,
+        "missed": 41,
+        "wrong": 34,
+        "precision": 0.795,
+        "recall": 0.763,
+        "f1": 0.779
+      },
+      "C": {
+        "hit": 141,
+        "missed": 32,
+        "wrong": 131,
+        "precision": 0.518,
+        "recall": 0.815,
+        "f1": 0.633
+      },
+      "D": {
+        "hit": 129,
+        "missed": 44,
+        "wrong": 5,
+        "precision": 0.963,
+        "recall": 0.746,
+        "f1": 0.841
+      }
+    },
+    "unknown": {
+      "titles": 200,
+      "A": {
+        "hit": 23,
+        "missed": 35,
+        "wrong": 3,
+        "precision": 0.885,
+        "recall": 0.397,
+        "f1": 0.548
+      },
+      "B": {
+        "hit": 41,
+        "missed": 17,
+        "wrong": 9,
+        "precision": 0.82,
+        "recall": 0.707,
+        "f1": 0.759
+      },
+      "C": {
+        "hit": 42,
+        "missed": 16,
+        "wrong": 32,
+        "precision": 0.568,
+        "recall": 0.724,
+        "f1": 0.637
+      },
+      "D": {
+        "hit": 34,
+        "missed": 24,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.586,
+        "f1": 0.739
+      }
+    }
+  },
+  "titles_without_any_tag": {
+    "titles": 192,
+    "tagged": {
+      "A": 2,
+      "B": 35,
+      "C": 108,
+      "D": 1
+    }
+  },
+  "method_d_missed": {
+    "no_word_in_title": 33,
+    "word_in_title_but_not_confirmed": 35
+  },
+  "words_only": {
+    "hit": 198,
+    "missed": 33,
+    "wrong": 22,
+    "precision": 0.9,
+    "recall": 0.857,
+    "f1": 0.878
+  },
+  "joined": {
+    "AD_either": {
+      "hit": 186,
+      "missed": 45,
+      "wrong": 10,
+      "precision": 0.949,
+      "recall": 0.805,
+      "f1": 0.871
+    },
+    "BD_either": {
+      "hit": 214,
+      "missed": 17,
+      "wrong": 48,
+      "precision": 0.817,
+      "recall": 0.926,
+      "f1": 0.868
+    },
+    "CD_either": {
+      "hit": 219,
+      "missed": 12,
+      "wrong": 167,
+      "precision": 0.567,
+      "recall": 0.948,
+      "f1": 0.71
+    },
+    "AC_either": {
+      "hit": 216,
+      "missed": 15,
+      "wrong": 165,
+      "precision": 0.567,
+      "recall": 0.935,
+      "f1": 0.706
+    },
+    "AD_both": {
+      "hit": 136,
+      "missed": 95,
+      "wrong": 0,
+      "precision": 1.0,
+      "recall": 0.589,
+      "f1": 0.741
+    },
+    "BC_both": {
+      "hit": 165,
+      "missed": 66,
+      "wrong": 40,
+      "precision": 0.805,
+      "recall": 0.714,
+      "f1": 0.757
+    },
+    "CD_both": {
+      "hit": 127,
+      "missed": 104,
+      "wrong": 1,
+      "precision": 0.992,
+      "recall": 0.55,
+      "f1": 0.708
+    },
+    "ABCD_either": {
+      "hit": 222,
+      "missed": 9,
+      "wrong": 172,
+      "precision": 0.563,
+      "recall": 0.961,
+      "f1": 0.71
+    }
+  },
+  "events": {
+    "labeler": "llm:qwen3-8b:p1",
+    "right": 549,
+    "titles": 580,
+    "by_category": {
+      "other": {
+        "hit": 421,
+        "missed": 25,
+        "wrong": 5,
+        "precision": 0.9882629107981221,
+        "recall": 0.9439461883408071,
+        "f1": 0.9655963302752293
+      },
+      "shareholder_return": {
+        "hit": 6,
+        "missed": 2,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.75,
+        "f1": 0.8571428571428571
+      },
+      "contract": {
+        "hit": 28,
+        "missed": 0,
+        "wrong": 15,
+        "precision": 0.6511627906976745,
+        "recall": 1.0,
+        "f1": 0.7887323943661972
+      },
+      "legal": {
+        "hit": 21,
+        "missed": 1,
+        "wrong": 1,
+        "precision": 0.9545454545454546,
+        "recall": 0.9545454545454546,
+        "f1": 0.9545454545454546
+      },
+      "management": {
+        "hit": 64,
+        "missed": 3,
+        "wrong": 6,
+        "precision": 0.9142857142857143,
+        "recall": 0.9552238805970149,
+        "f1": 0.9343065693430657
+      },
+      "earnings": {
+        "hit": 3,
+        "missed": 0,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "ownership": {
+        "hit": 3,
+        "missed": 0,
+        "wrong": 2,
+        "precision": 0.6,
+        "recall": 1.0,
+        "f1": 0.7499999999999999
+      },
+      "financing": {
+        "hit": 1,
+        "missed": 0,
+        "wrong": 1,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666
+      },
+      "mna": {
+        "hit": 2,
+        "missed": 0,
+        "wrong": 1,
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1": 0.8
+      }
+    }
+  }
+}

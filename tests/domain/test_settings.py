@@ -51,6 +51,10 @@ bucket_prompt_version = 1
 yes_no_prompt_version = 1
 confirm_model = "qwen2.5:latest"
 embedding_model = "bge-m3"
+
+[tags]
+prompt_version = 1
+method = "C"
 """
 
 
@@ -408,5 +412,33 @@ def test_out_of_range_theme_values_are_rejected(tmp_path, line):
     BASE.replace('embedding_model = "bge-m3"\n', 'embedding_model = "bge-m3"\ntarget = "x"\n'),   # 모르는 항목
 ])
 def test_the_theme_table_must_be_complete_and_exact(tmp_path, base):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, base=base))
+
+
+# ── 태그 붙이기 설정 ──────────────────────────────────────────────────────────
+
+def test_tag_settings_are_read_and_name_the_prompt_and_answer_files(tmp_path):
+    settings = load_settings(make_configs(tmp_path, local='[tags]\nprompt_version = 2\nmethod = "D"\n'))
+    assert (settings.tags.prompt_version, settings.tags.method) == (2, "D")
+    assert settings.tag_prompt_file == settings.config_dir / "prompts" / "tag_p2.toml"
+    assert settings.tags_file == settings.config_dir / "tags.toml"
+    assert settings.tag_answers_file(3) == settings.config_dir / "tag_answers_3.toml"
+    assert settings.chat_words_file == settings.config_dir / "chat_words.toml"
+
+
+@pytest.mark.parametrize("line", ['method = "E"', 'method = "c"', "method = 3", "prompt_version = 0",
+                                  "prompt_version = 1.5", 'prompt_version = "1"'])
+def test_out_of_range_tag_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, local=f"[tags]\n{line}\n"))
+
+
+@pytest.mark.parametrize("base", [
+    BASE.split("[tags]")[0],                                    # [tags] 없음
+    BASE.replace('method = "C"\n', ""),                         # 항목 하나 빠짐
+    BASE.replace('method = "C"\n', 'method = "C"\nextra = 1\n'),   # 모르는 항목
+])
+def test_the_tags_table_must_be_complete_and_exact(tmp_path, base):
     with pytest.raises(InvalidSettings):
         load_settings(make_configs(tmp_path, base=base))

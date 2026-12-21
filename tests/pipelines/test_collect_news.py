@@ -89,7 +89,7 @@ def test_news_is_stored_by_the_day_it_came_out_and_the_run_is_recorded(settings,
     run = last_run(conn, "collect_news")
     assert run["status"] == "ok" and run["counts"] == counts
     assert run["config"] == {"first": "2026-01-04", "last": "2026-01-05", "stocks": ["000001", "000002"],
-                             "page_size": 100, "max_pages_per_stock": 3, "request_limit": 100}
+                             "page_size": 100, "max_pages_per_stock": 10, "request_limit": 100}
 
 
 def test_a_stored_article_has_the_stock_the_title_and_the_links_but_no_summary(settings, conn):

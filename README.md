@@ -40,7 +40,7 @@ python -m venv .venv
 
 전체 계획은 [docs/plan.md](docs/plan.md)에 있습니다. 왜 만드는지, 완성 기준, 성공 기준, 시험 방법이 들어 있습니다. 성공 기준의 숫자는 측정 전에 이 문서에 확정해 둡니다.
 
-어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)의 설계와 잰 숫자도 들어 있습니다(18번). 뉴스 제목에 테마 칸을 붙여 저장하는 것(테마 라벨, 18번)과 그것을 다른 모델로 한 번 더 확인하는 것(테마 확인, 22번)까지 만들었습니다.
+어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)의 설계와 잰 숫자도 들어 있습니다(18번). 뉴스 제목에 테마 칸을 붙여 저장하는 것(테마 라벨, 18번)과 그것을 다른 모델로 한 번 더 확인하는 것(테마 확인, 22번)까지 만들었습니다. 2026-12-22에는 테마 여섯 칸 대신 태그(상위 태그 12개와 세부 태그, 한 제목에 여러 개)를 붙이고, 대화가 조건을 버리지 않고 찾게 고쳤습니다(23번).
 
 MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
@@ -57,13 +57,13 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 | `src/kmec/domain` | 범주 이름, 자료 형식, 날짜 경계 |
 | `src/kmec/store` | 저장과 읽기 |
 | `src/kmec/collect` | 바깥에서 받기 (공시, 뉴스, 주가) |
-| `src/kmec/label` | 규칙 라벨, LLM 라벨, 테마 가르기의 물음 |
+| `src/kmec/label` | 규칙 라벨, LLM 라벨, 테마 가르기의 물음, 태그 붙이기의 물음 |
 | `src/kmec/train` | 학습 |
 | `src/kmec/evaluate` | 평가, 오류 분석 |
 | `src/kmec/serve` | 실행 화면 |
 | `src/kmec/pipelines` | 위 계층을 순서대로 묶는 실행 진입점 |
 | `tests/` | 시험 |
-| `configs/` | 설정값, 견본 공시, 함정 자료 |
+| `configs/` | 설정값, 견본 공시, 함정 자료, 태그 묶음과 태그 정답 |
 | `scripts/` | 한 줄짜리 실행 파일 |
 | `docs/` | 계획, 결정 기록, 보고서 |
 | `results/` | 집계 숫자, 함정 검사의 제목별 결과 (받은 원본은 올리지 않습니다) |
@@ -99,7 +99,8 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.normalize dart
 # 고른 종목의 문서 수도 함께 보기
 .venv\Scripts\python.exe -m kmec.pipelines.normalize dart --stocks 000001,000002
-# 뉴스 원본을 문서로: 제목이 그 회사를 이름(회사 이름, 검색어, 적어 둔 줄인 이름)으로 부르는 것만 남기고, 나머지는 사유와 함께 뺀다
+# 뉴스 원본을 문서로: 제목에 회사 이름이 없어도 문서가 된다. 이름이 있는지는 "종목 연관성"(직접 관련, 종목 미확인)으로 따로 센다
+# 그전 규칙(이름이 없으면 뺀다)으로 빼 두었던 뉴스가 있으면 이때 문서로 옮긴다
 .venv\Scripts\python.exe -m kmec.pipelines.normalize news
 
 # 함정 검사: 답을 아는 지어낸 제목(configs/news_traps.toml)으로 뉴스 정제를 잰다 (인터넷을 쓰지 않음)
@@ -122,10 +123,25 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 # 테마 확인에서 걸러진 뉴스 보기 (LLM에 묻지 않음)
 .venv\Scripts\python.exe -m kmec.pipelines.confirm_theme --rejected
 
-# 대화: 말하듯 적은 것을 알아듣고, 테마별로 나눠 둔 뉴스 전부에서 찾아 답한다 (LLM 서버가 켜져 있어야 함)
+# 옛 대화(테마 여섯 칸만 알아들음. 화면은 2026-12-22부터 아래의 새 대화를 씀)
+# 말하듯 적은 것을 알아듣고, 테마별로 나눠 둔 뉴스 전부에서 찾아 답한다 (LLM 서버가 켜져 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
 # 종목 이름을 적으면 그 종목의 뉴스를 찾는다. 테마와 함께 적어도 된다
 .venv\Scripts\python.exe -m kmec.pipelines.theme_chat "삼성전자 뉴스 알려줘"
+
+# 태그 붙이기: 저장된 뉴스 제목마다 태그(상위 태그/세부 태그)를 붙여 저장해 둔다. 한 제목에 여러 개가 붙을 수 있다
+# (LLM 서버가 켜져 있어야 함. 같은 제목은 한 번만 묻고, 붙인 것은 다시 묻지 않는다)
+.venv\Scripts\python.exe -m kmec.pipelines.tag_news
+# 뉴스 제목에 사건의 종류(범주)도 붙여 둔다. 새 대화가 "수주", "배당" 같은 조건을 살필 때 읽는다
+.venv\Scripts\python.exe -m kmec.pipelines.label_llm --source news
+
+# 새 대화: 말에서 조건(종목, 날짜, 태그, 사건의 종류)을 알아듣고, 조건에 모두 맞는 뉴스만 찾아 답한다
+# 알아듣지 못한 말은 답에 밝히고, 없으면 0건이라고 답한다. 낱말로 알아듣지 못한 말이 있을 때만 LLM에 묻는다
+.venv\Scripts\python.exe -m kmec.pipelines.news_chat "삼성전자 반도체 수주 뉴스만"
+.venv\Scripts\python.exe -m kmec.pipelines.news_chat "어제 태양광 뉴스"
+
+# 태그를 붙이는 방식 넷(A, B, C, D)을 같은 태그 정답으로 견주어 잰다 (LLM 서버와, 정답의 뉴스가 든 DB가 있어야 함)
+.venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --events
 
 # 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (LLM 서버와, 뉴스 제목을 받아 둔 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1

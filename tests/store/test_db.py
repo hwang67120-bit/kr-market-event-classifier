@@ -24,6 +24,7 @@ from kmec.store.db import (
     get_document,
     iter_documents,
     latest_documents,
+    release_excluded,
     transaction,
 )
 
@@ -52,7 +53,7 @@ def test_connect_creates_the_folder_file_and_tables(tmp_path):
     connection = connect(tmp_path / "new" / "kmec.db")
     assert (tmp_path / "new" / "kmec.db").is_file()
     assert table_names(connection) == {"document", "excluded", "label", "prediction", "run", "theme_label",
-                                       "theme_confirmation"}
+                                       "theme_confirmation", "news_tagging", "news_tag"}
     assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     connection.close()
@@ -97,8 +98,8 @@ def table_definitions(connection) -> set[str]:
     return {row[0] for row in connection.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL")}
 
 
-def test_the_table_set_is_at_its_third_version():
-    assert SCHEMA_VERSION == 3      # 판을 올리면 문서(docs/design.md 4번)도 함께 고친다
+def test_the_table_set_is_at_its_fourth_version():
+    assert SCHEMA_VERSION == 4      # 판을 올리면 문서(docs/design.md 4번)도 함께 고친다
 
 
 def test_a_file_of_the_first_version_gets_the_new_table_and_keeps_its_data(tmp_path):
@@ -137,7 +138,26 @@ def test_a_file_of_the_second_version_gets_the_confirmation_table_and_keeps_its_
     connection.close()
 
 
-@pytest.mark.parametrize("version", [1, 2])
+def test_a_file_of_the_third_version_gets_the_news_tag_tables_and_keeps_its_confirmations(tmp_path):
+    make_file_of_version(tmp_path / "kmec.db", 3)
+    old = sqlite3.connect(tmp_path / "kmec.db")
+    assert not {"news_tagging", "news_tag"} & table_names(old)
+    old.execute("INSERT INTO document VALUES (?, 'dart', '20260102000001', '000000', '가나다전자', ?, '2026-01-02', NULL)",
+                (DART.doc_id, DART.title))
+    old.execute("INSERT INTO theme_label VALUES"
+                " (?, 'aaaaaaaaaaaa', 'llm:fake-model-1b:p1', '햇빛', NULL, '2026-01-02T00:00:00Z')", (DART.doc_id,))
+    old.commit()
+    old.close()
+
+    connection = connect(tmp_path / "kmec.db")
+    assert {"news_tagging", "news_tag"} <= table_names(connection)
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    assert connection.execute("SELECT bucket FROM theme_label").fetchone()[0] == "햇빛"   # 있던 것은 그대로다
+    assert connection.execute("SELECT count(*) FROM news_tagging").fetchone()[0] == 0
+    connection.close()
+
+
+@pytest.mark.parametrize("version", [1, 2, 3])
 def test_a_raised_file_has_the_same_tables_as_a_new_one(tmp_path, version):
     make_file_of_version(tmp_path / "old.db", version)
     raised, new = connect(tmp_path / "old.db"), connect(tmp_path / "new.db")
@@ -217,6 +237,27 @@ def test_excluded_records_keep_their_reason(conn):
         "https://example.com/b": "duplicate_title", "https://example.com/c": "empty_title",
         "https://example.com/d": "duplicate_title"}
     assert exclusion_reasons(conn, "dart") == {}
+
+
+def test_release_excluded_removes_only_records_of_retired_reasons(conn):
+    add_excluded(conn, "news", "k1", "no_company_name")
+    add_excluded(conn, "news", "k2", "empty_title")
+    add_excluded(conn, "dart", "k1", "no_company_name")
+    retired = frozenset({"no_company_name"})
+    assert release_excluded(conn, "news", "k1", retired) is True
+    assert release_excluded(conn, "news", "k1", retired) is False      # 이미 지운 것
+    assert release_excluded(conn, "news", "k2", retired) is False      # 다른 사유로 뺀 것은 건드리지 않는다
+    assert release_excluded(conn, "news", "k9", retired) is False      # 뺀 적이 없는 것
+    assert excluded_by_reason(conn, "news") == {"empty_title": 1}
+    assert count_excluded(conn, "dart") == 1                           # 다른 출처의 같은 키는 그대로다
+
+
+def test_a_released_record_can_become_a_document(conn):
+    add_excluded(conn, "news", "https://example.com/a", "no_company_name")
+    with pytest.raises(Conflict):
+        add_document(conn, NEWS, "https://example.com/a")              # 풀어 주기 전에는 문서가 될 수 없다
+    release_excluded(conn, "news", "https://example.com/a", frozenset({"no_company_name"}))
+    assert add_document(conn, NEWS, "https://example.com/a") is True
 
 
 def test_the_same_exclusion_twice_is_stored_once(conn):

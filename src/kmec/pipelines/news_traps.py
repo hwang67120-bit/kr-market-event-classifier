@@ -1,10 +1,11 @@
-"""함정 검사: 답을 아는 지어낸 제목을 뉴스 정제에 넣어, 정제가 제대로 가려 내는지 잰다.
+"""함정 검사: 답을 아는 지어낸 제목으로, 뉴스가 그 종목의 기사인지 제대로 가려 내는지 잰다.
 
     python -m kmec.pipelines.news_traps
 
 저장소 폴더에서 실행한다. 인터넷을 쓰지 않는다.
-함정은 수집이 쓰는 것과 같은 모양의 원본으로 임시 폴더에 써 넣고, 실제 정제 코드를 그대로 돌린다.
-실제 자료(data/)에는 함정이 들어가지 않는다.
+함정은 수집이 쓰는 것과 같은 모양의 원본으로 임시 폴더에 써 넣고, 실제 정제 코드를 그대로 돌린 다음
+문서마다 종목 연관성(kmec.domain.relation)을 본다. 실제 자료(data/)에는 함정이 들어가지 않는다.
+"남음"은 그 종목의 기사(직접 관련)로 본 것이고, "걸러짐"은 종목 미확인으로 보았거나 정제에서 뺀 것이다.
 하나라도 틀리면(진짜가 걸러졌거나 가짜가 남았으면) 실패로 끝난다.
 """
 import argparse
@@ -17,14 +18,16 @@ from pathlib import Path
 
 from kmec.collect.checks import verify_counts
 from kmec.collect.news import NewsItem
-from kmec.collect.normalize import news_converter, normalize
+from kmec.collect.normalize import normalize
+from kmec.domain.document import news_doc_id
+from kmec.domain.relation import by_code, relation_of
 from kmec.domain.settings import find_config_dir, load_settings
-from kmec.domain.stocks import Stock, load_stocks
+from kmec.domain.stocks import DIRECT, RELATION_NAMES, Stock, load_stocks
 from kmec.domain.traps import InvalidTraps, Trap, load_traps
 from kmec.pipelines.collect import NEWS_SOURCE, news_record
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.clock import KST
-from kmec.store.db import connect, document_raw_keys, exclusion_reasons
+from kmec.store.db import connect, exclusion_reasons, get_document
 from kmec.store.raw_files import append_raw
 
 # 함정에 붙이는 지어낸 시각과 주소. 실제 기사와 겹치지 않는 값이다.
@@ -36,7 +39,7 @@ TRAP_LINK = "https://trap.invalid/{number}"
 class TrapOutcome:
     trap: Trap
     was_kept: bool
-    reason: str   # 걸러진 사유. 남았으면 빈 글자
+    reason: str   # 걸러진 사유: 정제에서 뺀 사유이거나 "종목 미확인". 남았으면 빈 글자
 
     @property
     def passed(self) -> bool:
@@ -72,14 +75,24 @@ def run_traps(traps: Sequence[Trap], stocks: Sequence[Stock], work_dir: Path) ->
     append_raw(raw_dir, NEWS_SOURCE, TRAP_MOMENT.date(), records, fetched_at=TRAP_MOMENT)
     conn = connect(work_dir / "traps.db")
     try:
-        normalize(conn, raw_dir, NEWS_SOURCE, news_converter(stocks))
+        normalize(conn, raw_dir, NEWS_SOURCE)
         verify_counts(conn, raw_dir, NEWS_SOURCE)
-        kept_keys = document_raw_keys(conn, NEWS_SOURCE)
-        reasons = exclusion_reasons(conn, NEWS_SOURCE)
+        excluded_for = exclusion_reasons(conn, NEWS_SOURCE)
+        documents = {key: get_document(conn, news_doc_id(payload["stock_code"], payload["link"]))
+                     for key, payload in records}
     finally:
         conn.close()
-    return [TrapOutcome(trap, was_kept=key in kept_keys, reason=reasons.get(key, ""))
-            for trap, (key, _) in zip(traps, records, strict=True)]
+    listed_stocks = by_code(stocks)
+    outcomes = []
+    for trap, (key, _) in zip(traps, records, strict=True):
+        document = documents[key]
+        if document is None:
+            outcomes.append(TrapOutcome(trap, was_kept=False, reason=excluded_for.get(key, "")))
+            continue
+        relation = relation_of(document, listed_stocks)
+        is_direct = relation == DIRECT
+        outcomes.append(TrapOutcome(trap, was_kept=is_direct, reason="" if is_direct else RELATION_NAMES[relation]))
+    return outcomes
 
 
 def scores_by_kind(outcomes: Sequence[TrapOutcome]) -> list[KindScore]:

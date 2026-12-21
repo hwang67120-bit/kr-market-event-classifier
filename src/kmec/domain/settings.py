@@ -10,6 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from kmec.domain.tags import TAG_METHODS
+
 CONFIG_DIR_ENV = "KMEC_CONFIG_DIR"
 DEMO_DATA_FOLDER = "demo"   # 견본 자료는 자료 폴더 안의 이 폴더에 따로 둔다
 
@@ -153,6 +155,18 @@ class ThemeSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class TagSettings:
+    """태그 붙이기에 쓰는 값 (docs/design.md 23번). LLM 서버의 주소와 모델은 LlmSettings를 함께 쓴다."""
+    prompt_version: int    # 태그 붙이기 프롬프트의 판
+    method: str            # 태그를 붙이는 방식: A, B, C, D 가운데 하나 (kmec.label.tag_llm)
+
+    def __post_init__(self) -> None:
+        _require_number(self, "tags", "prompt_version", 1, 999, whole=True)
+        if self.method not in TAG_METHODS:
+            raise InvalidSettings(f"tags.method는 {list(TAG_METHODS)} 가운데 하나여야 합니다: {self.method!r}")
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     config_dir: Path
     data_dir: Path
@@ -160,6 +174,7 @@ class Settings:
     naver: NaverSettings
     llm: LlmSettings
     theme: ThemeSettings
+    tags: TagSettings
 
     @property
     def repo_dir(self) -> Path:
@@ -182,6 +197,25 @@ class Settings:
     def stocks_file(self) -> Path:
         """뉴스를 받을 종목 목록."""
         return self.config_dir / "stocks.toml"
+
+    @property
+    def tags_file(self) -> Path:
+        """뉴스 제목에 붙이는 태그의 목록 (상위 태그와 세부 태그)."""
+        return self.config_dir / "tags.toml"
+
+    @property
+    def tag_prompt_file(self) -> Path:
+        """태그 붙이기 프롬프트. 판 번호가 파일 이름에 들어 있다."""
+        return self.config_dir / "prompts" / f"tag_p{self.tags.prompt_version}.toml"
+
+    @property
+    def chat_words_file(self) -> Path:
+        """대화가 사람의 말에서 조건을 알아들을 때 쓰는 낱말."""
+        return self.config_dir / "chat_words.toml"
+
+    def tag_answers_file(self, number: int) -> Path:
+        """실제 뉴스 제목에 태그 정답을 매겨 둔 것 가운데 그 번호의 벌."""
+        return self.config_dir / f"tag_answers_{number}.toml"
 
     @property
     def news_traps_file(self) -> Path:
@@ -291,6 +325,10 @@ def _theme_settings(table: object) -> ThemeSettings:
     return ThemeSettings(**_require_exact_names(table, ThemeSettings, "theme"))
 
 
+def _tag_settings(table: object) -> TagSettings:
+    return TagSettings(**_require_exact_names(table, TagSettings, "tags"))
+
+
 def _naver_settings(table: object) -> NaverSettings:
     return NaverSettings(**_require_exact_names(table, NaverSettings, "naver"))
 
@@ -309,7 +347,7 @@ def load_settings(config_dir: Path) -> Settings:
     local_file = config_dir / "local.toml"
     if local_file.is_file():
         _merge_local(merged, _read(local_file))
-    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme"}
+    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme", "tags"}
     if unknown:
         raise InvalidSettings(f"모르는 표가 있습니다: {sorted(unknown)}")
     try:
@@ -318,6 +356,7 @@ def load_settings(config_dir: Path) -> Settings:
         naver_table = merged["naver"]
         llm_table = merged["llm"]
         theme_table = merged["theme"]
+        tags_table = merged["tags"]
     except (KeyError, TypeError) as error:
         raise InvalidSettings(f"설정에 빠진 항목이 있습니다: {error}") from None
     if not isinstance(data_dir, str) or not data_dir.strip():
@@ -328,7 +367,8 @@ def load_settings(config_dir: Path) -> Settings:
         data_path = config_dir.parent / data_path
     return Settings(config_dir=config_dir, data_dir=data_path.resolve(),
                     dart=_dart_settings(dart_table), naver=_naver_settings(naver_table),
-                    llm=_llm_settings(llm_table), theme=_theme_settings(theme_table))
+                    llm=_llm_settings(llm_table), theme=_theme_settings(theme_table),
+                    tags=_tag_settings(tags_table))
 
 
 # ── 비밀 값 ───────────────────────────────────────────────────────────────────

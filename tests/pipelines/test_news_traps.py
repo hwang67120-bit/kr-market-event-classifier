@@ -34,8 +34,8 @@ def test_each_trap_is_reported_as_kept_or_dropped_with_the_reason(tmp_path):
     outcomes = run_traps([REAL, MARKET, OTHER], STOCKS, tmp_path)
     assert outcomes == [
         TrapOutcome(REAL, was_kept=True, reason=""),
-        TrapOutcome(MARKET, was_kept=False, reason="no_company_name"),
-        TrapOutcome(OTHER, was_kept=False, reason="other_company_name"),
+        TrapOutcome(MARKET, was_kept=False, reason="종목 미확인"),
+        TrapOutcome(OTHER, was_kept=False, reason="종목 미확인"),
     ]
     assert all(outcome.passed for outcome in outcomes)
 
@@ -43,11 +43,17 @@ def test_each_trap_is_reported_as_kept_or_dropped_with_the_reason(tmp_path):
 def test_a_trap_the_refinement_gets_wrong_is_marked_as_failed(tmp_path):
     outcomes = run_traps([SHORT_NAME, OFF_TOPIC, REAL], STOCKS, tmp_path)
     assert [(o.was_kept, o.passed) for o in outcomes] == [(False, False), (True, False), (True, True)]
-    assert outcomes[0].reason == "no_company_name"
+    assert outcomes[0].reason == "종목 미확인"
+
+
+def test_a_trap_excluded_by_the_refinement_is_dropped_with_that_reason(tmp_path):
+    blank = Trap("000001", "<b></b>", should_be_kept=False, kind="빈 제목")
+    assert run_traps([blank, REAL], STOCKS, tmp_path) == [
+        TrapOutcome(blank, was_kept=False, reason="empty_title"), TrapOutcome(REAL, was_kept=True, reason="")]
 
 
 def test_traps_go_through_the_same_raw_files_and_database_as_real_news(tmp_path):
-    """함정은 수집이 쓰는 모양의 원본으로 저장되고, 실제 정제가 DB에 넣은 결과로 판정한다."""
+    """함정은 수집이 쓰는 모양의 원본으로 저장되고, 실제 정제가 DB에 넣은 문서로 판정한다."""
     run_traps([REAL, MARKET], STOCKS, tmp_path)
     records = list(iter_raw(tmp_path / "raw", "news"))
     assert [r.payload["title"] for r in records] == [REAL.title, MARKET.title]      # 제목은 받은 그대로
@@ -55,7 +61,7 @@ def test_traps_go_through_the_same_raw_files_and_database_as_real_news(tmp_path)
                                           "stock_code", "title"]
     assert records[0].key == "000001:https://trap.invalid/1"
     conn = connect(tmp_path / "traps.db")
-    assert (count_documents(conn, "news"), count_excluded(conn, "news")) == (1, 1)
+    assert (count_documents(conn, "news"), count_excluded(conn, "news")) == (2, 0)    # 걸러진 것도 문서로는 있다
     conn.close()
 
 
@@ -156,7 +162,7 @@ def test_main_fails_and_names_the_traps_it_got_wrong(repo, capsys):
     assert "진짜 (남아야 함): 2개 중 1개 남음" in out
     assert "가짜 (걸러져야 함): 3개 중 2개 걸러 냄" in out
     assert "틀림 — 가짜인데 남음: 000001 [회사의 일이 아님] 시험차 타고 떠나는 여행" in out
-    assert "틀림 — 진짜인데 걸러짐 (사유 no_company_name): 000001 [줄인 이름] 시차, 신차 출시" in out
+    assert "틀림 — 진짜인데 걸러짐 (사유 종목 미확인): 000001 [줄인 이름] 시차, 신차 출시" in out
     assert "결과: 5개 중 3개 맞음, 2개 틀림" in out
 
 

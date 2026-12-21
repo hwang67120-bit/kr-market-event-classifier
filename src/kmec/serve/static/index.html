@@ -110,15 +110,16 @@
       <div class="note" id="tests-note">아직 돌리지 않았습니다</div></div>
   </div>
 
-  <h2>대화 <span class="soft">찾고 싶은 테마나 종목을 말하듯 적으면, 저장된 뉴스 제목에서 찾아 답합니다</span></h2>
+  <h2>대화 <span class="soft">종목, 태그, 사건의 종류, 날짜를 말하듯 적으면, 저장된 뉴스 제목에서 모두 맞는 것만 찾아 답합니다</span></h2>
   <div id="chat-log" class="chat" aria-live="polite"></div>
   <div class="bar" role="group" aria-label="대화">
     <input id="chat-message" type="text" maxlength="200" aria-label="하실 말"
-           placeholder="예: 햇빛으로 전기 만드는 회사 소식 있어? / 삼성전자 뉴스 알려줘">
+           placeholder="예: 삼성전자 HBM 수주 소식 / 12월 18일 태양광 뉴스 / 현대차 전기차 뉴스만">
     <button id="chat-send" type="button">보내기</button>
     <button id="chat-clear" type="button">대화 지우기</button>
   </div>
-  <p class="soft">저장된 뉴스 제목에서만 찾습니다. 없으면 없다고 답합니다. 주가 예측은 하지 않습니다.
+  <p class="soft">저장된 뉴스 제목에서만 찾습니다. 말한 조건은 버리지 않고, 알아듣지 못한 말은 알아듣지 못했다고 답합니다.
+    없으면 없다고 답합니다. 주가 예측은 하지 않습니다.
     주고받은 말은 저장하지 않습니다. 화면을 새로 열면 사라집니다.</p>
 
   <h2>테마 칸 묻기 <span class="soft">제목을 적으면 LLM이 어느 테마 칸에 넣는지 보여 줍니다</span></h2>
@@ -448,6 +449,7 @@ function renderChat() {
   }
   for (const reply of view.chatReplies) {
     const answer = chatBubble("reply", reply.text);
+    answer.style.whiteSpace = "pre-line";   // 답은 여러 줄이다
     if (reply.found.length > 0) {
       const list = document.createElement("ul");
       for (const news of reply.found) {
@@ -472,7 +474,7 @@ function describeChatResult(result) {
 function sendChat() {
   const order = { dataset: view.dataset, message: byId("chat-message").value.trim() };
   return doWhileBusy("말을 알아듣고, 저장된 뉴스를 살피고 있습니다…", async () => {
-    const result = await ask("/api/theme_chat", order);
+    const result = await ask("/api/news_chat", order);
     if (result.reply) {
       view.chatReplies.push(result.reply);   // 방금 주고받은 것이 아래로
       byId("chat-message").value = "";

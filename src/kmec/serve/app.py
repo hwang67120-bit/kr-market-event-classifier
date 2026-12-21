@@ -35,6 +35,7 @@ from kmec.pipelines.filings_cycle import (
 from kmec.pipelines.label_llm import run_llm_labeling
 from kmec.pipelines.label_rules import FILING_SOURCE
 from kmec.pipelines.theme_ask import AskResult, ask_titles, one_line, read_theme_choices
+from kmec.pipelines import news_chat
 from kmec.pipelines.theme_chat import ChatReply, ChatResult, chat
 from kmec.serve.code_tests import CodeTestReport, run_code_tests
 from kmec.serve.status import LLM_LABELS_PER_CLICK, read_status
@@ -150,6 +151,19 @@ def _chat_result_for_page(result: ChatResult) -> dict:
     return {"model": result.model, "stop_reason": result.stop_reason, "reply": reply}
 
 
+def _news_chat_result_for_page(result: news_chat.ChatResult) -> dict:
+    """새 대화의 답. 화면이 쓰는 이름은 옛 대화의 답과 같게 둔다 (message, text, found)."""
+    reply = result.reply
+    if reply is None:
+        return {"model": result.model, "stop_reason": result.stop_reason, "reply": None}
+    found = [{"date": news.pub_date.isoformat(), "company": news.company, "title": news.title}
+             for news in reply.found]
+    return {"model": result.model, "stop_reason": None,
+            "reply": {"message": reply.message, "kind": reply.kind, "text": reply.text, "found": found,
+                      "found_count": reply.found_count, "checked": reply.checked,
+                      "not_understood": reply.understood.not_understood}}
+
+
 @contextmanager
 def _one_at_a_time(busy: threading.Lock) -> Iterator[None]:
     if not busy.acquire(blocking=False):
@@ -222,6 +236,15 @@ def _add_working_routes(app: FastAPI, settings: Settings,
             except ValueError as error:   # 말이 없거나 너무 김, 모르는 자료 종류: 아무것도 묻지 않았다
                 raise HTTPException(status_code=400, detail=str(error)) from error
         return _chat_result_for_page(result)
+
+    @app.post("/api/news_chat", dependencies=[Depends(_require_json)])
+    def news_chat_route(order: ChatOrder) -> dict:
+        with _one_at_a_time(app.state.busy):
+            try:
+                result = news_chat.chat(settings_for(settings, order.dataset), _message_to_answer(order.message))
+            except ValueError as error:   # 말이 없거나 너무 김, 모르는 자료 종류: 아무것도 묻지 않았다
+                raise HTTPException(status_code=400, detail=str(error)) from error
+        return _news_chat_result_for_page(result)
 
     @app.post("/api/tests", dependencies=[Depends(_require_json)])
     def tests() -> dict:

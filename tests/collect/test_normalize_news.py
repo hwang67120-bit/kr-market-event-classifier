@@ -1,25 +1,24 @@
 """뉴스 원본 → 문서. 아래 제목은 모두 지어낸 것이다."""
-from dataclasses import replace
 from datetime import date, datetime, time, timedelta, timezone
 
 import pytest
 
+from kmec.collect.checks import verify_counts
 from kmec.collect.normalize import (
+    RETIRED_REASONS,
     Exclusion,
     clean_news_title,
-    news_converter,
     news_document,
     normalize,
 )
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.stocks import Stock
-from kmec.store.db import connect, excluded_by_reason, iter_documents
+from kmec.store.db import add_excluded, connect, excluded_by_reason, iter_documents
 from kmec.store.raw_files import append_raw
 
 SEOUL = timezone(timedelta(hours=9))
 CAR = Stock("000001", "시험자동차", "시험차", lookalikes=("시험차증권",))
 MAKER = Stock("000002", "시험전자", "시험전자")
-LISTED_STOCKS = {CAR.code: CAR}
 T1 = datetime(2026, 1, 6, 0, 0, tzinfo=timezone.utc)
 
 
@@ -33,8 +32,7 @@ def raw(stock=CAR, title="시험차, 신차 출시", number=1, published_at="202
     return f"{stock.code}:{link}", payload
 
 
-def convert(key, payload):
-    return news_document(key, payload, LISTED_STOCKS)
+convert = news_document
 
 
 # ── 제목 다듬기 ───────────────────────────────────────────────────────────────
@@ -56,7 +54,7 @@ def test_decorations_are_removed_and_nothing_else(given, cleaned):
 
 # ── 한 건 바꾸기 ──────────────────────────────────────────────────────────────
 
-def test_an_article_naming_the_company_becomes_a_document():
+def test_an_article_becomes_a_document_of_the_searched_stock():
     key, payload = raw(title="<b>시험차</b>, &quot;신차&quot; 출시")
     assert convert(key, payload) == Document(
         doc_id=news_doc_id("000001", "https://news.example.invalid/read/1"), source="news",
@@ -71,57 +69,23 @@ def test_date_and_time_are_korean_whatever_the_stored_timezone():
 
 
 @pytest.mark.parametrize("title", [
-    "시험자동차, 주주총회 소집",              # 검색어가 아닌 정식 이름
-    "오늘 시험차가 공장을 열었다",            # 조사가 붙음
-    "시험차·시험차증권, 같은 날 주주총회",     # 비슷한 다른 이름과 함께
-    "[단독] 시험차 임원 인사",
+    "코스피 상승 마감",                # 회사 이름이 없는 시장 기사
+    "시험전자, 공급계약 체결",          # 다른 회사 기사
+    "시험차증권, 대표이사 선임",        # 비슷한 다른 이름만 있는 기사
 ])
-def test_titles_that_name_the_company_are_kept(title):
-    assert isinstance(convert(*raw(title=title)), Document)
+def test_titles_that_do_not_name_the_company_also_become_documents(title):
+    """제목이 그 회사를 다루는지는 정제에서 가리지 않는다. 읽을 때 종목 연관성으로 가른다."""
+    document = convert(*raw(title=title))
+    assert (document.stock_code, document.title) == ("000001", title)
 
 
-@pytest.mark.parametrize("title, exclusion", [
-    ("코스피 상승 마감", Exclusion("no_company_name")),
-    ("시험 차량 판매 증가", Exclusion("no_company_name")),
-    ("시험전자, 공급계약 체결", Exclusion("no_company_name")),                  # 다른 회사 기사
-    ("시험차증권, 대표이사 선임", Exclusion("other_company_name", "시험차증권")),
-    ("<b>시험차</b>증권, 유상증자", Exclusion("other_company_name", "시험차증권")),  # 꼬리표로 쪼개져 있어도
-    ("<b></b>", Exclusion("empty_title")),
-    ("  \n ", Exclusion("empty_title")),
-])
-def test_titles_that_do_not_name_the_company_are_excluded_with_a_reason(title, exclusion):
-    assert convert(*raw(title=title)) == exclusion
+@pytest.mark.parametrize("title", ["<b></b>", "  \n "])
+def test_an_empty_title_is_excluded(title):
+    assert convert(*raw(title=title)) == Exclusion("empty_title")
 
 
-def test_lookalikes_apply_only_to_their_own_stock():
-    """목록에 없는 종목은 비슷한 다른 이름 없이 본다."""
-    key, payload = raw(stock=MAKER, title="시험전자서비스, 운영 시간 변경")
-    assert isinstance(convert(key, payload), Document)
-    listed = {MAKER.code: replace(MAKER, lookalikes=("시험전자서비스",))}
-    assert news_document(key, payload, listed) == Exclusion("other_company_name", "시험전자서비스")
-
-
-def test_aliases_in_the_stock_list_count_as_the_company_name():
-    key, payload = raw(title="<b>시차</b>, 공장 증설 결정")
-    assert convert(key, payload) == Exclusion("no_company_name")              # 적어 두지 않으면 이름이 아니다
-    listed = {CAR.code: replace(CAR, aliases=("시차",))}
-    assert news_document(key, payload, listed).title == "시차, 공장 증설 결정"
-    assert news_document(*raw(title="시험차증권, 유상증자"), listed) \
-        == Exclusion("other_company_name", "시험차증권")                        # 비슷한 다른 이름은 그대로 뺀다
-    other = raw(stock=MAKER, title="시차, 공장 증설 결정")
-    assert news_document(*other, listed) == Exclusion("no_company_name")      # 다른 종목의 줄인 이름은 쓰지 않는다
-
-
-def test_the_company_name_and_query_come_from_the_record_not_the_list():
-    """종목 목록의 이름이 나중에 바뀌어도, 받을 때 적어 둔 이름과 검색어로 본다."""
-    renamed = {CAR.code: replace(CAR, name="새이름자동차", query="새이름차")}
-    assert isinstance(news_document(*raw(title="시험차, 신차 출시"), renamed), Document)
-    assert news_document(*raw(title="새이름차, 신차 출시"), renamed) == Exclusion("no_company_name")
-
-
-def test_a_blank_query_falls_back_to_the_company_name():
-    assert isinstance(convert(*raw(title="시험자동차 공시", query="  ")), Document)
-    assert convert(*raw(title="아무 제목", query="  ")) == Exclusion("no_company_name")   # 빈 검색어는 어디에도 없다
+def test_the_query_is_not_used_but_must_be_there():
+    assert isinstance(convert(*raw(title="아무 제목", query="  ")), Document)
 
 
 @pytest.mark.parametrize("name", ["stock_code", "corp_name", "query", "title", "link", "published_at"])
@@ -160,16 +124,6 @@ def test_the_summary_field_is_not_needed_and_extra_fields_are_ignored():
     assert isinstance(convert(key, payload), Document)
 
 
-def test_news_converter_takes_aliases_and_lookalikes_from_the_stock_list():
-    with_alias = news_converter([replace(CAR, aliases=("시차",)), MAKER])
-    assert isinstance(with_alias(*raw(title="시차, 공장 증설 결정")), Document)
-    convert_with_list = news_converter([CAR, MAKER])
-    assert convert_with_list(*raw(title="시차, 공장 증설 결정")) == Exclusion("no_company_name")
-    assert convert_with_list(*raw(title="시험차증권 유상증자")) == Exclusion("other_company_name", "시험차증권")
-    assert isinstance(convert_with_list(*raw(title="시험차 신차")), Document)
-    assert isinstance(news_converter([])(*raw(title="시험차증권 유상증자")), Document)   # 목록이 없으면 가리지 못한다
-
-
 # ── 원본 전체 ─────────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -184,29 +138,55 @@ def conn(tmp_path):
     connection.close()
 
 
-def test_news_raw_records_become_documents_or_exclusions(raw_dir, conn):
-    day = date(2026, 1, 5)
-    append_raw(raw_dir, "news", day, [
-        raw(title="시험차, 신차 출시", number=1),
-        raw(title="코스피 상승 마감", number=2),
-        raw(title="시험차증권, 대표이사 선임", number=3),
-        raw(stock=MAKER, title="시험전자·시험차, 공동 개발", number=4),
-        raw(title="시험전자·시험차, 공동 개발", number=4),        # 같은 기사가 두 종목에 걸림
-    ], T1)
-    result = normalize(conn, raw_dir, "news", news_converter([CAR, MAKER]))
-    assert (result.raw_keys, result.documents_new, result.excluded_new) == (5, 3, 2)
-    assert excluded_by_reason(conn, "news") == {"no_company_name": 1, "other_company_name": 1}
+RECORDS = [
+    raw(title="시험차, 신차 출시", number=1),
+    raw(title="코스피 상승 마감", number=2),
+    raw(title="시험차증권, 대표이사 선임", number=3),
+    raw(stock=MAKER, title="시험전자·시험차, 공동 개발", number=4),
+    raw(title="시험전자·시험차, 공동 개발", number=4),        # 같은 기사가 두 종목에 걸림
+    raw(title="<b></b>", number=5),
+]
+
+
+def test_every_news_record_with_a_title_becomes_a_document(raw_dir, conn):
+    append_raw(raw_dir, "news", date(2026, 1, 5), RECORDS, T1)
+    result = normalize(conn, raw_dir, "news")
+    assert (result.raw_keys, result.documents_new, result.excluded_new) == (6, 5, 1)
+    assert result.excluded_released == 0
+    assert excluded_by_reason(conn, "news") == {"empty_title": 1}
     documents = list(iter_documents(conn, source="news"))
     assert sorted((d.stock_code, d.title) for d in documents) == [
         ("000001", "시험전자·시험차, 공동 개발"), ("000001", "시험차, 신차 출시"),
+        ("000001", "시험차증권, 대표이사 선임"), ("000001", "코스피 상승 마감"),
         ("000002", "시험전자·시험차, 공동 개발")]
-    assert len({d.doc_id for d in documents}) == 3                  # 종목마다 문서가 따로다
+    assert len({d.doc_id for d in documents}) == 5                  # 종목마다 문서가 따로다
 
-    again = normalize(conn, raw_dir, "news", news_converter([CAR, MAKER]))
-    assert (again.documents_new, again.documents_existing, again.excluded_existing) == (0, 3, 2)
+    again = normalize(conn, raw_dir, "news")
+    assert (again.documents_new, again.documents_existing, again.excluded_existing) == (0, 5, 1)
 
 
-def test_news_cannot_be_normalized_without_a_converter(raw_dir, conn):
-    """뉴스는 종목 목록이 있어야 가릴 수 있다. 정제 함수를 넘기지 않으면 멈춘다."""
-    with pytest.raises(ValueError):
+def test_records_excluded_by_a_retired_rule_become_documents(raw_dir, conn):
+    """그전 규칙(제목에 회사 이름이 없으면 뺌)으로 빼 둔 원본은, 다시 정제하면 문서가 된다."""
+    append_raw(raw_dir, "news", date(2026, 1, 5), RECORDS, T1)
+    assert RETIRED_REASONS == {"no_company_name", "other_company_name"}
+    add_excluded(conn, "news", RECORDS[1][0], "no_company_name")
+    add_excluded(conn, "news", RECORDS[2][0], "other_company_name", "시험차증권")
+
+    result = normalize(conn, raw_dir, "news")
+    assert (result.documents_new, result.excluded_released, result.excluded_new) == (5, 2, 1)
+    assert excluded_by_reason(conn, "news") == {"empty_title": 1}
+    assert verify_counts(conn, raw_dir, "news")["documents"] == 5       # 원본 6 = 문서 5 + 뺀 것 1
+
+    again = normalize(conn, raw_dir, "news")
+    assert (again.documents_new, again.excluded_released, again.documents_existing) == (0, 0, 5)
+
+
+def test_a_record_excluded_for_another_reason_stays_excluded(raw_dir, conn):
+    """없앤 규칙이 아닌 사유로 뺀 원본을 문서로 만들려 하면, 덮어쓰지 않고 멈춘다."""
+    from kmec.store.db import Conflict
+    append_raw(raw_dir, "news", date(2026, 1, 5), RECORDS[:1], T1)
+    add_excluded(conn, "news", RECORDS[0][0], "empty_title")
+    with pytest.raises(Conflict):
         normalize(conn, raw_dir, "news")
+    assert excluded_by_reason(conn, "news") == {"empty_title": 1}
+    assert list(iter_documents(conn, source="news")) == []

@@ -15,7 +15,7 @@ from kmec.domain.settings import load_settings
 from kmec.pipelines import normalize as normalize_pipeline
 from kmec.pipelines.collect import collect_dart
 from kmec.pipelines.normalize import normalize_source
-from kmec.store.db import connect, count_documents
+from kmec.store.db import add_excluded, connect, count_documents
 from kmec.store.raw_files import CorruptRawFile, append_raw, raw_file
 from kmec.store.runs import last_run
 
@@ -138,33 +138,54 @@ def news_raw(number, title):
         "link": link, "originallink": link, "published_at": "2026-01-02T10:00:00+09:00"}
 
 
-def test_news_is_normalized_with_the_stock_list(repo, settings, conn, capsys):
+def test_news_is_normalized_and_counted_by_relation(repo, settings, conn, capsys):
     (repo / "configs" / "stocks.toml").write_text(NEWS_STOCKS, encoding="utf-8")
     append_raw(settings.raw_dir, "news", D1, [
         news_raw(1, "<b>시험차</b>, 신차 출시"), news_raw(2, "코스피 상승 마감"),
         news_raw(3, "시험차증권, 유상증자 결정"), news_raw(4, "시차, 공장 증설 결정")], NOW)
     counts = normalize_source(settings, conn, "news", now=lambda: NOW)
-    assert counts["check"] == {
-        "raw_keys": 4, "documents": 2, "excluded": 2,
-        "excluded_by_reason": {"no_company_name": 1, "other_company_name": 1}}
+    # 제목에 회사 이름이 없어도 문서가 된다. 빼는 것이 없다.
+    assert counts["check"] == {"raw_keys": 4, "documents": 4, "excluded": 0, "excluded_by_reason": {}}
     assert counts["raw"]["blank"] == {"stock_code": 0, "corp_name": 0, "title": 0, "link": 0}
-    # 어떤 기준으로 가렸는지 실행 기록에 남는다.
+    # 종목 연관성은 종목 목록(줄인 이름 "시차", 비슷한 다른 이름 "시험차증권")으로 센다.
+    assert counts["by_relation"] == {"direct": 2, "unknown": 2}
     assert last_run(conn, "normalize_news")["config"] == {
-        "source": "news", "aliases": {"000001": ["시차"]}, "lookalikes": {"000001": ["시험차증권"]}}
+        "source": "news", "retired_reasons": ["no_company_name", "other_company_name"]}
     assert count_documents(conn, "dart") == 0
     conn.close()
 
     assert normalize_pipeline.main(["news", "--stocks", "000001"]) == 0
     out = capsys.readouterr().out
-    assert "검사 통과: 원본 4 = 문서 2 + 뺀 것 2" in out
-    assert "뺀 사유 no_company_name: 1" in out and "뺀 사유 other_company_name: 1" in out
-    assert "000001 시험자동차: 2" in out
+    assert "검사 통과: 원본 4 = 문서 4 + 뺀 것 0" in out
+    assert "종목 연관성 직접 관련: 2" in out and "종목 연관성 종목 미확인: 2" in out
+    assert "000001 시험자동차: 4" in out
+    assert "빼 두었다가" not in out
+
+
+def test_news_excluded_by_the_old_rule_is_moved_to_documents_and_reported(repo, settings, capsys):
+    """그전 규칙으로 빼 둔 원본이 있는 DB에서 돌리면, 문서로 옮기고 몇 건인지 적는다."""
+    (repo / "configs" / "stocks.toml").write_text(NEWS_STOCKS, encoding="utf-8")
+    records = [news_raw(1, "시험차, 신차 출시"), news_raw(2, "코스피 상승 마감")]
+    append_raw(settings.raw_dir, "news", D1, records, NOW)
+    conn = connect(settings.db_file)
+    add_excluded(conn, "news", records[1][0], "no_company_name")
+    conn.close()
+
+    assert normalize_pipeline.main(["news"]) == 0
+    out = capsys.readouterr().out
+    assert "그전 규칙으로 빼 두었다가 이번에 문서가 된 것: 1" in out
+    assert "검사 통과: 원본 2 = 문서 2 + 뺀 것 0" in out
+    conn = connect(settings.db_file)
+    assert last_run(conn, "normalize_news")["counts"]["excluded_released"] == 1
+    conn.close()
 
 
 def test_the_filing_run_record_keeps_its_shape(settings, conn):
     collect_two_days(settings, conn)
     normalize_source(settings, conn, "dart", now=lambda: NOW)
-    assert last_run(conn, "normalize_dart")["config"] == {"source": "dart"}
+    assert last_run(conn, "normalize_dart")["config"] == {
+        "source": "dart", "retired_reasons": ["no_company_name", "other_company_name"]}
+    assert "by_relation" not in last_run(conn, "normalize_dart")["counts"]     # 종목 연관성은 뉴스에만 있다
 
 
 @pytest.mark.parametrize("argv", [[], ["prices"], ["dart", "--unknown"]])

@@ -3,7 +3,8 @@
 지키는 것:
 - 원본 한 건은 문서가 되거나, 사유와 함께 뺀 목록에 들어간다. 둘 다이거나 둘 다 아닐 수 없다.
   (원본 건수 = 문서 건수 + 뺀 건수)
-- 이미 들어간 문서, 뺀 기록은 다른 내용으로 덮어쓰지 않는다.
+- 이미 들어간 문서, 뺀 기록은 다른 내용으로 덮어쓰지 않는다. 뺀 기록은 그 사유의 규칙을 없앴을 때만
+  지우고 문서로 옮긴다 (release_excluded).
 - DB 파일은 자기 디스크에 둔다. 공유 폴더에 두지 않는다.
 - 표 구성을 바꿀 때는 있던 표를 고치지 않고 새 판에 더한다. 옛 판의 파일은 열 때 새 판으로 올린다.
 
@@ -111,8 +112,33 @@ CREATE TABLE theme_confirmation (
 ) STRICT;
 """
 
+# 4판(2026-12-22): 뉴스 태그. 뉴스 제목이 다루는 산업과 주제에 붙인 이름표 (docs/design.md 23번).
+# 문서 하나에 태그가 여러 개 붙거나 하나도 붙지 않을 수 있어서 표가 둘이다.
+# news_tagging 은 "이 문서에 태그를 붙여 보았다"는 표시이고, news_tag 는 붙은 태그 하나하나다.
+# 태그가 하나도 붙지 않은 문서도 news_tagging 에는 있다. 그래야 아직 붙여 보지 않은 문서와 구별된다.
+_TABLES_OF_VERSION_4 = """
+CREATE TABLE news_tagging (
+    doc_id          TEXT NOT NULL REFERENCES document (doc_id),
+    tagger          TEXT NOT NULL,
+    unread_answers  INTEGER NOT NULL CHECK (unread_answers >= 0),
+    run_id          INTEGER REFERENCES run (run_id),
+    created_at      TEXT NOT NULL,
+    PRIMARY KEY (doc_id, tagger)
+) STRICT;
+
+CREATE TABLE news_tag (
+    doc_id  TEXT NOT NULL,
+    tagger  TEXT NOT NULL,
+    upper   TEXT NOT NULL CHECK (upper <> ''),
+    detail  TEXT NOT NULL,
+    PRIMARY KEY (doc_id, tagger, upper, detail),
+    FOREIGN KEY (doc_id, tagger) REFERENCES news_tagging (doc_id, tagger)
+) STRICT;
+CREATE INDEX news_tag_by_tag ON news_tag (tagger, upper, detail);
+"""
+
 # 판마다 더한 표. 앞에서부터 차례로 만들면 지금 판의 표 구성이 된다. 이미 적은 판은 고치지 않는다.
-_TABLES_BY_VERSION = (_TABLES_OF_VERSION_1, _TABLES_OF_VERSION_2, _TABLES_OF_VERSION_3)
+_TABLES_BY_VERSION = (_TABLES_OF_VERSION_1, _TABLES_OF_VERSION_2, _TABLES_OF_VERSION_3, _TABLES_OF_VERSION_4)
 SCHEMA_VERSION = len(_TABLES_BY_VERSION)
 
 
@@ -311,6 +337,20 @@ def add_excluded(conn: sqlite3.Connection, source: str, raw_key: str,
         conn.execute("INSERT INTO excluded VALUES (?, ?, ?, ?)", (source, raw_key, reason, detail))
     except sqlite3.IntegrityError as error:
         raise ValueError(f"뺀 기록을 넣을 수 없습니다: {error}") from error
+    return True
+
+
+def release_excluded(conn: sqlite3.Connection, source: str, raw_key: str,
+                     retired_reasons: frozenset[str]) -> bool:
+    """뺀 원본의 사유가 없앤 규칙의 것이면 뺀 목록에서 지운다. 지웠으면 True.
+
+    지운 원본은 곧바로 문서로 넣어야 한다 (원본 = 문서 + 뺀 것). 다른 사유로 뺀 원본은 건드리지 않는다.
+    """
+    existing = conn.execute("SELECT reason FROM excluded WHERE source = ? AND raw_key = ?",
+                            (source, raw_key)).fetchone()
+    if existing is None or existing["reason"] not in retired_reasons:
+        return False
+    conn.execute("DELETE FROM excluded WHERE source = ? AND raw_key = ?", (source, raw_key))
     return True
 
 
