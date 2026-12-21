@@ -1,0 +1,99 @@
+{
+ "what": "실제 자료(data/kmec.db)의 뉴스에 label_theme 을 돌려 붙인 테마 라벨. 제목은 싣지 않는다.",
+ "measured_on": "2026-12-21",
+ "llm_server": "Ollama 0.40.25",
+ "run": {
+  "status": "ok",
+  "started_at": "2026-12-21T11:52:16.683656+00:00",
+  "finished_at": "2026-12-21T11:57:34.526075+00:00",
+  "code_commit": "a6eedfe139276b8a5f123a03564ed41a2f2a2eb3+dirty",
+  "code_commit_note": "+dirty 는 저장소 폴더에 깃에 넣지 않은 파일(결과.txt)이 하나 있어서 붙었다. 코드는 커밋 그대로다.",
+  "config": {
+   "bucket_prompt_version": 1,
+   "buckets": [
+    "태양광",
+    "풍력",
+    "수력",
+    "태양열",
+    "천연에너지 일반",
+    "원자력·수소",
+    "관계없음"
+   ],
+   "first_question": "오늘 날씨 어때?",
+   "labeler": "llm:qwen2.5-latest:p1",
+   "limit": null,
+   "max_output_tokens": 40,
+   "model": "qwen2.5:latest",
+   "num_ctx": 2048,
+   "question_fingerprint": "03d775e9a50a",
+   "source": "news",
+   "theme_group": "097f3e104b5a",
+   "traps_file": "theme_traps_1.toml"
+  },
+  "counts": {
+   "by_bucket": {
+    "parse_fail": 0,
+    "관계없음": 791,
+    "수력": 3,
+    "원자력·수소": 51,
+    "천연에너지 일반": 9,
+    "태양광": 4,
+    "태양열": 0,
+    "풍력": 12
+   },
+   "labeled": 870,
+   "model_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+   "parse_fail": 0,
+   "remaining": 0,
+   "seconds": 317.7
+  }
+ },
+ "compared_with": "copy-of-real-news-qwen2.5-latest-p1.json (같은 날 사본에 붙인 것, 같은 조건, 같은 순서)",
+ "documents_compared": 870,
+ "documents_with_another_bucket": [],
+ "labels": "문서마다 붙은 칸은 위 사본의 파일과 870건이 모두 같아서 다시 싣지 않는다.",
+ "chat_check": [
+  {
+   "message": "햇빛으로 전기 만드는 회사 있어?",
+   "times": 2,
+   "theme": "태양광",
+   "looked": 870,
+   "found": 4,
+   "shown": 4,
+   "shown_right": 3
+  },
+  {
+   "message": "원자력 발전소 회사 찾아줘",
+   "times": 1,
+   "theme": "원자력·수소",
+   "looked": 870,
+   "found": 51,
+   "shown": 20,
+   "shown_right": 2
+  },
+  {
+   "message": "바람으로 전기 만드는 회사 뭐 있어?",
+   "times": 1,
+   "theme": "풍력",
+   "looked": 870,
+   "found": 12,
+   "shown": 12,
+   "shown_right": 0
+  },
+  {
+   "message": "지붕에 물 데우는 장치 만드는 곳",
+   "times": 1,
+   "theme": "태양열",
+   "looked": 870,
+   "found": 0,
+   "shown": 0,
+   "shown_right": 0
+  },
+  {
+   "message": "지금 찾은 뉴스에 뭐가 있는지 정리해서 말해줘",
+   "times": 1,
+   "theme": null,
+   "kind": "not_understood"
+  }
+ ]
+}
