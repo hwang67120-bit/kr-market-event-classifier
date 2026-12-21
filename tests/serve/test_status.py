@@ -171,7 +171,9 @@ def test_key_is_reported_without_its_value(settings, monkeypatch):
 
 # ── LLM 라벨 ──────────────────────────────────────────────────────────────────
 
-LLM_LABELER = "llm:qwen2.5-latest:p1"
+# configs/base.toml 의 [llm] 에 적힌 모델과 그 모델의 라벨러 이름. 설정의 모델을 바꾸면 여기도 바꾼다
+LLM_MODEL = "qwen3:8b"
+LLM_LABELER = "llm:qwen3-8b:p1"
 
 
 def add_llm_labels(settings, choose) -> None:
@@ -189,7 +191,7 @@ def add_llm_labels(settings, choose) -> None:
 
 def test_llm_status_before_anything_ran(settings):
     assert read_status(settings, DEMO)["llm"] == {
-        "labeler": LLM_LABELER, "model": "qwen2.5:latest", "server": "http://127.0.0.1:11434",
+        "labeler": LLM_LABELER, "model": LLM_MODEL, "server": "http://127.0.0.1:11434",
         "labels_per_click": 50, "state": "never", "finished_at": None, "error": None,
         "labels": 0, "parse_fail": 0, "remaining": 0, "same_as_rules": 0, "compared": 0,
     }

@@ -36,6 +36,7 @@ from kmec.domain.theme_traps import (
 from kmec.label.llm import LlmClient
 from kmec.label.ollama_client import (
     FIXED_SEED,
+    THINKS_BEFORE_ANSWERING,
     LlmRequestRejected,
     LlmUnavailable,
     OllamaEmbedder,
@@ -314,6 +315,7 @@ def _conditions(settings: Settings, traps_file: Path, trap_set: ThemeTrapSet, mo
         "traps": {expect: trap_set.count(expect) for expect in (KEEP, DROP, UNDECIDED)},
         "model": llm.model, "model_digest": model_digest, "num_ctx": llm.num_ctx,
         "max_output_tokens": llm.max_output_tokens, "seed": FIXED_SEED,
+        "think": THINKS_BEFORE_ANSWERING,
         "bucket_prompt": {"version": bucket_prompt.version, "fingerprint": bucket_prompt.fingerprint},
     }
     if yes_no_prompt is not None:

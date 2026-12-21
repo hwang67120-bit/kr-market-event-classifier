@@ -252,6 +252,7 @@ def test_saving_writes_document_numbers_but_no_titles(repo, server, capsys):
     assert (conditions["traps_file"], conditions["documents_not_in_db"]) == ("real_title_traps_9.toml", 0)
     assert (conditions["model"], conditions["model_digest"]) == ("fake-model:1b", "sha256:fake-digest")
     assert (conditions["num_ctx"], conditions["max_output_tokens"], conditions["seed"]) == (2048, 40, 0)
+    assert conditions["think"] is False
     assert conditions["bucket_prompt"]["version"] == 1 and len(conditions["bucket_prompt"]["fingerprint"]) == 12
     seen, unseen = record["parts"]
     assert (seen["part"], seen["right"], seen["total"]) == (SEEN, 2, 2)

@@ -388,6 +388,7 @@ def test_saving_writes_the_result_under_the_results_folder(repo, server, capsys)
     assert conditions["traps"] == {KEEP: 2, DROP: 2, UNDECIDED: 1}
     assert (conditions["model"], conditions["model_digest"]) == ("fake-model:1b", "sha256:fake-digest")
     assert (conditions["num_ctx"], conditions["max_output_tokens"], conditions["seed"]) == (2048, 40, 0)
+    assert conditions["think"] is False
     assert conditions["bucket_prompt"]["version"] == 1 and len(conditions["bucket_prompt"]["fingerprint"]) == 12
     assert "yes_no_prompt" not in conditions and "embedding_model" not in conditions
     assert [len(method["outcomes"]) for method in record["methods"]] == [5]

@@ -41,8 +41,9 @@ max_requests_per_day = 1000
 [llm]
 # LLM 서버(Ollama)의 주소. LLM이 다른 컴퓨터에 있으면 configs/local.toml 에 그 컴퓨터의 주소를 적는다.
 base_url = "http://127.0.0.1:11434"
-# 라벨을 붙일 모델. 라벨러 이름에 들어간다 (예: llm:qwen2.5-latest:p1).
-model = "qwen2.5:latest"
+# 라벨을 붙일 모델. 라벨러 이름에 들어간다 (예: llm:qwen3-8b:p1).
+# 2026-12-21에 qwen2.5:latest 에서 바꿨다. 여섯 모델을 같은 문제로 견준 결과는 docs/design.md 21번.
+model = "qwen3:8b"
 # 프롬프트(모델에게 주는 지시문)의 판. configs/prompts/label_p<판>.toml 을 읽는다.
 prompt_version = 1
 # 문맥 길이: 모델이 한 번에 읽는 글의 양(토큰). 적지 않으면 서버 기본값으로 돌아 결과가 달라질 수 있다.

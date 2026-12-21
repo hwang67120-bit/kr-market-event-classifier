@@ -46,6 +46,7 @@ def test_the_request_fixes_everything_that_could_change_the_answer(server):
                      {"role": "user", "content": "제목: 유상증자 결정"}],
         "stream": False,
         "format": SHAPE,
+        "think": False,
         "options": {"temperature": 0, "seed": FIXED_SEED, "num_ctx": 1024, "num_predict": 16},
         "keep_alive": 0,
     }

@@ -4,6 +4,8 @@
 - 온도 0, 시드 고정.
 - 문맥 길이와 답의 최대 길이를 물을 때마다 직접 적는다. 서버 기본값에 기대지 않는다.
 - 답의 모양(JSON 틀)을 함께 보낸다. 서버는 그 모양으로만 답한다.
+- 답하기 전에 생각을 적지 않게 한다. 생각을 적는 모델은 짧은 답 길이를 생각에 다 써서 답이 비어 온다
+  (docs/troubleshooting.md 4번).
 - 실행마다 모델을 내렸다가, 늘 같은 물음을 맨 처음에 보낸다 (FixedStartClient, docs/troubleshooting.md 1번).
 
 글을 벡터(숫자 줄)로 바꾸는 일도 같은 서버에 묻는다 (OllamaEmbedder).
@@ -17,6 +19,7 @@ from dataclasses import dataclass, field
 
 USER_AGENT = "kmec-labeler"
 FIXED_SEED = 0
+THINKS_BEFORE_ANSWERING = False   # 모델이 답하기 전에 생각을 적는가. 생각을 적지 않는 모델에는 보내도 달라지는 것이 없다
 _MAX_REASON_CHARS = 200
 
 
@@ -105,6 +108,7 @@ class OllamaClient:
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "stream": False,              # 답을 조각조각 받지 않고 한 번에 받는다
             "format": answer_shape,
+            "think": THINKS_BEFORE_ANSWERING,
             "options": {"temperature": 0, "seed": FIXED_SEED, "num_ctx": self.num_ctx,
                         "num_predict": self.max_output_tokens},
             "keep_alive": self.keep_alive_seconds,

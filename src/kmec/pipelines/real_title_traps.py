@@ -42,7 +42,7 @@ from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, loa
 from kmec.domain.theme_traps import InvalidThemeTraps, load_theme_traps
 from kmec.domain.themes import UNRELATED_BUCKET, ThemeGroup
 from kmec.label.llm import LlmClient
-from kmec.label.ollama_client import FIXED_SEED
+from kmec.label.ollama_client import FIXED_SEED, THINKS_BEFORE_ANSWERING
 from kmec.label.theme_llm import ChoiceQuestion, ThemePrompt, ask, bucket_question, load_theme_prompt
 from kmec.pipelines.label_llm import make_llm_client, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
@@ -232,6 +232,7 @@ def _conditions(settings: Settings, traps_file: Path, missing: int, model_digest
         "traps_file": traps_file.name, "documents_not_in_db": missing,
         "model": llm.model, "model_digest": model_digest, "num_ctx": llm.num_ctx,
         "max_output_tokens": llm.max_output_tokens, "seed": FIXED_SEED,
+        "think": THINKS_BEFORE_ANSWERING,
         "bucket_prompt": {"version": prompt.version, "fingerprint": prompt.fingerprint},
     }
 

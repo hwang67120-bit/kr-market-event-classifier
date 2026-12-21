@@ -136,7 +136,7 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20
 ```
 
-LLM 라벨은 로컬 LLM 서버(Ollama)를 부릅니다. 서버 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다).
+LLM 라벨은 로컬 LLM 서버(Ollama)를 부릅니다. 서버 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다). 모델은 `qwen3:8b`를 씁니다. LLM 서버가 있는 컴퓨터에서 `ollama pull qwen3:8b`로 받습니다(5.2GB).
 
 ```toml
 [llm]
