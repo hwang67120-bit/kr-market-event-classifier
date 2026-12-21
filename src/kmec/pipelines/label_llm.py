@@ -15,9 +15,10 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import partial
 
 from kmec.domain.categories import PARSE_FAIL, CategorySet, load_categories
-from kmec.domain.document import SOURCES, Document
+from kmec.domain.document import SOURCES
 from kmec.domain.label import Label
 from kmec.domain.settings import LlmSettings, Settings, find_config_dir, load_settings
 from kmec.label.llm import LlmClient, LlmLabeler, load_prompt
@@ -78,13 +79,13 @@ def require_model(client: LlmClient) -> str:
     return digest
 
 
-def _ask_until_answered(labeler: LlmLabeler, document: Document, llm: LlmSettings,
-                        sleep: Callable[[float], None]) -> Label:
-    """한 건을 묻는다. 서버에 닿지 못하면 기다렸다가 다시 묻고, 정한 횟수를 넘기면 멈춘다."""
+def ask_until_answered[Answer](ask: Callable[[], Answer], llm: LlmSettings,
+                               sleep: Callable[[float], None]) -> Answer:
+    """한 건을 묻는다(ask). 서버에 닿지 못하면 기다렸다가 다시 묻고, 정한 횟수를 넘기면 멈춘다."""
     reason = ""
     for attempt in range(1, llm.attempts + 1):
         try:
-            return labeler.label(document)
+            return ask()
         except LlmUnavailable as error:
             reason = str(error)
         if attempt < llm.attempts:
@@ -135,7 +136,7 @@ def label_documents_by_llm(settings: Settings, conn: sqlite3.Connection, categor
         counts["model_digest"] = require_model(labeler.client)
         started = timer()
         for document in documents_without_label(conn, labeler.labeler, source, limit):
-            label = _ask_until_answered(labeler, document, llm, sleep)
+            label = ask_until_answered(partial(labeler.label, document), llm, sleep)
             _save_label(conn, run, label, now())
             counts["seconds"] = round(timer() - started, 2)
         counts["remaining"] = count_documents_without_label(conn, labeler.labeler, source)

@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.domain.theme_traps import InvalidThemeTraps, ThemeTrapSet, load_theme_traps
-from kmec.label.llm import LlmClient
+from kmec.label.llm import LlmClient, labeler_name
 from kmec.label.theme_llm import ChoiceQuestion, ask, bucket_question, load_theme_prompt, yes_no_question
 from kmec.pipelines.label_llm import make_llm_client, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
@@ -80,9 +80,15 @@ class ThemeAsker:
     client: LlmClient
     target: str
     choices: ThemeChoices
+    theme_group: str                # 묶음의 지문. 칸의 이름이나 설명이 바뀌면 달라진다
     bucket_prompt_version: int
     bucket: ChoiceQuestion
     yes_no: ChoiceQuestion | None   # 견줄 방식도 물을 때만
+
+    @property
+    def labeler(self) -> str:
+        """이 물음으로 테마 라벨을 붙일 때의 라벨러 이름. 모델이나 칸 고르기 프롬프트 판이 바뀌면 이름도 바뀐다."""
+        return labeler_name(self.client.model, self.bucket_prompt_version)
 
     def answer(self, title: str) -> TitleAnswer:
         chosen = ask(self.client, self.bucket, title)
@@ -108,8 +114,8 @@ def open_asker(settings: Settings, *, traps_number: int = DEFAULT_TRAPS, target:
         yes_no = yes_no_question(yes_no_prompt, group, target)
     client = make_llm_client(settings.llm)
     require_model(client)
-    return ThemeAsker(client, target, read_theme_choices(settings, traps_number), bucket_prompt.version,
-                      bucket_question(bucket_prompt, group, target), yes_no)
+    return ThemeAsker(client, target, read_theme_choices(settings, traps_number), group.fingerprint,
+                      bucket_prompt.version, bucket_question(bucket_prompt, group, target), yes_no)
 
 
 @dataclass(frozen=True, slots=True)

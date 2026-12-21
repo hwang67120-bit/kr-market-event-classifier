@@ -1,10 +1,11 @@
-"""정제본, 라벨, 예측, 실행 기록을 담는 DB (docs/design.md 4번).
+"""정제본, 라벨, 테마 라벨, 예측, 실행 기록을 담는 DB (docs/design.md 4번).
 
 지키는 것:
 - 원본 한 건은 문서가 되거나, 사유와 함께 뺀 목록에 들어간다. 둘 다이거나 둘 다 아닐 수 없다.
   (원본 건수 = 문서 건수 + 뺀 건수)
 - 이미 들어간 문서, 뺀 기록은 다른 내용으로 덮어쓰지 않는다.
 - DB 파일은 자기 디스크에 둔다. 공유 폴더에 두지 않는다.
+- 표 구성을 바꿀 때는 있던 표를 고치지 않고 새 판에 더한다. 옛 판의 파일은 열 때 새 판으로 올린다.
 
 한 문장씩은 바로 저장된다. 여러 건을 한 번에 넣을 때는 `with transaction(conn):`으로 묶는다.
 묶음 안에서 오류가 나면 그 묶음은 전부 취소된다.
@@ -18,12 +19,10 @@ from pathlib import Path
 
 from kmec.domain.document import SOURCES, Document
 
-SCHEMA_VERSION = 1
-
 _REASON = re.compile(r"[a-z][a-z0-9_]*")
 _SOURCE_LIST = ", ".join(f"'{s}'" for s in SOURCES)
 
-_SCHEMA = f"""
+_TABLES_OF_VERSION_1 = f"""
 CREATE TABLE document (
     doc_id      TEXT PRIMARY KEY,
     source      TEXT NOT NULL CHECK (source IN ({_SOURCE_LIST})),
@@ -80,6 +79,24 @@ CREATE TABLE prediction (
 ) STRICT;
 """
 
+# 2판(2026-12-21): 테마 라벨. 문서 하나가 한 묶음에서 어느 칸으로 갔나 (docs/design.md 18번).
+_TABLES_OF_VERSION_2 = """
+CREATE TABLE theme_label (
+    doc_id       TEXT NOT NULL REFERENCES document (doc_id),
+    theme_group  TEXT NOT NULL,
+    labeler      TEXT NOT NULL,
+    bucket       TEXT NOT NULL,
+    run_id       INTEGER REFERENCES run (run_id),
+    created_at   TEXT NOT NULL,
+    PRIMARY KEY (doc_id, theme_group, labeler)
+) STRICT;
+CREATE INDEX theme_label_by_bucket ON theme_label (theme_group, labeler, bucket);
+"""
+
+# 판마다 더한 표. 앞에서부터 차례로 만들면 지금 판의 표 구성이 된다. 이미 적은 판은 고치지 않는다.
+_TABLES_BY_VERSION = (_TABLES_OF_VERSION_1, _TABLES_OF_VERSION_2)
+SCHEMA_VERSION = len(_TABLES_BY_VERSION)
+
 
 class SchemaMismatch(RuntimeError):
     """DB 파일의 표 구성이 이 코드가 아는 것과 다르다."""
@@ -90,7 +107,7 @@ class Conflict(RuntimeError):
 
 
 def connect(db_file: Path) -> sqlite3.Connection:
-    """DB를 연다. 파일이 없으면 만들고 표를 만든다."""
+    """DB를 연다. 파일이 없으면 만들고 표를 만든다. 옛 판의 파일이면 새 판의 표를 더한다."""
     db_file = Path(db_file)
     db_file.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_file, isolation_level=None)  # 한 문장씩 바로 저장
@@ -101,15 +118,19 @@ def connect(db_file: Path) -> sqlite3.Connection:
 
 
 def _init_schema(conn: sqlite3.Connection) -> None:
+    """표 구성을 지금 판으로 맞춘다. 빈 파일이면 모든 판의 표를, 옛 판이면 그 뒤 판의 표만 만든다."""
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version == SCHEMA_VERSION:
         return
     tables = conn.execute("SELECT count(*) FROM sqlite_master WHERE type = 'table'").fetchone()[0]
-    if version != 0 or tables != 0:
+    is_empty_file = version == 0 and tables == 0
+    is_older_version = 0 < version < SCHEMA_VERSION
+    if not (is_empty_file or is_older_version):
         raise SchemaMismatch(
             f"DB의 표 구성 판이 {version}인데 이 코드는 {SCHEMA_VERSION}을 씁니다 (표 {tables}개)"
         )
-    conn.executescript(f"BEGIN;\n{_SCHEMA}\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;")
+    missing_tables = "\n".join(_TABLES_BY_VERSION[version:])
+    conn.executescript(f"BEGIN;\n{missing_tables}\nPRAGMA user_version = {SCHEMA_VERSION};\nCOMMIT;")
 
 
 @contextmanager
@@ -190,15 +211,6 @@ def iter_documents(conn: sqlite3.Connection, source: str | None = None,
         sql += " WHERE " + " AND ".join(where)
     for row in conn.execute(sql + " ORDER BY pub_date, doc_id", values):
         yield document_from_row(row)
-
-
-def latest_documents(conn: sqlite3.Connection, source: str, limit: int) -> list[Document]:
-    """그 출처의 문서를 최근 것부터 limit건까지 돌려준다."""
-    rows = conn.execute(
-        "SELECT * FROM document WHERE source = ? ORDER BY pub_date DESC, pub_time DESC, doc_id DESC LIMIT ?",
-        (source, limit),
-    )
-    return [document_from_row(row) for row in rows]
 
 
 def count_documents(conn: sqlite3.Connection, source: str) -> int:

@@ -6,6 +6,7 @@ import pytest
 
 from kmec.domain.document import Document, news_doc_id
 from kmec.store.db import (
+    _TABLES_BY_VERSION,
     SCHEMA_VERSION,
     Conflict,
     SchemaMismatch,
@@ -22,7 +23,6 @@ from kmec.store.db import (
     exclusion_reasons,
     get_document,
     iter_documents,
-    latest_documents,
     transaction,
 )
 
@@ -50,7 +50,7 @@ def table_names(connection):
 def test_connect_creates_the_folder_file_and_tables(tmp_path):
     connection = connect(tmp_path / "new" / "kmec.db")
     assert (tmp_path / "new" / "kmec.db").is_file()
-    assert table_names(connection) == {"document", "excluded", "label", "prediction", "run"}
+    assert table_names(connection) == {"document", "excluded", "label", "prediction", "run", "theme_label"}
     assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
     connection.close()
@@ -80,6 +80,54 @@ def test_an_unrelated_database_file_is_refused(tmp_path):
     other.close()
     with pytest.raises(SchemaMismatch):
         connect(tmp_path / "other.db")
+
+
+# ── 옛 판의 파일 ──────────────────────────────────────────────────────────────
+
+def make_file_of_version(path, version: int) -> None:
+    """그 판까지의 표만 있는 DB 파일을 만든다. 옛 코드가 만들어 둔 파일을 흉내 낸다."""
+    old = sqlite3.connect(path)
+    old.executescript("".join(_TABLES_BY_VERSION[:version]) + f"PRAGMA user_version = {version};")
+    old.close()
+
+
+def table_definitions(connection) -> set[str]:
+    return {row[0] for row in connection.execute("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL")}
+
+
+def test_the_table_set_is_at_its_second_version():
+    assert SCHEMA_VERSION == 2      # 판을 올리면 문서(docs/design.md 4번)도 함께 고친다
+
+
+def test_a_file_of_the_first_version_gets_the_new_table_and_keeps_its_data(tmp_path):
+    make_file_of_version(tmp_path / "kmec.db", 1)
+    old = sqlite3.connect(tmp_path / "kmec.db")
+    assert "theme_label" not in table_names(old)
+    old.execute("INSERT INTO document VALUES (?, 'dart', '20260102000001', '000000', '가나다전자', ?, '2026-01-02', NULL)",
+                (DART.doc_id, DART.title))
+    old.commit()
+    old.close()
+
+    connection = connect(tmp_path / "kmec.db")
+    assert "theme_label" in table_names(connection)
+    assert connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    assert get_document(connection, DART.doc_id) == DART           # 있던 자료는 그대로다
+    connection.close()
+
+
+def test_a_raised_file_has_the_same_tables_as_a_new_one(tmp_path):
+    make_file_of_version(tmp_path / "old.db", 1)
+    raised, new = connect(tmp_path / "old.db"), connect(tmp_path / "new.db")
+    assert table_definitions(raised) == table_definitions(new)
+    raised.close()
+    new.close()
+
+
+def test_opening_a_file_of_the_current_version_changes_nothing(tmp_path):
+    connect(tmp_path / "kmec.db").close()
+    before = (tmp_path / "kmec.db").read_bytes()
+    connect(tmp_path / "kmec.db").close()
+    assert (tmp_path / "kmec.db").read_bytes() == before
 
 
 # ── 문서 ──────────────────────────────────────────────────────────────────────
@@ -289,15 +337,3 @@ def test_documents_per_stock_counts_and_uses_the_latest_name(conn):
     assert documents_per_stock(conn, "news") == []
 
 
-def test_latest_documents_come_newest_first_up_to_the_limit(conn):
-    older = replace(NEWS, doc_id=news_doc_id("000001", "https://example.com/b"), pub_date=date(2026, 1, 2))
-    same_day_earlier = replace(NEWS, doc_id=news_doc_id("000001", "https://example.com/c"), pub_time=time(8, 0))
-    for number, document in enumerate([older, NEWS, same_day_earlier, DART]):
-        add_document(conn, document, raw_key=f"key-{number}")
-    assert latest_documents(conn, "news", 10) == [NEWS, same_day_earlier, older]
-    assert latest_documents(conn, "news", 2) == [NEWS, same_day_earlier]
-    assert latest_documents(conn, "dart", 10) == [DART]
-
-
-def test_latest_documents_of_an_empty_store_is_empty(conn):
-    assert latest_documents(conn, "news", 10) == []

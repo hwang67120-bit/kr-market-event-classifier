@@ -18,6 +18,7 @@ from kmec.serve.app import (
     create_app,
 )
 from kmec.serve.code_tests import CodeTestReport
+from kmec.pipelines.label_theme import run_theme_labeling
 from kmec.store.db import add_document, connect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -535,7 +536,7 @@ def test_chat_says_there_is_no_news_when_none_is_stored(llm_client, llm_server, 
     answer = response.json()
     assert (answer["model"], answer["stop_reason"]) == ("fake-model:1b", None)
     assert answer["reply"] == {
-        "message": WANTS_SUN, "kind": "no_news", "theme": "태양광", "looked": 0, "found": [],
+        "message": WANTS_SUN, "kind": "no_news", "theme": "태양광", "looked": 0, "found_count": 0, "found": [],
         "text": '"태양광" 이야기를 찾으시는군요. 저장된 뉴스가 없어서 알려 드릴 것이 없습니다.'}
     assert len(llm_server.chat_bodies) == 1                       # 알아듣는 물음 한 번뿐
     assert not (repo / "data").exists()                           # 아무것도 만들지 않는다
@@ -550,13 +551,31 @@ def test_chat_says_when_it_did_not_understand(llm_client, llm_server, settings):
     assert len(llm_server.chat_bodies) == 1                       # 뉴스 제목은 묻지 않았다
 
 
-def test_chat_shows_the_stored_news_of_the_theme(llm_client, llm_server, settings):
+def label_demo_news(repo, llm_server, *buckets: str) -> None:
+    """견본 자료의 뉴스에 테마 라벨을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고른 것으로 꾸민다."""
+    llm_server.chat_replies += [chose(bucket) for bucket in buckets]
+    result = run_theme_labeling(load_settings(repo / "configs").for_demo())
+    assert result.stop_reason is None and result.counts["labeled"] == len(buckets)
+    llm_server.received.clear()
+
+
+def test_chat_shows_the_stored_news_of_the_theme(llm_client, llm_server, settings, repo):
     store_demo_news(settings, "가나다, 옥상 발전 설비 수주", "라마바, 날개 공장 준공")
-    llm_server.chat_replies += [chose("태양광"), chose("풍력"), chose("태양광")]
+    label_demo_news(repo, llm_server, "태양광", "풍력")
+    llm_server.chat_replies += [chose("태양광")]
     reply = theme_chat(llm_client).json()["reply"]
-    assert (reply["kind"], reply["theme"], reply["looked"]) == ("found", "태양광", 2)
+    assert (reply["kind"], reply["theme"], reply["looked"], reply["found_count"]) == ("found", "태양광", 2, 1)
     assert reply["found"] == [{"date": "2026-01-02", "company": "회사0", "title": "가나다, 옥상 발전 설비 수주"}]
-    assert reply["text"].endswith("저장된 뉴스 가운데 최근 2건에서 1건을 찾았습니다.")
+    assert reply["text"].endswith("저장된 뉴스 2건을 모두 살펴 1건을 찾았습니다.")
+    assert len(llm_server.chat_bodies) == 1                       # 말만 물었다. 뉴스 제목은 묻지 않았다
+
+
+def test_chat_says_when_the_stored_news_have_no_theme_labels_yet(llm_client, llm_server, settings):
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주")
+    llm_server.chat_replies += [chose("태양광")]
+    reply = theme_chat(llm_client).json()["reply"]
+    assert (reply["kind"], reply["looked"], reply["found"]) == ("not_labeled", 0, [])
+    assert reply["text"].endswith("저장된 뉴스 1건을 아직 테마별로 나눠 두지 않아서 살피지 못했습니다.")
 
 
 def test_chat_reads_the_news_of_the_chosen_dataset_only(llm_client, llm_server, settings):
@@ -604,9 +623,8 @@ def test_chat_says_why_it_stopped_when_the_server_is_off(repo):
     assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"] and answer["reply"] is None
 
 
-def test_chat_gives_no_half_answer_when_the_server_goes_away(llm_client, llm_server, settings):
-    store_demo_news(settings, "가나다, 옥상 발전 설비 수주", "라마바, 날개 공장 준공")
-    llm_server.chat_replies += [chose("태양광"), chose("태양광")]     # 둘째 뉴스의 답은 준비하지 않았다
+def test_chat_gives_a_reason_when_the_server_does_not_answer_the_message(llm_client, llm_server, settings):
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주")              # 말의 답을 준비하지 않았다
     answer = theme_chat(llm_client).json()
     assert answer["reply"] is None and answer["stop_reason"]
 

@@ -141,7 +141,7 @@ def _reply_for_page(reply: ChatReply) -> dict:
     found = [{"date": news.pub_date.isoformat(), "company": news.corp_name, "title": news.title}
              for news in reply.found]
     return {"message": reply.message, "kind": reply.kind, "theme": reply.theme, "looked": reply.looked,
-            "text": reply.text, "found": found}
+            "found_count": reply.found_count, "text": reply.text, "found": found}
 
 
 def _chat_result_for_page(result: ChatResult) -> dict:

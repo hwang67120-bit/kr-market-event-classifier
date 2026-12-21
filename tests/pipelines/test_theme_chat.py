@@ -10,7 +10,16 @@ from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from kmec.domain.document import Document, dart_doc_id, news_doc_id
 from kmec.domain.settings import load_settings
 from kmec.pipelines import theme_chat
-from kmec.pipelines.theme_chat import FOUND, NEWS_PER_REPLY, NO_MATCH, NO_NEWS, NOT_UNDERSTOOD, chat
+from kmec.pipelines.label_theme import run_theme_labeling
+from kmec.pipelines.theme_chat import (
+    FOUND,
+    NEWS_SHOWN_PER_REPLY,
+    NO_MATCH,
+    NO_NEWS,
+    NOT_LABELED,
+    NOT_UNDERSTOOD,
+    chat,
+)
 from kmec.store.db import add_document, connect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -79,6 +88,17 @@ def news(*titles: str) -> list[Document]:
             for number, title in enumerate(titles)]
 
 
+def label_news(repo, server, *buckets: str, limit: int | None = None) -> None:
+    """저장된 뉴스에 테마 라벨을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고른 것으로 꾸민다.
+
+    붙이면서 서버가 받은 것은 지운다. 그 뒤에 대화가 무엇을 물었는지만 보기 위해서다.
+    """
+    server.chat_replies += replies(*buckets)
+    result = run_theme_labeling(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER, limit=limit)
+    assert result.stop_reason is None and result.counts["labeled"] == len(buckets)
+    server.received.clear()
+
+
 def reply_to(repo, message: str = WANTS_SUN):
     result = chat(load_settings(repo / "configs"), message, traps_number=TRAPS_NUMBER)
     assert result.stop_reason is None and result.model == "fake-model:1b"
@@ -101,15 +121,35 @@ def test_every_message_starts_the_model_the_same_way(repo, server):
     assert server.steps == one_message * 2
 
 
+# ── LLM에는 말 한 번에 한 번만 묻는다 ─────────────────────────────────────────
+
+def test_the_model_is_asked_about_the_message_only_never_about_news_titles(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치", "라마바, 날개 공장 준공"))
+    label_news(repo, server, "햇빛", "바람")
+    server.chat_replies += replies("햇빛")
+    assert reply_to(repo).kind == FOUND
+    assert asked(server) == [f"제목: {WANTS_SUN}"]
+
+
+def test_answering_does_not_change_the_stored_file(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛")
+    db_file = load_settings(repo / "configs").db_file
+    before = db_file.read_bytes()
+    server.chat_replies += replies("햇빛")
+    reply_to(repo)
+    assert db_file.read_bytes() == before
+
+
 # ── 가드레일 1: 알아듣지 못했으면 그렇다고 답한다 ─────────────────────────────
 
 def test_a_message_about_no_theme_is_not_understood_and_no_news_is_read(repo, server):
     store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛")
     server.chat_replies += replies("관계없음")
     reply = reply_to(repo, "요즘 뜨는 주식 알려 줘")
-    assert (reply.kind, reply.theme, reply.looked, reply.found) == (NOT_UNDERSTOOD, None, 0, ())
+    assert (reply.kind, reply.theme, reply.looked, reply.found_count, reply.found) == (NOT_UNDERSTOOD, None, 0, 0, ())
     assert reply.text == "무엇을 찾으시는지 알아듣지 못했습니다. 지금 찾을 수 있는 테마는 햇빛, 바람입니다."
-    assert asked(server) == ["제목: 요즘 뜨는 주식 알려 줘"]          # 뉴스 제목은 묻지 않았다
 
 
 def test_an_unreadable_answer_also_counts_as_not_understood(repo, server):
@@ -138,21 +178,58 @@ def test_filings_do_not_count_as_news(repo, server):
     assert len(server.chat_bodies) == 1
 
 
-# ── 가드레일 3: 그 테마의 뉴스가 없으면 없다고 답한다 ─────────────────────────
+# ── 가드레일 3: 테마 라벨이 없으면 "없었다"가 아니라 "살피지 못했다"고 답한다 ──
+
+def test_news_without_any_theme_label_were_not_looked_at(repo, server):
+    store(repo, news("사아자, 햇빛 발전 단지 착공", "가나다, 지붕 위 판 설치"))
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.theme, reply.looked, reply.found_count, reply.found) == (NOT_LABELED, "햇빛", 0, 0, ())
+    assert reply.text == ('"햇빛" 이야기를 찾으시는군요. '
+                          "저장된 뉴스 2건을 아직 테마별로 나눠 두지 않아서 살피지 못했습니다.")
+    assert asked(server) == [f"제목: {WANTS_SUN}"]
+
+
+def test_theme_labels_of_changed_buckets_are_not_used(repo, server):
+    """칸의 설명을 고치면 예전에 붙인 테마 라벨은 다른 묶음의 것이다. 그것으로 답하지 않는다."""
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛")
+    trap_file = repo / "configs" / f"theme_traps_{TRAPS_NUMBER}.toml"
+    trap_file.write_text(trap_file.read_text(encoding="utf-8").replace("햇빛으로 전기를 만드는 일", "햇빛으로 물을 데우는 일"),
+                         encoding="utf-8")
+    server.chat_replies += replies("햇빛")
+    assert reply_to(repo).kind == NOT_LABELED
+
+
+def test_theme_labels_of_another_model_are_not_used(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))
+    label_news(repo, server, "햇빛")
+    server.models.append({"name": "other-model:2b", "digest": "sha256:other-digest"})
+    (repo / "configs" / "local.toml").write_text(
+        f'[llm]\nbase_url = "{server.url}"\nmodel = "other-model:2b"\nretry_wait_seconds = 0\n', encoding="utf-8")
+    server.chat_replies += replies("햇빛")
+    result = chat(load_settings(repo / "configs"), WANTS_SUN, traps_number=TRAPS_NUMBER)
+    assert result.reply.kind == NOT_LABELED
+
+
+# ── 가드레일 4: 그 테마의 뉴스가 없으면 없다고 답한다 ─────────────────────────
 
 def test_news_of_other_themes_only_means_nothing_found(repo, server):
     store(repo, news("라마바, 날개 공장 준공", "가나다, 신제품 과자 출시"))
-    server.chat_replies += replies("햇빛", "관계없음", "바람")
+    label_news(repo, server, "바람", "관계없음")
+    server.chat_replies += replies("햇빛")
     reply = reply_to(repo)
-    assert (reply.kind, reply.theme, reply.looked, reply.found) == (NO_MATCH, "햇빛", 2, ())
-    assert reply.text == '"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 가운데 최근 2건을 살폈지만 "햇빛" 뉴스는 없었습니다.'
-    assert asked(server) == [f"제목: {WANTS_SUN}", "제목: 가나다, 신제품 과자 출시", "제목: 라마바, 날개 공장 준공"]
+    assert (reply.kind, reply.theme, reply.looked, reply.found_count, reply.found) == (NO_MATCH, "햇빛", 2, 0, ())
+    assert reply.text == '"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 2건을 모두 살폈지만 "햇빛" 뉴스는 없었습니다.'
 
 
-def test_an_unreadable_answer_about_a_title_is_not_a_find(repo, server):
+def test_a_title_whose_answer_could_not_be_read_is_not_a_find(repo, server):
     store(repo, news("가나다, 지붕 위 판 설치"))
-    server.chat_replies += [*replies("햇빛"), chat_reply("칸을 모르겠습니다")]
-    assert reply_to(repo).kind == NO_MATCH
+    server.chat_replies += [chat_reply("칸을 모르겠습니다")]
+    run_theme_labeling(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER)
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked) == (NO_MATCH, 1)
 
 
 # ── 찾았을 때 ─────────────────────────────────────────────────────────────────
@@ -160,29 +237,67 @@ def test_an_unreadable_answer_about_a_title_is_not_a_find(repo, server):
 def test_found_news_come_from_the_store_newest_first(repo, server):
     stored = news("가나다, 지붕 위 판 설치", "라마바, 날개 공장 준공", "사아자, 햇빛 발전 단지 착공")
     store(repo, stored)
-    server.chat_replies += replies("햇빛", "햇빛", "바람", "햇빛")     # 말, 그리고 최근 뉴스부터 차례로
+    label_news(repo, server, "햇빛", "바람", "햇빛")
+    server.chat_replies += replies("햇빛")
     reply = reply_to(repo)
-    assert (reply.kind, reply.theme, reply.looked) == (FOUND, "햇빛", 3)
+    assert (reply.kind, reply.theme, reply.looked, reply.found_count) == (FOUND, "햇빛", 3, 2)
     assert reply.found == (stored[2], stored[0])                  # 저장된 문서 그대로, 최근 것부터
-    assert reply.text == '"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 가운데 최근 3건에서 2건을 찾았습니다.'
+    assert reply.text == '"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 3건을 모두 살펴 2건을 찾았습니다.'
 
 
 def test_the_theme_that_was_understood_decides_what_is_found(repo, server):
     stored = news("가나다, 지붕 위 판 설치", "라마바, 날개 공장 준공")
     store(repo, stored)
-    server.chat_replies += replies("바람", "바람", "햇빛")
+    label_news(repo, server, "햇빛", "바람")
+    server.chat_replies += replies("바람")
     reply = reply_to(repo, "바람으로 전기 만드는 곳은?")
     assert (reply.theme, reply.found) == ("바람", (stored[1],))
 
 
-def test_only_the_latest_twenty_news_are_looked_at(repo, server):
-    assert NEWS_PER_REPLY == 20                                   # 이 수를 바꾸면 문서(19번)도 함께 고친다
-    stored = news(*[f"제목 {number}" for number in range(22)])
+def test_news_older_than_the_latest_twenty_are_found_too(repo, server):
+    """2026-12-21에 드러난 구멍: 최근 20건만 살펴서, 더 오래된 그 테마의 뉴스를 없다고 답했다."""
+    stored = news("사아자, 햇빛 발전 단지 착공", *[f"다른 이야기 {number}" for number in range(40)])
     store(repo, stored)
-    server.chat_replies += replies("햇빛", *["바람"] * 20)
+    label_news(repo, server, "햇빛", *["관계없음"] * 40)
+    server.chat_replies += replies("햇빛")
     reply = reply_to(repo)
-    assert (reply.kind, reply.looked) == (NO_MATCH, 20)
-    assert asked(server)[1:] == [f"제목: {document.title}" for document in reversed(stored[2:])]
+    assert (reply.kind, reply.looked, reply.found) == (FOUND, 41, (stored[0],))
+    assert reply.text == '"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 41건을 모두 살펴 1건을 찾았습니다.'
+
+
+def test_when_more_are_found_than_shown_the_count_is_whole_and_the_newest_are_shown(repo, server):
+    assert NEWS_SHOWN_PER_REPLY == 20                             # 이 수를 바꾸면 문서(19번)도 함께 고친다
+    stored = news(*[f"햇빛 이야기 {number}" for number in range(23)])
+    store(repo, stored)
+    label_news(repo, server, *["햇빛"] * 23)
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked, reply.found_count) == (FOUND, 23, 23)
+    assert reply.found == tuple(reversed(stored[3:]))             # 최근 20건
+    assert reply.text.endswith("저장된 뉴스 23건을 모두 살펴 23건을 찾았습니다. 최근 20건만 보여 드립니다.")
+
+
+# ── 테마 라벨이 일부에만 붙어 있을 때 ─────────────────────────────────────────
+
+def test_news_not_labeled_yet_are_reported_as_not_looked_at(repo, server):
+    store(repo, news("라마바, 날개 공장 준공", "가나다, 신제품 과자 출시", "사아자, 햇빛 발전 단지 착공"))
+    label_news(repo, server, "바람", "관계없음", limit=2)           # 가장 최근 것(햇빛 뉴스)에는 붙이지 않았다
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked) == (NO_MATCH, 2)
+    assert reply.text == ('"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 3건 가운데 테마별로 나눠 둔 2건을 살폈지만 '
+                          '"햇빛" 뉴스는 없었습니다. 아직 나눠 두지 않은 1건은 살피지 못했습니다.')
+
+
+def test_a_find_among_partly_labeled_news_also_says_what_was_not_looked_at(repo, server):
+    stored = news("가나다, 지붕 위 판 설치", "라마바, 날개 공장 준공", "가나다, 신제품 과자 출시")
+    store(repo, stored)
+    label_news(repo, server, "햇빛", limit=1)
+    server.chat_replies += replies("햇빛")
+    reply = reply_to(repo)
+    assert (reply.kind, reply.looked, reply.found) == (FOUND, 1, (stored[0],))
+    assert reply.text == ('"햇빛" 이야기를 찾으시는군요. 저장된 뉴스 3건 가운데 테마별로 나눠 둔 1건을 살펴 '
+                          "1건을 찾았습니다. 아직 나눠 두지 않은 2건은 살피지 못했습니다.")
 
 
 # ── LLM 쪽 문제 ───────────────────────────────────────────────────────────────
@@ -194,9 +309,8 @@ def test_a_server_that_is_off_gives_a_reason_and_no_reply(repo):
     assert result.reply is None and "LLM 서버에 닿지 못했습니다" in result.stop_reason
 
 
-def test_a_stop_while_looking_at_news_gives_no_half_answer(repo, server):
-    store(repo, news("가나다, 지붕 위 판 설치", "사아자, 햇빛 발전 단지 착공"))
-    server.chat_replies += replies("햇빛", "햇빛")                  # 둘째 뉴스의 답은 준비하지 않았다
+def test_a_message_the_server_could_not_answer_gives_a_reason_and_no_reply(repo, server):
+    store(repo, news("가나다, 지붕 위 판 설치"))                      # 말의 답을 준비하지 않았다
     result = chat(load_settings(repo / "configs"), WANTS_SUN, traps_number=TRAPS_NUMBER)
     assert result.reply is None and result.stop_reason
 
@@ -209,12 +323,13 @@ def talk(*arguments: str) -> int:
 
 def test_the_command_prints_what_was_said_and_the_reply(repo, server, capsys):
     store(repo, news("가나다, 지붕 위 판 설치"))
-    server.chat_replies += replies("햇빛", "햇빛", "관계없음")
+    label_news(repo, server, "햇빛")
+    server.chat_replies += replies("햇빛", "관계없음")
     assert talk(WANTS_SUN, "오늘 날씨 어때?") == 0
     out = capsys.readouterr().out
     assert "[대화] 모델 fake-model:1b, 찾을 수 있는 테마: 햇빛, 바람\n" in out
     assert f"[대화] 말: {WANTS_SUN}\n[대화] 답: \"햇빛\" 이야기를 찾으시는군요. " in out
-    assert "최근 1건에서 1건을 찾았습니다.\n[대화]   2026-01-02 회사0 | 가나다, 지붕 위 판 설치\n" in out
+    assert "저장된 뉴스 1건을 모두 살펴 1건을 찾았습니다.\n[대화]   2026-01-02 회사0 | 가나다, 지붕 위 판 설치\n" in out
     assert "[대화] 말: 오늘 날씨 어때?\n[대화] 답: 무엇을 찾으시는지 알아듣지 못했습니다." in out
 
 
