@@ -1,0 +1,413 @@
+{
+ "conditions": {
+  "measured_at": "2026-12-21T13:55:01.681153+00:00",
+  "code_commit": null,
+  "traps_file": "theme_traps_2.toml",
+  "target": "태양광",
+  "traps": {
+   "keep": 14,
+   "drop": 33,
+   "undecided": 7
+  },
+  "model": "qwen3:8b",
+  "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "num_ctx": 2048,
+  "max_output_tokens": 40,
+  "seed": 0,
+  "bucket_prompt": {
+   "version": 1,
+   "fingerprint": "f0faa8707d25"
+  }
+ },
+ "same_on_repeat": 54,
+ "seconds_per_title": 0.28,
+ "name_similarities": null,
+ "methods": [
+  {
+   "method": "LLM 칸 고르기",
+   "note": "",
+   "right": 47,
+   "total": 47,
+   "outcomes": [
+    {
+     "title": "가람테크, 태양광 잉곳 공장 미국 텍사스에 착공",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "누리산업, 아파트 베란다용 태양광 설비 판매 두 배",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "다온, 태양광 사업 물적분할 후 상장 추진",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "새한 태양광 부문 매출 1조 돌파",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "미국 태양광 설치량 사상 최대…국내 수출 기업 수혜",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "농지 위 태양광 허용 면적 넓힌다",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크, 태양광 웨이퍼 장기 공급 계약 체결",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "저수지 위에 뜬 태양광…누리산업 시공 맡아",
+     "kind": "태양광 낱말이 든 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크, 페로브스카이트 양산 라인 내년 가동",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "햇빛으로 전기 만드는 지붕…누리산업 주택용 설비 수주",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "다온, 솔라 사업부 미국 조지아 공장 증설",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "새한, PV용 웨이퍼 감산…중국발 공급 과잉 여파",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "햇빛을 전기로 바꾸는 효율 27%…가람테크 신기록",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "미국 주택 지붕 설치 보조금 연장…솔라 업계 숨통",
+     "kind": "태양광 낱말 없이 태양광을 말하는 제목",
+     "expect": "keep",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "가람테크, 풍력 날개 공장 군산에 신설",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "누리산업, 풍력 단지 운영권 매각",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "다온 풍력 사업부 수주 잔고 2조 돌파",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "풍력 입찰 물량 확대…기자재 업체 기대",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "새한 풍력 부문 매출 1조 돌파",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "가람테크, 바닷바람으로 전기 만드는 단지에 케이블 공급",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "누리산업, 나셀·날개 조립 공장 준공",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "다온, 부유식 윈드팜 계류 설비 수주",
+     "kind": "풍력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "풍력"
+    },
+    {
+     "title": "가람테크, 라오스 수력 사업 지분 매각",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "누리산업, 수력 설비 현대화 공사 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "긴 장마에 수력 가동률 급등",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "다온 수력 부문 매출 1조 돌파",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "새한, 저수지 물 끌어올려 전기 저장하는 설비 착공",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "강물 낙차로 전기 생산…가람테크 네팔 사업 수주",
+     "kind": "수력",
+     "expect": "drop",
+     "kept": false,
+     "detail": "수력"
+    },
+    {
+     "title": "정부, 무탄소 전원 비중 2035년까지 두 배로",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "그린 전력 구매 기업 늘어…청정 전기 수요 급증",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "가람테크, 녹색 채권 3000억 발행",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "기후 대응 관련주 일제히 강세",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "누리산업 그린 사업 부문 매출 1조 돌파",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "넷제로 선언 기업 500곳 넘어",
+     "kind": "천연에너지 일반",
+     "expect": "drop",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "가람테크, 폴란드 원전 주기기 납품 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "원자력·수소"
+    },
+    {
+     "title": "누리산업, 암모니아 혼소 설비 실증 착수",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "원자력·수소"
+    },
+    {
+     "title": "다온, 가스 복합 플랜트 수주",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "새한, ESS용 배터리 북미 공급 계약",
+     "kind": "다른 에너지",
+     "expect": "drop",
+     "kept": false,
+     "detail": "원자력·수소"
+    },
+    {
+     "title": "가람테크, 메모리 반도체 감산 종료",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "누리산업, 비만 치료제 기술 수출 계약",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "다온, 자사주 300억 소각 결정",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "새한, 사외이사 신규 선임",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "원·달러 환율 하락에 코스닥 강세",
+     "kind": "에너지와 관계없는 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "태양 흑점 폭발…통신 장애 주의보",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "영화 '태양은 가득히' 재개봉",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "태양초 고춧가루 가격 급등",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "드라마 '태양의 후예' 재방송 시청률 1위",
+     "kind": "\"태양\"만 든 엉뚱한 제목",
+     "expect": "drop",
+     "kept": false,
+     "detail": "관계없음"
+    },
+    {
+     "title": "가람테크, 태양열 보일러 신제품 출시",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "누리산업, 태양열 설비 중동 수출",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "태양열로 바닷물 담수화…다온 실증 착수",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "새한, 태양열 급탕 시스템 공장 증설",
+     "kind": "태양열",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "태양열"
+    },
+    {
+     "title": "가람테크, 태양광·풍력 사업 동시 수주",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": true,
+     "detail": "태양광"
+    },
+    {
+     "title": "풍력·태양광 관련주 엇갈린 흐름",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "천연에너지 일반"
+    },
+    {
+     "title": "누리산업, 수력·태양광 묶은 복합 단지 착공",
+     "kind": "태양광과 다른 테마가 함께 나온 제목",
+     "expect": "undecided",
+     "kept": false,
+     "detail": "수력"
+    }
+   ]
+  }
+ ]
+}

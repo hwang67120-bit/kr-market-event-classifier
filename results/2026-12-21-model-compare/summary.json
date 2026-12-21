@@ -1,0 +1,370 @@
+{
+ "measured_on": "2026-12-21",
+ "what": "깔린 모델 넷과 새로 받은 모델 둘에 같은 문제(테마 함정 두 벌, 실제 제목 함정 첫째)를 칸 고르기 프롬프트 1판으로 한 번씩 물어 견줌",
+ "how": [
+  "저장소의 명령 theme_traps --traps 1|2 --model <모델> --save 와 real_title_traps --traps 1 --model <모델> --save 로 잼",
+  "설정 사본과 자료 사본을 둔 확인용 폴더를 KMEC_CONFIG_DIR로 가리켜서 돌림. 그래서 파일마다 code_commit이 비어 있음. 쓴 코드는 acde858",
+  "qwen3:8b는 답하기 전에 생각을 길게 적어 답이 잘림. 저장소 코드는 그대로 두고, 재는 실행 안에서만 요청에 think = false를 더해서 잼. 파일의 conditions에는 이 값이 적혀 있지 않음",
+  "qwen3-8b-thinking-on/ 은 생각을 켠 채(코드 그대로) 잰 것. 답 108개를 모두 읽지 못함",
+  "실제 제목 함정의 정답은 한 사람이 매겼고 사용자의 확인 전",
+  "모델마다 한 번씩 잼"
+ ],
+ "settings": {
+  "bucket_prompt_version": 1,
+  "num_ctx": 2048,
+  "max_output_tokens": 40,
+  "seed": 0,
+  "temperature": 0,
+  "first_question": "설정의 llm.first_question 그대로",
+  "ollama_version": "0.40.25"
+ },
+ "models": [
+  {
+   "model": "qwen2.5:latest",
+   "model_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+   "parameter_size": "7.6B",
+   "file_size_gb": 4.7,
+   "thinking_turned_off": false,
+   "theme_traps": [
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps1-qwen2.5-latest.json",
+     "keep_total": 14,
+     "keep_kept": 14,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.26
+    },
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps2-qwen2.5-latest.json",
+     "keep_total": 14,
+     "keep_kept": 13,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.25
+    }
+   ],
+   "real_title_traps": {
+    "file": "results/2026-12-21-model-compare/real-title-traps/traps1-qwen2.5-latest-p1-seen-unseen.json",
+    "titles": 832,
+    "answer_unrelated": 814,
+    "answer_theme": 8,
+    "answer_undecided": 10,
+    "sent_to_theme": 78,
+    "sent_right": 7,
+    "sent_other_theme": 0,
+    "sent_unrelated": 62,
+    "sent_undecided": 9,
+    "theme_titles_found": 7,
+    "unread_answers": 0,
+    "chosen": {
+     "원자력·수소": 51,
+     "관계없음": 754,
+     "천연에너지 일반": 9,
+     "수력": 3,
+     "풍력": 11,
+     "태양광": 4
+    },
+    "seconds_per_title": [
+     0.25,
+     0.25
+    ]
+   }
+  },
+  {
+   "model": "qwen3:8b",
+   "model_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+   "parameter_size": "8.2B",
+   "file_size_gb": 5.2,
+   "thinking_turned_off": true,
+   "theme_traps": [
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps1-qwen3-8b.json",
+     "keep_total": 14,
+     "keep_kept": 14,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.29
+    },
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps2-qwen3-8b.json",
+     "keep_total": 14,
+     "keep_kept": 14,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.28
+    }
+   ],
+   "real_title_traps": {
+    "file": "results/2026-12-21-model-compare/real-title-traps/traps1-qwen3-8b-p1-seen-unseen.json",
+    "titles": 832,
+    "answer_unrelated": 814,
+    "answer_theme": 8,
+    "answer_undecided": 10,
+    "sent_to_theme": 27,
+    "sent_right": 6,
+    "sent_other_theme": 1,
+    "sent_unrelated": 13,
+    "sent_undecided": 7,
+    "theme_titles_found": 6,
+    "unread_answers": 0,
+    "chosen": {
+     "관계없음": 805,
+     "천연에너지 일반": 9,
+     "태양광": 6,
+     "원자력·수소": 11,
+     "풍력": 1
+    },
+    "seconds_per_title": [
+     0.24,
+     0.24
+    ]
+   }
+  },
+  {
+   "model": "exaone3.5:7.8b",
+   "model_digest": "c7c4e3d1ca22fe9225f18b35eb719f67e2ca96a42e7fd17294a45b83ba8fbf03",
+   "parameter_size": "7.8B",
+   "file_size_gb": 4.8,
+   "thinking_turned_off": false,
+   "theme_traps": [
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps1-exaone3.5-7.8b.json",
+     "keep_total": 14,
+     "keep_kept": 13,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.31
+    },
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps2-exaone3.5-7.8b.json",
+     "keep_total": 14,
+     "keep_kept": 13,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.3
+    }
+   ],
+   "real_title_traps": {
+    "file": "results/2026-12-21-model-compare/real-title-traps/traps1-exaone3.5-7.8b-p1-seen-unseen.json",
+    "titles": 832,
+    "answer_unrelated": 814,
+    "answer_theme": 8,
+    "answer_undecided": 10,
+    "sent_to_theme": 46,
+    "sent_right": 5,
+    "sent_other_theme": 0,
+    "sent_unrelated": 33,
+    "sent_undecided": 8,
+    "theme_titles_found": 5,
+    "unread_answers": 0,
+    "chosen": {
+     "관계없음": 786,
+     "원자력·수소": 32,
+     "천연에너지 일반": 12,
+     "태양광": 2
+    },
+    "seconds_per_title": [
+     0.31,
+     0.31
+    ]
+   }
+  },
+  {
+   "model": "llama3.2:3b",
+   "model_digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+   "parameter_size": "3.2B",
+   "file_size_gb": 2.0,
+   "thinking_turned_off": false,
+   "theme_traps": [
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps1-llama3.2-3b.json",
+     "keep_total": 14,
+     "keep_kept": 14,
+     "drop_total": 33,
+     "drop_dropped": 29,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.16
+    },
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps2-llama3.2-3b.json",
+     "keep_total": 14,
+     "keep_kept": 13,
+     "drop_total": 33,
+     "drop_dropped": 29,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.15
+    }
+   ],
+   "real_title_traps": {
+    "file": "results/2026-12-21-model-compare/real-title-traps/traps1-llama3.2-3b-p1-seen-unseen.json",
+    "titles": 832,
+    "answer_unrelated": 814,
+    "answer_theme": 8,
+    "answer_undecided": 10,
+    "sent_to_theme": 117,
+    "sent_right": 6,
+    "sent_other_theme": 1,
+    "sent_unrelated": 102,
+    "sent_undecided": 8,
+    "theme_titles_found": 6,
+    "unread_answers": 0,
+    "chosen": {
+     "태양광": 93,
+     "관계없음": 715,
+     "원자력·수소": 11,
+     "천연에너지 일반": 12,
+     "수력": 1
+    },
+    "seconds_per_title": [
+     0.13,
+     0.13
+    ]
+   }
+  },
+  {
+   "model": "qwen2.5:3b",
+   "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+   "parameter_size": "3.1B",
+   "file_size_gb": 1.9,
+   "thinking_turned_off": false,
+   "theme_traps": [
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps1-qwen2.5-3b.json",
+     "keep_total": 14,
+     "keep_kept": 7,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.17
+    },
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps2-qwen2.5-3b.json",
+     "keep_total": 14,
+     "keep_kept": 6,
+     "drop_total": 33,
+     "drop_dropped": 33,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.17
+    }
+   ],
+   "real_title_traps": {
+    "file": "results/2026-12-21-model-compare/real-title-traps/traps1-qwen2.5-3b-p1-seen-unseen.json",
+    "titles": 832,
+    "answer_unrelated": 814,
+    "answer_theme": 8,
+    "answer_undecided": 10,
+    "sent_to_theme": 27,
+    "sent_right": 4,
+    "sent_other_theme": 1,
+    "sent_unrelated": 17,
+    "sent_undecided": 5,
+    "theme_titles_found": 4,
+    "unread_answers": 0,
+    "chosen": {
+     "관계없음": 805,
+     "천연에너지 일반": 21,
+     "태양열": 2,
+     "태양광": 3,
+     "원자력·수소": 1
+    },
+    "seconds_per_title": [
+     0.16,
+     0.16
+    ]
+   }
+  },
+  {
+   "model": "gemma2:2b",
+   "model_digest": "8ccf136fdd5298f3ffe2d69862750ea7fb56555fa4d5b18c04e3fa4d82ee09d7",
+   "parameter_size": "2.6B",
+   "file_size_gb": 1.6,
+   "thinking_turned_off": false,
+   "theme_traps": [
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps1-gemma2-2b.json",
+     "keep_total": 14,
+     "keep_kept": 14,
+     "drop_total": 33,
+     "drop_dropped": 26,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.26
+    },
+    {
+     "file": "results/2026-12-21-model-compare/theme-traps/traps2-gemma2-2b.json",
+     "keep_total": 14,
+     "keep_kept": 14,
+     "drop_total": 33,
+     "drop_dropped": 24,
+     "unread_answers": 0,
+     "same_on_repeat": 54,
+     "seconds_per_title": 0.26
+    }
+   ],
+   "real_title_traps": {
+    "file": "results/2026-12-21-model-compare/real-title-traps/traps1-gemma2-2b-p1-seen-unseen.json",
+    "titles": 832,
+    "answer_unrelated": 814,
+    "answer_theme": 8,
+    "answer_undecided": 10,
+    "sent_to_theme": 772,
+    "sent_right": 4,
+    "sent_other_theme": 4,
+    "sent_unrelated": 754,
+    "sent_undecided": 10,
+    "theme_titles_found": 4,
+    "unread_answers": 0,
+    "chosen": {
+     "태양열": 54,
+     "태양광": 538,
+     "수력": 24,
+     "관계없음": 60,
+     "천연에너지 일반": 153,
+     "원자력·수소": 3
+    },
+    "seconds_per_title": [
+     0.26,
+     0.26
+    ]
+   }
+  }
+ ],
+ "qwen3_8b_thinking_on": [
+  {
+   "file": "results/2026-12-21-model-compare/qwen3-8b-thinking-on/traps1-qwen3-8b.json",
+   "keep_total": 14,
+   "keep_kept": 0,
+   "drop_total": 33,
+   "drop_dropped": 33,
+   "unread_answers": 54,
+   "same_on_repeat": 54,
+   "seconds_per_title": 0.9
+  },
+  {
+   "file": "results/2026-12-21-model-compare/qwen3-8b-thinking-on/traps2-qwen3-8b.json",
+   "keep_total": 14,
+   "keep_kept": 0,
+   "drop_total": 33,
+   "drop_dropped": 33,
+   "unread_answers": 54,
+   "same_on_repeat": 54,
+   "seconds_per_title": 0.89
+  }
+ ]
+}
