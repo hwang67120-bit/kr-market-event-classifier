@@ -1,0 +1,405 @@
+{
+ "what": "실제 자료를 보는 대화에 답을 아는 말을 넣은 것. 기대하는 건수는 대화 코드를 거치지 않고 DB에서 따로 셌다. 뉴스 제목은 싣지 않는다.",
+ "measured_on": "2026-12-21",
+ "llm_server": "Ollama 0.40.25",
+ "model": "qwen2.5:latest",
+ "bucket_prompt_version": 1,
+ "stored_news": 870,
+ "right": 26,
+ "messages": [
+  {
+   "message": "삼성전자 뉴스 알려줘",
+   "expected": "79건",
+   "kind": "found",
+   "stocks": [
+    "삼성전자"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 79,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "SK하이닉스 요즘 어때?",
+   "expected": "91건",
+   "kind": "found",
+   "stocks": [
+    "SK하이닉스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 91,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "sk 하이닉스 소식",
+   "expected": "91건",
+   "kind": "found",
+   "stocks": [
+    "SK하이닉스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 91,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "하닉 뉴스",
+   "expected": "91건",
+   "kind": "found",
+   "stocks": [
+    "SK하이닉스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 91,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "현대차 뉴스 보여줘",
+   "expected": "233건",
+   "kind": "found",
+   "stocks": [
+    "현대자동차"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 233,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "현대자동차 뉴스",
+   "expected": "233건",
+   "kind": "found",
+   "stocks": [
+    "현대자동차"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 233,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "LG엔솔 소식 있어?",
+   "expected": "30건",
+   "kind": "found",
+   "stocks": [
+    "LG에너지솔루션"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 30,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "lg에너지솔루션 뉴스 알려줘",
+   "expected": "30건",
+   "kind": "found",
+   "stocks": [
+    "LG에너지솔루션"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 30,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "포스코홀딩스 뉴스",
+   "expected": "86건",
+   "kind": "found",
+   "stocks": [
+    "POSCO홀딩스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 86,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "KB금융 뉴스",
+   "expected": "31건",
+   "kind": "found",
+   "stocks": [
+    "KB금융"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 31,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "삼성바이오 뉴스",
+   "expected": "50건",
+   "kind": "found",
+   "stocks": [
+    "삼성바이오로직스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 50,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "한화에어로 소식",
+   "expected": "54건",
+   "kind": "found",
+   "stocks": [
+    "한화에어로스페이스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 54,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "셀트리온",
+   "expected": "124건",
+   "kind": "found",
+   "stocks": [
+    "셀트리온"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 124,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "삼성전자하고 SK하이닉스 뉴스",
+   "expected": "170건",
+   "kind": "found",
+   "stocks": [
+    "삼성전자",
+    "SK하이닉스"
+   ],
+   "theme": null,
+   "looked": 870,
+   "found": 170,
+   "shown": 20,
+   "right": true
+  },
+  {
+   "message": "삼성전자서비스 뉴스",
+   "expected": "알아듣지 못함",
+   "kind": "not_understood",
+   "stocks": [],
+   "theme": null,
+   "looked": 0,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "현대차증권 뉴스",
+   "expected": "알아듣지 못함",
+   "kind": "not_understood",
+   "stocks": [],
+   "theme": null,
+   "looked": 0,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "삼성바이오에피스 뉴스",
+   "expected": "알아듣지 못함",
+   "kind": "not_understood",
+   "stocks": [],
+   "theme": null,
+   "looked": 0,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "셀트리온제약 뉴스 알려줘",
+   "expected": "알아듣지 못함",
+   "kind": "not_understood",
+   "stocks": [],
+   "theme": null,
+   "looked": 0,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "카카오 뉴스 알려줘",
+   "expected": "알아듣지 못함",
+   "kind": "not_understood",
+   "stocks": [],
+   "theme": null,
+   "looked": 0,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "삼전 뉴스",
+   "expected": "알아듣지 못함",
+   "kind": "not_understood",
+   "stocks": [],
+   "theme": null,
+   "looked": 0,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "현대차 원자력 뉴스 있어?",
+   "expected": "3건",
+   "kind": "found",
+   "stocks": [
+    "현대자동차"
+   ],
+   "theme": "원자력·수소",
+   "looked": 233,
+   "found": 3,
+   "shown": 3,
+   "right": true
+  },
+  {
+   "message": "삼성전자 태양광 소식",
+   "expected": "0건",
+   "kind": "no_match",
+   "stocks": [
+    "삼성전자"
+   ],
+   "theme": "태양광",
+   "looked": 79,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "한화에어로스페이스 원자력 발전 소식",
+   "expected": "1건",
+   "kind": "found",
+   "stocks": [
+    "한화에어로스페이스"
+   ],
+   "theme": "원자력·수소",
+   "looked": 54,
+   "found": 1,
+   "shown": 1,
+   "right": true
+  },
+  {
+   "message": "KB금융 풍력 뉴스",
+   "expected": "0건",
+   "kind": "no_match",
+   "stocks": [
+    "KB금융"
+   ],
+   "theme": "풍력",
+   "looked": 31,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "SK하이닉스의 바람으로 전기 만드는 소식",
+   "expected": "0건",
+   "kind": "no_match",
+   "stocks": [
+    "SK하이닉스"
+   ],
+   "theme": "풍력",
+   "looked": 91,
+   "found": 0,
+   "shown": 0,
+   "right": true
+  },
+  {
+   "message": "햇빛으로 전기 만드는 회사 있어?",
+   "expected": "4건",
+   "kind": "found",
+   "stocks": [],
+   "theme": "태양광",
+   "looked": 870,
+   "found": 4,
+   "shown": 4,
+   "right": true
+  }
+ ],
+ "before_building": {
+  "what": "말을 그대로 LLM에 물었을 때 고른 칸. 말마다 모델을 새로 시작했다. 종목 이름이 든 말 8개 가운데 1개에서 회사 이름만 보고 테마 칸을 골랐다.",
+  "answers": [
+   {
+    "message": "삼성전자 뉴스 알려줘",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "LG에너지솔루션 뉴스 알려줘",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "한화에어로스페이스 소식 있어?",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "SK하이닉스 요즘 어때?",
+    "bucket": "원자력·수소"
+   },
+   {
+    "message": "POSCO홀딩스 뉴스",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "KB금융 뉴스 보여줘",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "현대차 태양광 뉴스 있어?",
+    "bucket": "태양광"
+   },
+   {
+    "message": "삼성전자의 원자력 소식",
+    "bucket": "원자력·수소"
+   },
+   {
+    "message": "뉴스 알려줘",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "소식 있어?",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "요즘 어때?",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "뉴스",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "뉴스 보여줘",
+    "bucket": "관계없음"
+   },
+   {
+    "message": "태양광 뉴스 있어?",
+    "bucket": "태양광"
+   },
+   {
+    "message": "의 원자력 소식",
+    "bucket": "원자력·수소"
+   },
+   {
+    "message": "에 대한 최근 뉴스 찾아줘",
+    "bucket": "관계없음"
+   }
+  ]
+ }
+}

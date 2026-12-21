@@ -1,6 +1,6 @@
 import pytest
 
-from kmec.domain.stocks import InvalidStocks, Stock, load_stocks
+from kmec.domain.stocks import InvalidStocks, NamedStocks, Stock, find_named_stocks, load_stocks
 
 TWO_STOCKS = """
 [[stocks]]
@@ -153,3 +153,37 @@ def test_names_skip_repeats_and_blanks():
     assert Stock("000001", "시험전자", "").names == ("시험전자",)
     assert Stock("000001", "시험자동차", "시험차", aliases=("시차", "시험차")).names == ("시험자동차", "시험차", "시차")
     assert Stock("000001", "시험전자", "").is_named_in("아무 제목") is False     # 빈 이름은 어디에도 없다
+
+
+# ── 사람이 적은 말에서 종목 찾기 ──────────────────────────────────────────────
+LISTED = (CAR, MAKER)   # 종목 목록에 적힌 순서
+
+
+@pytest.mark.parametrize("message, named, rest", [
+    ("시험자동차 뉴스 알려줘", (CAR,), "뉴스 알려줘"),
+    ("시험차 소식 있어?", (CAR,), "소식 있어?"),                       # 검색어
+    ("요즘 시전 어때?", (MAKER,), "요즘 어때?"),                       # 줄인 이름. 말 가운데에 있어도 뺀다
+    ("sh시험전자 뉴스", (MAKER,), "뉴스"),                             # 영문 대소문자를 가리지 않는다
+    ("SH 시험 전자 뉴스", (MAKER,), "뉴스"),                           # 띄어 적어도 찾는다
+    ("시험자동차의 햇빛 발전 소식", (CAR,), "의 햇빛 발전 소식"),       # 조사는 남는다
+    ("시험차랑 시험차 비교", (CAR,), "랑 비교"),                       # 두 번 적으면 둘 다 뺀다
+    ("SH시험전자", (MAKER,), ""),                                      # 이름만 적었다
+    ("시험전자하고 시험차 뉴스", (CAR, MAKER), "하고 뉴스"),            # 적은 순서가 아니라 목록의 순서
+    ("시험차증권 뉴스 알려줘", (), "시험차증권 뉴스 알려줘"),           # 비슷한 다른 이름뿐
+    ("시험차증권 말고 시험차 뉴스", (CAR,), "시험차증권 말고 뉴스"),    # 비슷한 다른 이름은 말에 남는다
+    ("시전서비스 뉴스", (), "시전서비스 뉴스"),
+    ("요즘  뜨는\t주식 알려 줘", (), "요즘 뜨는 주식 알려 줘"),        # 나머지 말은 빈칸을 하나로 줄인다
+    ("", (), ""),
+])
+def test_stocks_named_in_a_message_are_found_and_their_names_taken_out(message, named, rest):
+    assert find_named_stocks(LISTED, message) == NamedStocks(named, rest)
+
+
+def test_a_name_with_signs_in_it_is_found_as_written():
+    dotted = Stock("000003", "시험(주).홀딩스", "시험(주).홀딩스")
+    assert find_named_stocks([dotted], "시험(주).홀딩스 뉴스").stocks == (dotted,)
+    assert find_named_stocks([dotted], "시험주x홀딩스 뉴스").stocks == ()     # 점은 아무 글자가 아니다
+
+
+def test_without_a_stock_list_nothing_is_named():
+    assert find_named_stocks((), "시험차 뉴스") == NamedStocks((), "시험차 뉴스")

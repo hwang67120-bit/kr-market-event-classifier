@@ -23,6 +23,7 @@ from kmec.store.db import (
     exclusion_reasons,
     get_document,
     iter_documents,
+    latest_documents,
     transaction,
 )
 
@@ -337,3 +338,41 @@ def test_documents_per_stock_counts_and_uses_the_latest_name(conn):
     assert documents_per_stock(conn, "news") == []
 
 
+# ── 종목으로 좁혀 세기, 최근 것부터 읽기 ──────────────────────────────────────
+
+def stock_news(stock_code: str, number: int, day: int, at: time | None = None) -> Document:
+    return Document(news_doc_id(stock_code, f"https://example.com/{number}"), "news", stock_code,
+                    f"회사{stock_code}", f"제목 {number}", date(2026, 1, day), at)
+
+
+def test_documents_are_counted_for_the_named_stocks_only(conn):
+    for document in (stock_news("000001", 1, 2), stock_news("000001", 2, 3), stock_news("000002", 3, 2),
+                     stock_news("000003", 4, 2), replace(DART, stock_code="000001")):
+        add_document(conn, document, raw_key=document.doc_id)
+    assert count_documents(conn, "news") == 4
+    assert count_documents(conn, "news", ()) == 4                       # 종목을 적지 않으면 좁히지 않는다
+    assert count_documents(conn, "news", ("000001",)) == 2              # 그 종목의 공시는 세지 않는다
+    assert count_documents(conn, "news", ("000001", "000003")) == 3
+    assert count_documents(conn, "news", ("999999",)) == 0
+    assert count_documents(conn, "dart", ("000001",)) == 1
+
+
+def test_latest_documents_come_newest_first_up_to_the_limit(conn):
+    oldest = stock_news("000001", 1, 2, time(9, 0))
+    same_day_later = stock_news("000001", 2, 3, time(15, 0))
+    same_day_earlier = stock_news("000002", 3, 3, time(8, 0))
+    for document in (oldest, same_day_later, same_day_earlier, DART):
+        add_document(conn, document, raw_key=document.doc_id)
+    assert latest_documents(conn, "news", 10) == [same_day_later, same_day_earlier, oldest]
+    assert latest_documents(conn, "news", 2) == [same_day_later, same_day_earlier]
+    assert latest_documents(conn, "dart", 10) == [DART]
+
+
+def test_latest_documents_of_the_named_stocks_only(conn):
+    first, second, third = stock_news("000001", 1, 2), stock_news("000002", 2, 3), stock_news("000003", 3, 4)
+    for document in (first, second, third, replace(DART, stock_code="000001")):
+        add_document(conn, document, raw_key=document.doc_id)
+    assert latest_documents(conn, "news", 10, ("000001",)) == [first]
+    assert latest_documents(conn, "news", 10, ("000003", "000001")) == [third, first]
+    assert latest_documents(conn, "news", 1, ("000003", "000001")) == [third]
+    assert latest_documents(conn, "news", 10, ("999999",)) == []

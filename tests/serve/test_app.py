@@ -536,7 +536,8 @@ def test_chat_says_there_is_no_news_when_none_is_stored(llm_client, llm_server, 
     answer = response.json()
     assert (answer["model"], answer["stop_reason"]) == ("fake-model:1b", None)
     assert answer["reply"] == {
-        "message": WANTS_SUN, "kind": "no_news", "theme": "태양광", "looked": 0, "found_count": 0, "found": [],
+        "message": WANTS_SUN, "kind": "no_news", "stocks": [], "theme": "태양광", "looked": 0, "found_count": 0,
+        "found": [],
         "text": '"태양광" 이야기를 찾으시는군요. 저장된 뉴스가 없어서 알려 드릴 것이 없습니다.'}
     assert len(llm_server.chat_bodies) == 1                       # 알아듣는 물음 한 번뿐
     assert not (repo / "data").exists()                           # 아무것도 만들지 않는다
@@ -548,6 +549,7 @@ def test_chat_says_when_it_did_not_understand(llm_client, llm_server, settings):
     reply = theme_chat(llm_client, "요즘 뜨는 주식 알려 줘").json()["reply"]
     assert (reply["kind"], reply["theme"], reply["found"]) == ("not_understood", None, [])
     assert reply["text"].startswith("무엇을 찾으시는지 알아듣지 못했습니다. 지금 찾을 수 있는 테마는 태양광, 풍력,")
+    assert "종목은 이름을 적으면 찾습니다: " in reply["text"]
     assert len(llm_server.chat_bodies) == 1                       # 뉴스 제목은 묻지 않았다
 
 
@@ -568,6 +570,22 @@ def test_chat_shows_the_stored_news_of_the_theme(llm_client, llm_server, setting
     assert reply["found"] == [{"date": "2026-01-02", "company": "회사0", "title": "가나다, 옥상 발전 설비 수주"}]
     assert reply["text"].endswith("저장된 뉴스 2건을 모두 살펴 1건을 찾았습니다.")
     assert len(llm_server.chat_bodies) == 1                       # 말만 물었다. 뉴스 제목은 묻지 않았다
+
+
+def test_chat_finds_the_news_of_a_named_stock(llm_client, llm_server, settings, repo):
+    (repo / "configs" / "stocks.toml").write_text(
+        '[[stocks]]\ncode = "000001"\nname = "가람전자"\n\n[[stocks]]\ncode = "000002"\nname = "나래중공업"\n',
+        encoding="utf-8")
+    store_demo_news(settings, "가나다, 옥상 발전 설비 수주", "라마바, 날개 공장 준공")       # 둘 다 종목 000001의 뉴스
+    llm_server.chat_replies += [chose("관계없음"), chose("관계없음")]
+    reply = theme_chat(llm_client, "가람전자 뉴스 알려줘").json()["reply"]
+    assert (reply["kind"], reply["stocks"], reply["theme"]) == ("found", ["가람전자"], None)
+    assert (reply["looked"], reply["found_count"]) == (2, 2)                                  # 테마 라벨이 없어도 찾는다
+    assert [found["title"] for found in reply["found"]] == ["라마바, 날개 공장 준공", "가나다, 옥상 발전 설비 수주"]
+    assert reply["text"] == '"가람전자" 뉴스를 찾으시는군요. 저장된 뉴스 2건을 모두 살펴 2건을 찾았습니다.'
+    assert llm_server.chat_bodies[-1]["messages"][1]["content"] == "제목: 뉴스 알려줘"         # 종목 이름은 빼고 물었다
+    nothing = theme_chat(llm_client, "나래중공업 뉴스 알려줘").json()["reply"]
+    assert (nothing["kind"], nothing["stocks"], nothing["found"]) == ("no_match", ["나래중공업"], [])
 
 
 def test_chat_says_when_the_stored_news_have_no_theme_labels_yet(llm_client, llm_server, settings):

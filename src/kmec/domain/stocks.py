@@ -1,4 +1,5 @@
 """종목 목록 읽기. 뉴스는 이 목록의 종목마다 검색해서 받는다 (configs/stocks.toml).
+대화는 이 목록의 이름으로, 사람이 적은 말에서 찾는 종목을 알아낸다 (find_named_stocks).
 
     [[stocks]]
     code = "000001"
@@ -9,6 +10,7 @@
 """
 import re
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +48,45 @@ class Stock:
         for lookalike in self.lookalikes:
             title = title.replace(lookalike, " ")
         return any(name in title for name in self.names)
+
+
+@dataclass(frozen=True, slots=True)
+class NamedStocks:
+    """사람이 적은 말 하나에서 이름으로 불린 종목들과, 그 이름들을 뺀 나머지 말."""
+    stocks: tuple[Stock, ...]   # 종목 목록에 적힌 순서
+    rest: str
+
+
+_HIDDEN = "\0"   # 비슷한 다른 이름이 있던 자리를 덮는 글자. 사람이 적는 말에는 없다
+
+
+def _typed_name(name: str) -> re.Pattern:
+    """사람이 그 이름을 적은 것에 맞는 틀. 띄어쓰기와 영문 대소문자는 가리지 않는다."""
+    letters = [re.escape(letter) for letter in name if not letter.isspace()]
+    return re.compile(r"\s*".join(letters), re.IGNORECASE)
+
+
+def _places_naming(stock: Stock, message: str) -> list[tuple[int, int]]:
+    """말에서 이 종목을 이름으로 부른 자리들. 비슷한 다른 이름 안에 든 것은 세지 않는다."""
+    for lookalike in stock.lookalikes:
+        message = _typed_name(lookalike).sub(lambda found: _HIDDEN * len(found.group()), message)
+    return [found.span() for name in stock.names for found in _typed_name(name).finditer(message)]
+
+
+def find_named_stocks(stocks: Sequence[Stock], message: str) -> NamedStocks:
+    """사람이 적은 말에서 종목 목록의 종목을 찾고, 그 이름들을 말에서 뺀다.
+
+    제목을 볼 때(Stock.is_named_in)와 달리 띄어쓰기와 영문 대소문자를 가리지 않는다.
+    사람은 "삼성 전자", "sk하이닉스"처럼 적기 때문이다.
+    """
+    named, letters = [], list(message)
+    for stock in stocks:
+        places = _places_naming(stock, message)
+        if places:
+            named.append(stock)
+        for start, end in places:
+            letters[start:end] = " " * (end - start)
+    return NamedStocks(tuple(named), " ".join("".join(letters).split()))
 
 
 def _text(table: dict, name: str, position: int) -> str:

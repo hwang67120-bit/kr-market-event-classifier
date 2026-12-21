@@ -151,3 +151,28 @@ def test_only_that_bucket_group_labeler_and_source_are_found(conn):
     put(conn, elsewhere, "햇빛", labeler=OTHER_LABELER)
     assert latest_documents_in_bucket(conn, GROUP, LABELER, "news", "햇빛", 10) == [sun]
     assert latest_documents_in_bucket(conn, GROUP, LABELER, "news", "물", 10) == []
+
+
+# ── 종목으로 좁히기 ───────────────────────────────────────────────────────────
+
+def news_of(stock_code: str, number: int, day: int = 2) -> Document:
+    return Document(news_doc_id(stock_code, f"https://news.example.invalid/{number}"), "news", stock_code,
+                    f"회사{stock_code}", f"제목 {number}", date(2026, 1, day))
+
+
+def test_theme_labels_are_counted_and_found_for_the_named_stocks_only(conn):
+    ours_sun, ours_wind = news_of("000001", 1, day=2), news_of("000001", 2, day=3)
+    theirs_sun, third_sun = news_of("000002", 3, day=4), news_of("000003", 4, day=5)
+    store(conn, ours_sun, ours_wind, theirs_sun, third_sun)
+    for document, bucket in ((ours_sun, "햇빛"), (ours_wind, "바람"), (theirs_sun, "햇빛"), (third_sun, "햇빛")):
+        put(conn, document, bucket)
+    of_kind = (GROUP, LABELER, "news")
+    assert count_theme_labels_by_bucket(conn, *of_kind) == {"바람": 1, "햇빛": 3}
+    assert count_theme_labels_by_bucket(conn, *of_kind, ("000001",)) == {"바람": 1, "햇빛": 1}
+    assert count_theme_labels_by_bucket(conn, *of_kind, ("000002", "000003")) == {"햇빛": 2}
+    assert count_theme_labels_by_bucket(conn, *of_kind, ("999999",)) == {}
+    assert latest_documents_in_bucket(conn, *of_kind, "햇빛", 10) == [third_sun, theirs_sun, ours_sun]
+    assert latest_documents_in_bucket(conn, *of_kind, "햇빛", 10, ("000001",)) == [ours_sun]
+    assert latest_documents_in_bucket(conn, *of_kind, "햇빛", 10, ("000001", "000003")) == [third_sun, ours_sun]
+    assert latest_documents_in_bucket(conn, *of_kind, "햇빛", 1, ("000001", "000003")) == [third_sun]
+    assert latest_documents_in_bucket(conn, *of_kind, "바람", 10, ("000002",)) == []

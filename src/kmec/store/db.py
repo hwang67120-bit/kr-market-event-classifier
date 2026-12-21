@@ -213,8 +213,28 @@ def iter_documents(conn: sqlite3.Connection, source: str | None = None,
         yield document_from_row(row)
 
 
-def count_documents(conn: sqlite3.Connection, source: str) -> int:
-    return conn.execute("SELECT count(*) FROM document WHERE source = ?", (source,)).fetchone()[0]
+def of_stocks(stock_codes: Sequence[str]) -> tuple[str, tuple[str, ...]]:
+    """문서를 그 종목들의 것으로 좁히는 조건과, 조건의 물음표에 넣을 값. 종목을 적지 않으면 좁히지 않는다."""
+    if not stock_codes:
+        return "", ()
+    return f" AND document.stock_code IN ({', '.join('?' * len(stock_codes))})", tuple(stock_codes)
+
+
+def count_documents(conn: sqlite3.Connection, source: str, stock_codes: Sequence[str] = ()) -> int:
+    """그 출처의 문서 수. 종목을 적으면 그 종목들의 문서만 센다."""
+    only_these_stocks, codes = of_stocks(stock_codes)
+    return conn.execute("SELECT count(*) FROM document WHERE source = ?" + only_these_stocks,
+                        (source, *codes)).fetchone()[0]
+
+
+def latest_documents(conn: sqlite3.Connection, source: str, limit: int,
+                     stock_codes: Sequence[str] = ()) -> list[Document]:
+    """그 출처의 문서를 최근 것부터 limit건까지 돌려준다. 종목을 적으면 그 종목들의 문서만 본다."""
+    only_these_stocks, codes = of_stocks(stock_codes)
+    rows = conn.execute(
+        "SELECT * FROM document WHERE source = ?" + only_these_stocks +
+        " ORDER BY pub_date DESC, pub_time DESC, doc_id DESC LIMIT ?", (source, *codes, limit))
+    return [document_from_row(row) for row in rows]
 
 
 def document_raw_keys(conn: sqlite3.Connection, source: str) -> set[str]:
