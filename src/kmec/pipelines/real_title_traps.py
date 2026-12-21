@@ -45,6 +45,7 @@ from kmec.label.llm import LlmClient
 from kmec.label.ollama_client import FIXED_SEED
 from kmec.label.theme_llm import ChoiceQuestion, ThemePrompt, ask, bucket_question, load_theme_prompt
 from kmec.pipelines.label_llm import make_llm_client, require_model
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_traps import STOPS, model_for_file_name, save_record
 from kmec.store.clock import kst_day, utc_stamp
 from kmec.store.db import connect, get_document
@@ -341,6 +342,7 @@ def _settings_for(settings: Settings, args: argparse.Namespace) -> Settings:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     args = _read_arguments(argv)
     settings = load_settings(find_config_dir())
     try:

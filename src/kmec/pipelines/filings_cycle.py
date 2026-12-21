@@ -25,6 +25,7 @@ from kmec.pipelines.collect import collect_dart, make_dart_client
 from kmec.pipelines.label_rules import FILING_SOURCE, label_filings_by_rules
 from kmec.pipelines.label_rules import RUN_KIND as LABEL_RULES_RUN_KIND
 from kmec.pipelines.normalize import normalize_source
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.db import connect
 from kmec.store.runs import current_commit, fail_run, start_run
 
@@ -202,6 +203,7 @@ def _print_report(job: FilingsJob, outcomes: Sequence[StepOutcome]) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.filings_cycle",
                                      description="공시 한 바퀴(수집 → 정제 → 규칙 라벨)를 돌립니다.")
     parser.add_argument("--demo", action="store_true", help="견본 공시로 돌립니다 (인증키 필요 없음)")

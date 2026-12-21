@@ -17,6 +17,7 @@ from kmec.domain.document import Document
 from kmec.domain.label import Label
 from kmec.domain.settings import Settings, find_config_dir, load_settings
 from kmec.label.rules import RuleSet, load_rules
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.db import Conflict, connect, iter_documents, transaction
 from kmec.store.labels import add_label, count_labels, count_labels_by_category, most_common_titles
 from kmec.store.runs import current_commit, record_run
@@ -105,6 +106,7 @@ def _print_report(categories: CategorySet, rules: RuleSet, counts: dict,
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.label_rules",
                                      description="공시 문서에 규칙 라벨을 붙이고 범주별 건수를 보여 줍니다.")
     parser.add_argument("--top", type=int, default=20,

@@ -26,6 +26,7 @@ from kmec.domain.document import Document
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.domain.theme_traps import InvalidThemeTraps
 from kmec.pipelines.collect import NEWS_SOURCE
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_ask import DEFAULT_TRAPS, ThemeAsker, one_line, open_asker, typed_lines
 from kmec.pipelines.theme_traps import STOPS
 from kmec.store.db import connect, latest_documents
@@ -162,6 +163,7 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     args = _read_arguments(argv)
     settings = load_settings(find_config_dir())
     messages = [message for message in map(one_line, args.messages) if message] \

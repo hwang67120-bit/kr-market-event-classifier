@@ -22,6 +22,7 @@ from kmec.domain.label import Label
 from kmec.domain.settings import LlmSettings, Settings, find_config_dir, load_settings
 from kmec.label.llm import LlmClient, LlmLabeler, load_prompt
 from kmec.label.ollama_client import FixedStartClient, LlmRequestRejected, LlmUnavailable, OllamaClient
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.db import connect, transaction
 from kmec.store.labels import (
     add_label,
@@ -203,6 +204,7 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     args = _read_arguments(argv)
     settings = load_settings(find_config_dir())
     if args.demo:

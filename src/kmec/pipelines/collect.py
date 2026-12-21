@@ -26,6 +26,7 @@ from kmec.collect.http import RequestBudget, RequestBudgetSpent, Throttle
 from kmec.collect.news import NaverNewsClient, NewsItem, NewsSource
 from kmec.domain.settings import Settings, find_config_dir, load_settings, secret
 from kmec.domain.stocks import Stock, load_stocks
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.clock import kst_day_start
 from kmec.store.db import connect
 from kmec.store.raw_files import append_raw
@@ -242,6 +243,7 @@ _RUNNERS = {"dart": _run_dart, NEWS_SOURCE: _run_news}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.collect",
                                      description="바깥에서 자료를 받아 원본 파일에 덧붙입니다.")
     parser.add_argument("source", choices=sorted(_RUNNERS), help="받을 곳")

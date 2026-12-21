@@ -17,6 +17,7 @@ from kmec.collect.checks import raw_summary, verify_counts
 from kmec.collect.normalize import Converter, news_converter, normalize
 from kmec.domain.settings import Settings, find_config_dir, load_settings
 from kmec.domain.stocks import load_stocks
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.db import connect, documents_per_stock
 from kmec.store.runs import current_commit, record_run
 
@@ -75,6 +76,7 @@ def _print_report(source: str, counts: dict, stocks: list[tuple[str, str, int]] 
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.normalize",
                                      description="받아 둔 원본을 문서로 바꾸고 건수를 검사합니다.")
     parser.add_argument("source", choices=sorted(_BLANK_FIELDS), help="출처")

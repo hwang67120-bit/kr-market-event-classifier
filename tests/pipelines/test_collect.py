@@ -227,7 +227,7 @@ def test_the_documented_command_line_really_starts():
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "DART_API_KEY")}
     env["PYTHONPATH"] = "src"
     done = subprocess.run([sys.executable, "-m", "kmec.pipelines.collect", "--help"],
-                          cwd=repo_root, env=env, capture_output=True, text=True, timeout=60)
+                          cwd=repo_root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert done.returncode == 0, done.stderr[-500:]
     assert "--from" in done.stdout and "--to" in done.stdout
 

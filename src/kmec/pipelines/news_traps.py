@@ -22,6 +22,7 @@ from kmec.domain.settings import find_config_dir, load_settings
 from kmec.domain.stocks import Stock, load_stocks
 from kmec.domain.traps import InvalidTraps, Trap, load_traps
 from kmec.pipelines.collect import NEWS_SOURCE, news_record
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.clock import KST
 from kmec.store.db import connect, document_raw_keys, exclusion_reasons
 from kmec.store.raw_files import append_raw
@@ -106,6 +107,7 @@ def _print_report(outcomes: Sequence[TrapOutcome]) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     argparse.ArgumentParser(
         prog="python -m kmec.pipelines.news_traps",
         description="답을 아는 지어낸 제목(함정)을 뉴스 정제에 넣어, 제대로 가려 내는지 잽니다.",

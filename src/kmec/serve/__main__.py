@@ -12,6 +12,7 @@ from collections.abc import Sequence
 import uvicorn
 
 from kmec.domain.settings import find_config_dir, load_settings
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.serve.app import create_app
 
 THIS_COMPUTER_ONLY = "127.0.0.1"
@@ -20,6 +21,7 @@ DEFAULT_PORT = 8000
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     parser = argparse.ArgumentParser(prog="python -m kmec.serve", description="실행 화면을 띄웁니다.")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"포트 (기본 {DEFAULT_PORT})")
     parser.add_argument("--lan", action="store_true",

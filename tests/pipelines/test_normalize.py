@@ -177,6 +177,6 @@ def test_the_documented_command_line_really_starts():
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env["PYTHONPATH"] = "src"
     done = subprocess.run([sys.executable, "-m", "kmec.pipelines.normalize", "--help"],
-                          cwd=REPO_ROOT, env=env, capture_output=True, text=True, timeout=60)
+                          cwd=REPO_ROOT, env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert done.returncode == 0, done.stderr[-500:]
     assert "--stocks" in done.stdout

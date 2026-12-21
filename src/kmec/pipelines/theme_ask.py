@@ -24,6 +24,7 @@ from kmec.domain.theme_traps import InvalidThemeTraps, ThemeTrapSet, load_theme_
 from kmec.label.llm import LlmClient
 from kmec.label.theme_llm import ChoiceQuestion, ask, bucket_question, load_theme_prompt, yes_no_question
 from kmec.pipelines.label_llm import make_llm_client, require_model
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_traps import STOPS, YES_NO_METHOD
 
 TAG = "[칸 묻기]"
@@ -196,6 +197,7 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     args = _read_arguments(argv)
     settings = load_settings(find_config_dir())
     titles = [title for title in map(one_line, args.titles) if title] or typed_lines(sys.stdin.readline)

@@ -57,6 +57,7 @@ from kmec.label.theme_llm import (
     yes_no_question,
 )
 from kmec.pipelines.label_llm import ModelNotOnServer, make_llm_client, require_model
+from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.clock import kst_day, utc_stamp
 from kmec.store.runs import current_commit
 
@@ -366,6 +367,7 @@ def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    use_utf8_streams()
     args = _read_arguments(argv)
     settings = load_settings(find_config_dir())
     try:
