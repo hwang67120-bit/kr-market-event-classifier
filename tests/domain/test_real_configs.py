@@ -73,7 +73,7 @@ def test_the_real_title_traps_load_with_the_counts_the_design_reports():
     assert Counter((trap.part, trap.answer) for trap in trap_set.traps) == {
         (SEEN, "관계없음"): 494, (SEEN, NO_ANSWER): 1,
         (UNSEEN, "관계없음"): 320, (UNSEEN, NO_ANSWER): 9,
-        (UNSEEN, "태양광"): 3, (UNSEEN, "천연에너지 일반"): 1, (UNSEEN, "다른 에너지"): 4,
+        (UNSEEN, "태양광"): 3, (UNSEEN, "천연에너지 일반"): 1, (UNSEEN, "원자력·수소"): 4,
     }
 
 

@@ -416,7 +416,7 @@ def theme_ask(client, titles, **order):
 def test_theme_choices_are_shown_without_asking_the_model(llm_client, llm_server):
     choices = llm_client.get("/api/theme").json()
     assert choices["default_target"] == "태양광" and choices["traps_file"] == "theme_traps_1.toml"
-    assert choices["themes"] == ["태양광", "풍력", "수력", "태양열", "천연에너지 일반", "다른 에너지"]
+    assert choices["themes"] == ["태양광", "풍력", "수력", "태양열", "천연에너지 일반", "원자력·수소"]
     assert choices["buckets"] == [*choices["themes"], "관계없음"]
     assert llm_server.received == []
 
