@@ -130,7 +130,7 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.theme_chat "삼성전자 뉴스 알려줘"
 
 # 태그 붙이기: 저장된 뉴스 제목마다 태그(상위 태그/세부 태그)를 붙여 저장해 둔다. 한 제목에 여러 개가 붙을 수 있다
-# (LLM 서버가 켜져 있어야 함. 같은 제목은 한 번만 묻고, 붙인 것은 다시 묻지 않는다)
+# (LLM 서버가 켜져 있어야 함. 같은 제목은 한 번만 묻고, 붙인 것은 다시 묻지 않는다. 설정의 방식이 E이면 서버가 없어도 됨)
 .venv\Scripts\python.exe -m kmec.pipelines.tag_news
 # 뉴스 제목에 사건의 종류(범주)도 붙여 둔다. 새 대화가 "수주", "배당" 같은 조건을 살필 때 읽는다
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source news
@@ -140,8 +140,10 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.news_chat "삼성전자 반도체 수주 뉴스만"
 .venv\Scripts\python.exe -m kmec.pipelines.news_chat "어제 태양광 뉴스"
 
-# 태그를 붙이는 방식 넷(A, B, C, D)을 같은 태그 정답으로 견주어 잰다 (LLM 서버와, 정답의 뉴스가 든 DB가 있어야 함)
+# 태그를 붙이는 방식들(A~E)을 같은 태그 정답으로 견주어 잰다 (LLM 서버와, 정답의 뉴스가 든 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --events
+# 태그 정답 2벌로, 낱말로만 붙이는 방식 E만 잰다 (LLM 서버가 없어도 됨)
+.venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --answers 2 --methods E
 
 # 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (LLM 서버와, 뉴스 제목을 받아 둔 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1

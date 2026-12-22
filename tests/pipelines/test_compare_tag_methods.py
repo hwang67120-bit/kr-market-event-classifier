@@ -201,7 +201,8 @@ def test_the_words_only_method_is_measured_without_a_server(repo, capsys):
     assert "두 번 잰 결과가 같은 제목: 100.0%" in out
     record = json.loads(next((repo / "results").rglob("*-E.json")).read_text(encoding="utf-8"))
     assert record["conditions"]["model_digest"] is None
-    assert record["conditions"]["tag_set"]["words_fingerprint"] == load_tags(repo / "configs" / "tags.toml").words_fingerprint
+    words_fingerprint = load_tags(repo / "configs" / "tags.toml").words_fingerprint
+    assert record["conditions"]["tag_set"]["words_fingerprint"] == words_fingerprint
     assert [run["tags"][CHIP_NEWS.doc_id] for run in record["runs"]] == [["반도체/HBM"]] * 2
 
 

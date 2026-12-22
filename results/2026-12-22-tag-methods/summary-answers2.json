@@ -1,0 +1,641 @@
+{
+  "source": "answers2-qwen3-8b-p1-ABCDE.json",
+  "answers_file": "tag_answers_2.toml",
+  "titles": 454,
+  "required_uppers": 221,
+  "note": "재기 전에 정한 물음은 둘이다: 방식 E가 선을 넘는가, B와 D 가운데 하나라도 붙인 태그가 선을 넘는가. 그 밖의 joined 는 결과를 본 뒤에 계산한 것이다.",
+  "line": {
+    "upper_recall": 0.9,
+    "upper_precision": 0.8,
+    "required_uppers_needed": 150
+  },
+  "methods": {
+    "A": {
+      "runs_same": true,
+      "upper": {
+        "hit": 145,
+        "missed": 76,
+        "wrong": 2,
+        "precision": 0.986,
+        "recall": 0.656,
+        "f1": 0.788
+      },
+      "detail": {
+        "hit": 96,
+        "missed": 37,
+        "wrong": 31,
+        "precision": 0.7559055118110236,
+        "recall": 0.7218045112781954,
+        "f1": 0.7384615384615384
+      },
+      "titles_missed": 72,
+      "titles_wrong": 2,
+      "titles_to_find": 194,
+      "seconds_per_title": [
+        0.281,
+        0.281
+      ],
+      "questions_per_title": 1.0,
+      "unread_answers": [
+        0,
+        0
+      ]
+    },
+    "B": {
+      "runs_same": true,
+      "upper": {
+        "hit": 162,
+        "missed": 59,
+        "wrong": 10,
+        "precision": 0.942,
+        "recall": 0.733,
+        "f1": 0.824
+      },
+      "detail": {
+        "hit": 65,
+        "missed": 68,
+        "wrong": 21,
+        "precision": 0.7558139534883721,
+        "recall": 0.48872180451127817,
+        "f1": 0.593607305936073
+      },
+      "titles_missed": 58,
+      "titles_wrong": 10,
+      "titles_to_find": 194,
+      "seconds_per_title": [
+        0.437,
+        0.436
+      ],
+      "questions_per_title": 1.52,
+      "unread_answers": [
+        0,
+        0
+      ]
+    },
+    "C": {
+      "runs_same": true,
+      "upper": {
+        "hit": 180,
+        "missed": 41,
+        "wrong": 50,
+        "precision": 0.783,
+        "recall": 0.814,
+        "f1": 0.798
+      },
+      "detail": {
+        "hit": 86,
+        "missed": 47,
+        "wrong": 185,
+        "precision": 0.3173431734317343,
+        "recall": 0.6466165413533834,
+        "f1": 0.4257425742574257
+      },
+      "titles_missed": 41,
+      "titles_wrong": 40,
+      "titles_to_find": 194,
+      "seconds_per_title": [
+        0.587,
+        0.576
+      ],
+      "questions_per_title": 1.83,
+      "unread_answers": [
+        2,
+        2
+      ]
+    },
+    "D": {
+      "runs_same": true,
+      "upper": {
+        "hit": 142,
+        "missed": 79,
+        "wrong": 1,
+        "precision": 0.993,
+        "recall": 0.643,
+        "f1": 0.781
+      },
+      "detail": {
+        "hit": 103,
+        "missed": 30,
+        "wrong": 1,
+        "precision": 0.9903846153846154,
+        "recall": 0.7744360902255639,
+        "f1": 0.8691983122362869
+      },
+      "titles_missed": 78,
+      "titles_wrong": 1,
+      "titles_to_find": 194,
+      "seconds_per_title": [
+        0.133,
+        0.134
+      ],
+      "questions_per_title": 0.56,
+      "unread_answers": [
+        0,
+        0
+      ]
+    },
+    "E": {
+      "runs_same": true,
+      "upper": {
+        "hit": 166,
+        "missed": 55,
+        "wrong": 2,
+        "precision": 0.988,
+        "recall": 0.751,
+        "f1": 0.853
+      },
+      "detail": {
+        "hit": 111,
+        "missed": 22,
+        "wrong": 3,
+        "precision": 0.9736842105263158,
+        "recall": 0.8345864661654135,
+        "f1": 0.8987854251012146
+      },
+      "titles_missed": 55,
+      "titles_wrong": 2,
+      "titles_to_find": 194,
+      "seconds_per_title": [
+        0.0,
+        0.0
+      ],
+      "questions_per_title": 0.0,
+      "unread_answers": [
+        0,
+        0
+      ]
+    }
+  },
+  "by_upper": {
+    "반도체": {
+      "titles_to_find": 24,
+      "hit": {
+        "A": 15,
+        "B": 20,
+        "C": 22,
+        "D": 13,
+        "E": 14
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 6,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "AI·데이터센터": {
+      "titles_to_find": 13,
+      "hit": {
+        "A": 6,
+        "B": 9,
+        "C": 12,
+        "D": 7,
+        "E": 12
+      },
+      "wrong": {
+        "A": 0,
+        "B": 1,
+        "C": 4,
+        "D": 0,
+        "E": 1
+      }
+    },
+    "2차전지": {
+      "titles_to_find": 3,
+      "hit": {
+        "A": 2,
+        "B": 3,
+        "C": 3,
+        "D": 2,
+        "E": 3
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 2,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "자동차": {
+      "titles_to_find": 30,
+      "hit": {
+        "A": 17,
+        "B": 28,
+        "C": 29,
+        "D": 16,
+        "E": 18
+      },
+      "wrong": {
+        "A": 0,
+        "B": 2,
+        "C": 8,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "로봇": {
+      "titles_to_find": 5,
+      "hit": {
+        "A": 2,
+        "B": 3,
+        "C": 5,
+        "D": 5,
+        "E": 5
+      },
+      "wrong": {
+        "A": 0,
+        "B": 2,
+        "C": 6,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "에너지": {
+      "titles_to_find": 3,
+      "hit": {
+        "A": 2,
+        "B": 1,
+        "C": 3,
+        "D": 1,
+        "E": 2
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 6,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "바이오": {
+      "titles_to_find": 47,
+      "hit": {
+        "A": 41,
+        "B": 46,
+        "C": 47,
+        "D": 33,
+        "E": 40
+      },
+      "wrong": {
+        "A": 1,
+        "B": 1,
+        "C": 1,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "조선": {
+      "titles_to_find": 24,
+      "hit": {
+        "A": 0,
+        "B": 21,
+        "C": 23,
+        "D": 5,
+        "E": 8
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 1,
+        "D": 1,
+        "E": 1
+      }
+    },
+    "방산": {
+      "titles_to_find": 44,
+      "hit": {
+        "A": 43,
+        "B": 13,
+        "C": 16,
+        "D": 38,
+        "E": 39
+      },
+      "wrong": {
+        "A": 0,
+        "B": 1,
+        "C": 1,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "우주항공": {
+      "titles_to_find": 7,
+      "hit": {
+        "A": 7,
+        "B": 6,
+        "C": 6,
+        "D": 7,
+        "E": 7
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 0,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "금융": {
+      "titles_to_find": 19,
+      "hit": {
+        "A": 9,
+        "B": 11,
+        "C": 12,
+        "D": 13,
+        "E": 16
+      },
+      "wrong": {
+        "A": 1,
+        "B": 3,
+        "C": 14,
+        "D": 0,
+        "E": 0
+      }
+    },
+    "철강·소재": {
+      "titles_to_find": 2,
+      "hit": {
+        "A": 1,
+        "B": 1,
+        "C": 2,
+        "D": 2,
+        "E": 2
+      },
+      "wrong": {
+        "A": 0,
+        "B": 0,
+        "C": 1,
+        "D": 0,
+        "E": 0
+      }
+    }
+  },
+  "by_relation": {
+    "direct": {
+      "titles": 254,
+      "A": {
+        "hit": 103,
+        "missed": 50,
+        "wrong": 1,
+        "precision": 0.99,
+        "recall": 0.673,
+        "f1": 0.801
+      },
+      "B": {
+        "hit": 119,
+        "missed": 34,
+        "wrong": 4,
+        "precision": 0.967,
+        "recall": 0.778,
+        "f1": 0.862
+      },
+      "C": {
+        "hit": 127,
+        "missed": 26,
+        "wrong": 28,
+        "precision": 0.819,
+        "recall": 0.83,
+        "f1": 0.824
+      },
+      "D": {
+        "hit": 98,
+        "missed": 55,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.641,
+        "f1": 0.781
+      },
+      "E": {
+        "hit": 115,
+        "missed": 38,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.752,
+        "f1": 0.858
+      }
+    },
+    "unknown": {
+      "titles": 200,
+      "A": {
+        "hit": 42,
+        "missed": 26,
+        "wrong": 1,
+        "precision": 0.977,
+        "recall": 0.618,
+        "f1": 0.757
+      },
+      "B": {
+        "hit": 43,
+        "missed": 25,
+        "wrong": 6,
+        "precision": 0.878,
+        "recall": 0.632,
+        "f1": 0.735
+      },
+      "C": {
+        "hit": 53,
+        "missed": 15,
+        "wrong": 22,
+        "precision": 0.707,
+        "recall": 0.779,
+        "f1": 0.741
+      },
+      "D": {
+        "hit": 44,
+        "missed": 24,
+        "wrong": 1,
+        "precision": 0.978,
+        "recall": 0.647,
+        "f1": 0.779
+      },
+      "E": {
+        "hit": 51,
+        "missed": 17,
+        "wrong": 2,
+        "precision": 0.962,
+        "recall": 0.75,
+        "f1": 0.843
+      }
+    }
+  },
+  "missed_titles": {
+    "A": 72,
+    "B": 58,
+    "C": 41,
+    "D": 78,
+    "E": 55,
+    "by_all": 20,
+    "by_any": 110
+  },
+  "titles_without_any_tag": {
+    "titles": 81,
+    "tagged": {
+      "A": 2,
+      "B": 3,
+      "C": 17,
+      "D": 1,
+      "E": 1
+    }
+  },
+  "method_e": {
+    "wrong_by_word": {
+      "조선: 조선": 1,
+      "AI·데이터센터: AI": 1
+    },
+    "missed_by_upper": {
+      "조선": 16,
+      "자동차": 12,
+      "반도체": 10,
+      "바이오": 7,
+      "방산": 5,
+      "금융": 3,
+      "AI·데이터센터": 1,
+      "에너지": 1
+    }
+  },
+  "method_d_missed": {
+    "no_word_in_title": 55,
+    "word_in_title_but_not_confirmed": 24
+  },
+  "joined": {
+    "BD_either": {
+      "hit": 202,
+      "missed": 19,
+      "wrong": 11,
+      "precision": 0.948,
+      "recall": 0.914,
+      "f1": 0.931
+    },
+    "after_seeing_results": {
+      "AE_either": {
+        "hit": 180,
+        "missed": 41,
+        "wrong": 4,
+        "precision": 0.978,
+        "recall": 0.814,
+        "f1": 0.888
+      },
+      "BE_either": {
+        "hit": 208,
+        "missed": 13,
+        "wrong": 12,
+        "precision": 0.945,
+        "recall": 0.941,
+        "f1": 0.943
+      },
+      "CE_either": {
+        "hit": 212,
+        "missed": 9,
+        "wrong": 52,
+        "precision": 0.803,
+        "recall": 0.959,
+        "f1": 0.874
+      },
+      "AD_either": {
+        "hit": 169,
+        "missed": 52,
+        "wrong": 3,
+        "precision": 0.983,
+        "recall": 0.765,
+        "f1": 0.86
+      },
+      "CE_both": {
+        "hit": 134,
+        "missed": 87,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.606,
+        "f1": 0.755
+      },
+      "BE_both": {
+        "hit": 120,
+        "missed": 101,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.543,
+        "f1": 0.704
+      },
+      "ABCDE_either": {
+        "hit": 215,
+        "missed": 6,
+        "wrong": 57,
+        "precision": 0.79,
+        "recall": 0.973,
+        "f1": 0.872
+      }
+    }
+  },
+  "events": {
+    "labeler": "llm:qwen3-8b:p1",
+    "right": 425,
+    "titles": 454,
+    "by_category": {
+      "other": {
+        "hit": 343,
+        "missed": 22,
+        "wrong": 6,
+        "precision": 0.9828080229226361,
+        "recall": 0.9397260273972603,
+        "f1": 0.9607843137254902
+      },
+      "legal": {
+        "hit": 10,
+        "missed": 2,
+        "wrong": 2,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      "contract": {
+        "hit": 12,
+        "missed": 1,
+        "wrong": 19,
+        "precision": 0.3870967741935484,
+        "recall": 0.9230769230769231,
+        "f1": 0.5454545454545454
+      },
+      "ownership": {
+        "hit": 3,
+        "missed": 0,
+        "wrong": 1,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571428571428571
+      },
+      "shareholder_return": {
+        "hit": 4,
+        "missed": 1,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.888888888888889
+      },
+      "management": {
+        "hit": 46,
+        "missed": 3,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 0.9387755102040817,
+        "f1": 0.968421052631579
+      },
+      "earnings": {
+        "hit": 4,
+        "missed": 0,
+        "wrong": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "mna": {
+        "hit": 3,
+        "missed": 0,
+        "wrong": 1,
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571428571428571
+      }
+    }
+  }
+}
