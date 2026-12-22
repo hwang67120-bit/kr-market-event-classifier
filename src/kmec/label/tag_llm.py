@@ -1,4 +1,4 @@
-"""태그 붙이기: 뉴스 제목 하나를 LLM에 물어 태그를 붙인다 (docs/design.md 23번).
+"""태그 붙이기: 뉴스 제목 하나에 태그를 붙인다. LLM에 묻거나, 제목에 든 낱말만 본다 (docs/design.md 23번, 24번).
 
 태그는 제목이 다루는 산업과 주제에 붙이는 이름표다 (kmec.domain.tags). 제목 하나에 여러 개가 붙을 수 있다.
 
@@ -7,12 +7,14 @@
 - 모두 고르기: 태그 가운데 맞는 것을 모두 고르게 한다.
 - 예/아니오: 태그 하나를 두고, 제목이 그 태그의 기사인지 묻는다.
 
-붙이는 방식은 넷이고, 위의 물음을 섞어 쓴다 (METHODS). 어느 방식이 나은지는 같은 정답으로 견주어 잰다.
+붙이는 방식은 다섯이다 (METHODS). A~D는 위의 물음을 섞어 쓰고, E는 묻지 않는다. 어느 방식이 나은지는 같은 정답으로 견주어 잰다.
 - A: 모든 세부 태그 가운데 하나를 한 번에 고른다.
 - B: 상위 태그 하나를 고르고, 그 아래에서 세부 태그 하나를 고른다.
 - C: 상위 태그를 모두 고르고, 고른 상위 태그마다 세부 태그를 모두 고른다.
 - D: 제목에 든 낱말로 후보 태그를 뽑고, 후보마다 예/아니오로 확인한다.
+- E: 제목에 든 낱말이 가리키는 태그를 그대로 붙인다. LLM에 묻지 않는다.
 
+낱말은 configs/tags.toml 에 태그마다 적어 둔다. D와 E는 낱말을 고치면 붙는 태그가 달라진다.
 프롬프트(모델에게 주는 지시문)는 configs/prompts/tag_p<판>.toml 에 둔다.
 """
 import json
@@ -169,7 +171,7 @@ class Asking:
         return self.client.answer(system, user.replace(TITLE_SLOT, self.title), shape)
 
 
-# ── 붙이는 방식 넷 ────────────────────────────────────────────────────────────
+# ── 붙이는 방식 다섯 ────────────────────────────────────────────────────────────
 
 def pick_one_of_all_details(tag_set: TagSet, asking: Asking) -> frozenset[Tag]:
     """방식 A: 모든 세부 태그 가운데 하나를 한 번에 고른다."""
@@ -202,12 +204,18 @@ def confirm_tags_named_by_words(tag_set: TagSet, asking: Asking) -> frozenset[Ta
     return frozenset(tag for tag in candidates if asking.confirms(tag_set.definition_of(tag)))
 
 
+def name_tags_by_words(tag_set: TagSet, asking: Asking) -> frozenset[Tag]:
+    """방식 E: 제목에 든 낱말이 가리키는 태그를 그대로 붙인다. LLM에 묻지 않는다."""
+    return tag_set.tags_named_in(asking.title)
+
+
 Method = Callable[[TagSet, Asking], frozenset[Tag]]
 METHODS: dict[str, Method] = {
     "A": pick_one_of_all_details,
     "B": pick_one_upper_then_one_detail,
     "C": pick_many_uppers_then_many_details,
     "D": confirm_tags_named_by_words,
+    "E": name_tags_by_words,
 }
 assert tuple(METHODS) == TAG_METHODS
 METHOD_NAMES = {
@@ -215,7 +223,16 @@ METHOD_NAMES = {
     "B": "상위 하나, 세부 하나",
     "C": "상위 여럿, 세부 여럿",
     "D": "낱말로 후보, 하나씩 확인",
+    "E": "낱말로만, 묻지 않음",
 }
+METHODS_READING_WORDS = frozenset({"D", "E"})   # 낱말을 고치면 붙는 태그가 달라지는 방식
+METHODS_NOT_ASKING = frozenset({"E"})           # LLM에 묻지 않는 방식. LLM 서버가 꺼져 있어도 된다
+WORDS_TAGGER = "words"                          # LLM에 묻지 않는 방식에서, 이름의 모델 자리에 적는 말
+
+
+def asks_model(method: str) -> bool:
+    """이 방식이 LLM에 묻는가."""
+    return method not in METHODS_NOT_ASKING
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,11 +244,15 @@ class TagResult:
 
 
 def tagger_name(model: str, prompt_version: int, method: str, tag_set: TagSet) -> str:
-    """태그를 붙인 쪽의 이름. 모델, 프롬프트 판, 방식, 태그 묶음 가운데 하나라도 바뀌면 이름도 바뀐다.
+    """태그를 붙인 쪽의 이름. 붙는 태그를 바꿀 수 있는 것이 하나라도 바뀌면 이름도 바뀐다.
 
-    예: llm:qwen3-8b:p1:tag-c:4cfe5b8bef88
+    - LLM에 묻는 방식: 모델, 프롬프트 판, 방식, 태그 묶음.  예: llm:qwen3-8b:p1:tag-c:4cfe5b8bef88
+    - 낱말을 보는 방식은 끝에 낱말의 지문이 더 붙는다.       예: llm:qwen3-8b:p1:tag-d:4cfe5b8bef88:0a1b2c3d4e5f
+    - LLM에 묻지 않는 방식은 모델과 프롬프트 판을 적지 않는다. 예: words:tag-e:4cfe5b8bef88:0a1b2c3d4e5f
     """
-    return f"{labeler_name(model, prompt_version)}:tag-{method.lower()}:{tag_set.fingerprint}"
+    who = labeler_name(model, prompt_version) if asks_model(method) else WORDS_TAGGER
+    name = f"{who}:tag-{method.lower()}:{tag_set.fingerprint}"
+    return f"{name}:{tag_set.words_fingerprint}" if method in METHODS_READING_WORDS else name
 
 
 class NewsTagger:
@@ -244,6 +265,7 @@ class NewsTagger:
         self.prompt = prompt
         self.tag_set = tag_set
         self.method = method
+        self.asks_model = asks_model(method)
         self.name = tagger_name(client.model, prompt.version, method, tag_set)
 
     def tag(self, title: str) -> TagResult:

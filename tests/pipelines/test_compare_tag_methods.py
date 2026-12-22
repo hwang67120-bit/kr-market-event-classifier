@@ -5,7 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from fake_llm_server import FakeLlmServer, chat_reply
+from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from tag_fixtures import picked_one
 
 from kmec.domain.document import Document, news_doc_id
@@ -192,6 +192,19 @@ def test_events_are_measured_when_asked(repo, server, capsys):
                                                         "recall": 0.5, "f1": pytest.approx(2 / 3)}
 
 
+def test_the_words_only_method_is_measured_without_a_server(repo, capsys):
+    (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n', encoding="utf-8")
+    store(repo, CHIP_NEWS, SNACK_NEWS)
+    assert compare(repo, methods=["E"]) == MEASURED
+    out = capsys.readouterr().out
+    assert "방식 E" in out and "물은 횟수 0.00번" in out
+    assert "두 번 잰 결과가 같은 제목: 100.0%" in out
+    record = json.loads(next((repo / "results").rglob("*-E.json")).read_text(encoding="utf-8"))
+    assert record["conditions"]["model_digest"] is None
+    assert record["conditions"]["tag_set"]["words_fingerprint"] == load_tags(repo / "configs" / "tags.toml").words_fingerprint
+    assert [run["tags"][CHIP_NEWS.doc_id] for run in record["runs"]] == [["반도체/HBM"]] * 2
+
+
 def test_limit_measures_only_the_first_answers(repo, server, capsys):
     store(repo, CHIP_NEWS, SNACK_NEWS)
     server.chat_replies += [chat_reply(picked_one(YES))] * 2
@@ -208,7 +221,7 @@ def test_main_says_why_it_cannot_measure(repo, capsys):
     assert "잴 수 없음" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("argv", [["--methods", "E"], ["--methods", "AA"], ["--methods", ""], ["--repeat", "0"],
+@pytest.mark.parametrize("argv", [["--methods", "Z"], ["--methods", "AA"], ["--methods", ""], ["--repeat", "0"],
                                   ["--limit", "0"], ["--unknown"]])
 def test_main_rejects_bad_arguments(repo, argv):
     with pytest.raises(SystemExit):

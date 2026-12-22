@@ -427,7 +427,7 @@ def test_tag_settings_are_read_and_name_the_prompt_and_answer_files(tmp_path):
     assert settings.chat_words_file == settings.config_dir / "chat_words.toml"
 
 
-@pytest.mark.parametrize("line", ['method = "E"', 'method = "c"', "method = 3", "prompt_version = 0",
+@pytest.mark.parametrize("line", ['method = "Z"', 'method = "c"', "method = 3", "prompt_version = 0",
                                   "prompt_version = 1.5", 'prompt_version = "1"'])
 def test_out_of_range_tag_values_are_rejected(tmp_path, line):
     with pytest.raises(InvalidSettings):

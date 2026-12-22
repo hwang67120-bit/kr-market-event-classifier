@@ -1,11 +1,12 @@
-"""태그 붙이기: 세 가지 물음과 네 가지 방식. 제목은 지어낸 것이다."""
+"""태그 붙이기: 세 가지 물음과 다섯 가지 방식. 제목은 지어낸 것이다."""
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from tag_fixtures import TAG_SET, ScriptedClient, picked_many, picked_one
 
-from kmec.domain.tags import TAG_METHODS, Tag
+from kmec.domain.tags import TAG_METHODS, Tag, TagSet
 from kmec.label.llm import InvalidPrompt
 from kmec.label.tag_llm import (
     METHOD_NAMES,
@@ -17,6 +18,7 @@ from kmec.label.tag_llm import (
     TagPrompt,
     TagResult,
     answers_shape,
+    asks_model,
     load_tag_prompt,
     read_answers,
     tagger_name,
@@ -171,19 +173,45 @@ def test_method_d_confirms_an_upper_only_candidate_with_the_upper_description():
     assert users(client)[0].startswith("태그: 빛 (빛으로 전기를 만드는 일)")
 
 
+def test_method_e_gives_the_tags_named_by_words_without_asking():
+    result, client = tag("E", "지붕판과 날개를 함께 만든다")
+    assert result.tags == {ROOF, BLADE}                                  # 한 제목에 여러 개가 붙는다
+    assert (result.questions, result.unread_answers) == (0, 0) and client.asked == []
+
+
+def test_method_e_keeps_the_upper_alone_and_gives_nothing_without_a_word():
+    assert tag("E", "가나다, 빛 사업 진출")[0].tags == {Tag("빛")}
+    assert tag("E", "가나다, 신제품 과자 출시")[0].tags == frozenset()
+
+
 # ── 이름과 방식 목록 ──────────────────────────────────────────────────────────
 
 def test_the_tagger_name_holds_everything_that_changes_the_tags():
     name = tagger_name("Fake-Model:1b", 2, "C", TAG_SET)
-    assert name == f"llm:fake-model-1b:p2:tag-c:{TAG_SET.fingerprint}"
+    assert name == f"llm:fake-model-1b:p2:tag-c:{TAG_SET.fingerprint}"            # 낱말을 보지 않는 방식
     tagger = NewsTagger(ScriptedClient(), PROMPT, TAG_SET, "D")
-    assert tagger.name == f"llm:fake-model-1b:p1:tag-d:{TAG_SET.fingerprint}"
+    assert tagger.name == f"llm:fake-model-1b:p1:tag-d:{TAG_SET.fingerprint}:{TAG_SET.words_fingerprint}"
+
+
+def test_the_name_of_the_words_only_method_has_no_model_and_follows_the_words():
+    name = tagger_name("Fake-Model:1b", 2, "E", TAG_SET)
+    assert name == f"words:tag-e:{TAG_SET.fingerprint}:{TAG_SET.words_fingerprint}"
+    assert tagger_name("Other-Model:9b", 7, "E", TAG_SET) == name                  # 모델과 프롬프트 판은 상관없다
+    more_words = TagSet(TAG_SET.version, (replace(TAG_SET.uppers[0], words=("빛", "볕")), *TAG_SET.uppers[1:]))
+    assert tagger_name("Fake-Model:1b", 2, "E", more_words) != name                # 낱말을 고치면 이름이 바뀐다
+    assert tagger_name("Fake-Model:1b", 2, "C", more_words) == tagger_name("Fake-Model:1b", 2, "C", TAG_SET)
+
+
+def test_only_the_words_only_method_does_not_ask_the_model():
+    assert [method for method in TAG_METHODS if not asks_model(method)] == ["E"]
+    assert not NewsTagger(ScriptedClient(), PROMPT, TAG_SET, "E").asks_model
+    assert NewsTagger(ScriptedClient(), PROMPT, TAG_SET, "D").asks_model
 
 
 def test_every_method_has_a_name_and_an_unknown_method_is_refused():
     assert tuple(METHODS) == tuple(METHOD_NAMES) == TAG_METHODS
     with pytest.raises(ValueError):
-        NewsTagger(ScriptedClient(), PROMPT, TAG_SET, "E")
+        NewsTagger(ScriptedClient(), PROMPT, TAG_SET, "Z")
 
 
 # ── 프롬프트 파일 ─────────────────────────────────────────────────────────────

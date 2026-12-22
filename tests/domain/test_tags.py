@@ -51,6 +51,16 @@ def test_definition_of_gives_the_name_and_description_asked_about():
 
 # ── 낱말로 태그 찾기 ──────────────────────────────────────────────────────────
 
+def test_the_words_fingerprint_changes_with_any_word_and_the_tag_fingerprint_does_not(tmp_path):
+    same = load(tmp_path, TAGS_TEXT)
+    other_word = load(tmp_path, TAGS_TEXT.replace('words = ["들판"]', 'words = ["들판", "벌판"]'))
+    other_upper_word = load(tmp_path, TAGS_TEXT.replace('words = ["바람"]', 'words = ["바람결"]'))
+    assert same.words_fingerprint == TAG_SET.words_fingerprint and len(same.words_fingerprint) == 12
+    assert other_word.words_fingerprint != same.words_fingerprint
+    assert other_upper_word.words_fingerprint != same.words_fingerprint
+    assert other_word.fingerprint == other_upper_word.fingerprint == same.fingerprint    # 태그는 그대로다
+
+
 def test_words_of_a_detail_name_the_detail_and_words_of_an_upper_name_the_upper_only():
     assert TAG_SET.tags_named_in("가나다, 지붕판 공장 준공") == {ROOF}
     assert TAG_SET.tags_named_in("가나다, 빛 사업 진출") == {Tag("빛")}
@@ -115,7 +125,7 @@ def test_a_missing_file_is_refused(tmp_path):
 def test_the_real_tags_load_and_have_twelve_uppers():
     tag_set = load_tags(REPO_ROOT / "configs" / "tags.toml")
     assert len(tag_set.uppers) == 12 and len(tag_set.all_tags) >= 40
-    assert TAG_METHODS == ("A", "B", "C", "D")
+    assert TAG_METHODS == ("A", "B", "C", "D", "E")
 
 
 def test_the_real_words_find_two_tags_in_a_title_about_two_things():

@@ -20,9 +20,10 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-TAG_METHODS = ("A", "B", "C", "D")   # 태그를 붙이는 방식. 무엇을 하는 방식인지는 kmec.label.tag_llm 에 있다
+TAG_METHODS = ("A", "B", "C", "D", "E")   # 태그를 붙이는 방식. 무엇을 하는 방식인지는 kmec.label.tag_llm 에 있다
 UPPER_ONLY = ""        # Tag.detail에 적는 값: 상위 태그만 붙었고 세부 태그는 없다
 TAG_SEPARATOR = "/"    # 글로 적을 때 상위 태그와 세부 태그 사이에 두는 글자. 예: "에너지/태양광"
+WORD_SEPARATOR = "|"   # 낱말의 지문을 낼 때 낱말 사이에 두는 글자
 
 _MIN_UPPERS = 2
 _ASCII_WORD = re.compile(r"[A-Za-z0-9 ]+")
@@ -140,6 +141,17 @@ class TagSet:
         """
         lines = [f"{upper.name}\t{upper.description}" for upper in self.uppers]
         lines += [f"{upper.name}{TAG_SEPARATOR}{detail.name}\t{detail.description}"
+                  for upper in self.uppers for detail in upper.details]
+        return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:12]
+
+    @property
+    def words_fingerprint(self) -> str:
+        """낱말의 지문. 어느 태그의 낱말이든 하나라도 바뀌면 달라진다.
+
+        낱말로 태그를 정하는 방식은 낱말을 고치면 붙는 태그가 달라지므로, 붙여 둔 태그가 낡았는지를 이것으로 안다.
+        """
+        lines = [f"{upper.name}\t{WORD_SEPARATOR.join(upper.words)}" for upper in self.uppers]
+        lines += [f"{upper.name}{TAG_SEPARATOR}{detail.name}\t{WORD_SEPARATOR.join(detail.words)}"
                   for upper in self.uppers for detail in upper.details]
         return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:12]
 

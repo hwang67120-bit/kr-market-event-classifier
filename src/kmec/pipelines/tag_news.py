@@ -64,7 +64,8 @@ def _run_conditions(settings: Settings, tagger: NewsTagger, limit: int | None) -
         "tagger": tagger.name, "source": NEWS_SOURCE, "method": tagger.method, "model": llm.model,
         "num_ctx": llm.num_ctx, "max_output_tokens": llm.max_output_tokens, "first_question": llm.first_question,
         "tag_prompt": {"version": tagger.prompt.version, "fingerprint": tagger.prompt.fingerprint},
-        "tag_set": {"version": tagger.tag_set.version, "fingerprint": tagger.tag_set.fingerprint},
+        "tag_set": {"version": tagger.tag_set.version, "fingerprint": tagger.tag_set.fingerprint,
+                    "words_fingerprint": tagger.tag_set.words_fingerprint},
         "limit": limit,
     }
 
@@ -79,7 +80,8 @@ def tag_stored_news(settings: Settings, conn: sqlite3.Connection, tagger: NewsTa
         counts = run.counts
         counts.update(tagged=0, asked=0, same_title=0, with_tags=0, unread_answers=0, seconds=0.0)
         # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
-        counts["model_digest"] = require_model(tagger.client)
+        # LLM에 묻지 않는 방식이면 서버를 찾지 않는다.
+        counts["model_digest"] = require_model(tagger.client) if tagger.asks_model else None
         started = timer()
         for document in documents_not_tagged(conn, NEWS_SOURCE, tagger.name, limit):
             stored = tags_of_same_title(conn, document.title, NEWS_SOURCE, tagger.name)
@@ -116,7 +118,8 @@ def run_news_tagging(settings: Settings, *, limit: int | None = None) -> NewsTag
     붙이다가 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """
     tagger = make_news_tagger(settings)
-    require_model(tagger.client)          # 서버에 닿지 못하면 DB를 열기 전에 멈춘다
+    if tagger.asks_model:
+        require_model(tagger.client)      # 서버에 닿지 못하면 DB를 열기 전에 멈춘다
     conn = connect(settings.db_file)
     try:
         try:

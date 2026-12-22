@@ -1,10 +1,11 @@
-"""태그를 붙이는 네 방식을 같은 정답으로 견주어 잰다 (docs/design.md 23번).
+"""태그를 붙이는 방식들을 같은 정답으로 견주어 잰다 (docs/design.md 23번, 24번).
 
     python -m kmec.pipelines.compare_tag_methods
     python -m kmec.pipelines.compare_tag_methods --methods CD --repeat 1 --limit 50
     python -m kmec.pipelines.compare_tag_methods --events
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 있어야 한다.
+LLM에 묻지 않는 방식(E)만 잴 때는 서버가 없어도 된다.
 다른 재는 명령과 동시에 돌리지 않는다. 서버가 한 번에 하나씩 답해서 걸린 시간이 달라진다.
 
 - 정답: configs/tag_answers_<번호>.toml. 실제 뉴스 제목에 태그와 사건의 종류를 매겨 둔 것이다.
@@ -35,7 +36,7 @@ from kmec.domain.tags import TAG_METHODS, InvalidTags, Tag, TagSet, load_tags
 from kmec.evaluate.tag_scores import Counts, TagScore, same_answer_share, score_tags
 from kmec.label.llm import InvalidPrompt
 from kmec.label.ollama_client import FIXED_SEED, THINKS_BEFORE_ANSWERING
-from kmec.label.tag_llm import METHOD_NAMES, NewsTagger, TagPrompt, load_tag_prompt
+from kmec.label.tag_llm import METHOD_NAMES, NewsTagger, TagPrompt, asks_model, load_tag_prompt
 from kmec.pipelines.label_llm import STOPS, make_llm_client, make_llm_labeler, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_traps import model_for_file_name, save_record
@@ -201,7 +202,7 @@ def result_file(results_dir: Path, day: str, answers_number: int, model: str, pr
 
 
 def _conditions(settings: Settings, answers_file: Path, titled: Sequence[TitledAnswer], missing: int,
-                model_digest: str, prompt: TagPrompt, tag_set: TagSet, now: datetime) -> dict:
+                model_digest: str | None, prompt: TagPrompt, tag_set: TagSet, now: datetime) -> dict:
     """결과가 달라질 수 있는 것을 모두 적는다."""
     llm = settings.llm
     return {
@@ -211,14 +212,15 @@ def _conditions(settings: Settings, answers_file: Path, titled: Sequence[TitledA
         "max_output_tokens": llm.max_output_tokens, "seed": FIXED_SEED, "think": THINKS_BEFORE_ANSWERING,
         "first_question": llm.first_question,
         "tag_prompt": {"version": prompt.version, "fingerprint": prompt.fingerprint},
-        "tag_set": {"version": tag_set.version, "fingerprint": tag_set.fingerprint},
+        "tag_set": {"version": tag_set.version, "fingerprint": tag_set.fingerprint,
+                    "words_fingerprint": tag_set.words_fingerprint},
     }
 
 
 def run_comparison(settings: Settings, *, answers_number: int, methods: Sequence[str], repeat: int,
                    limit: int | None, with_events: bool, save: bool,
                    now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> int:
-    """네 방식을 재고, 실행 화면에 적고, 끝나는 값을 돌려준다. LLM 쪽 문제는 STOPS로 올린다."""
+    """고른 방식들을 재고, 실행 화면에 적고, 끝나는 값을 돌려준다. LLM 쪽 문제는 STOPS로 올린다."""
     tag_set = load_tags(settings.tags_file)
     categories = load_categories(settings.categories_file)
     answers_file = settings.tag_answers_file(answers_number)
@@ -227,7 +229,9 @@ def run_comparison(settings: Settings, *, answers_number: int, methods: Sequence
     missing = len(answers) - len(titled)
     titled = titled[:limit]
     prompt = load_tag_prompt(settings.tag_prompt_file, settings.tags.prompt_version)
-    model_digest = require_model(make_llm_client(settings.llm))
+    # LLM에 묻지 않는 방식만 잰다면 서버를 찾지 않는다.
+    needs_model = with_events or any(asks_model(method) for method in methods)
+    model_digest = require_model(make_llm_client(settings.llm)) if needs_model else None
 
     to_find = Counter(upper for item in titled for upper in item.answer.required_uppers)
     print(f"{TAG} 정답 {answers_file.name}: 제목 {len(titled)}개 (DB에 없어 뺀 것 {missing}개), "

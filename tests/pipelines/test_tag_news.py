@@ -173,6 +173,19 @@ def test_nothing_starts_when_the_server_is_off(repo):
     assert tag_news.main([]) == tag_news.NOT_STARTED
 
 
+def test_the_words_only_method_tags_without_a_server(repo):
+    (repo / "configs" / "local.toml").write_text(
+        f'[llm]\nbase_url = "{unused_local_url()}"\nretry_wait_seconds = 0\n[tags]\nmethod = "E"\n', encoding="utf-8")
+    stored = news(CHIP, SNACK, SHIP, CHIP)
+    store(repo, stored)
+    result = run_news_tagging(settings_of(repo))
+    assert result.stop_reason is None and result.method == "E" and result.tagger.startswith("words:tag-e:")
+    assert stored_tags(repo, stored) == [{HBM}, frozenset(), {CONTAINER_SHIP}, {HBM}]
+    counts = result.counts
+    assert (counts["tagged"], counts["with_tags"], counts["remaining"]) == (4, 3, 0)
+    assert counts["model_digest"] is None                                         # 모델에 묻지 않았다
+
+
 def test_main_prints_the_report(repo, server, capsys):
     store(repo, news(CHIP, CHIP))
     server.chat_replies += replies(picked_many("반도체"), picked_many("HBM"))
