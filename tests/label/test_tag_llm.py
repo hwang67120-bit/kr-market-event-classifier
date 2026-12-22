@@ -1,4 +1,4 @@
-"""태그 붙이기: 세 가지 물음과 다섯 가지 방식. 제목은 지어낸 것이다."""
+"""태그 붙이기: 세 가지 물음과 여섯 가지 방식. 제목은 지어낸 것이다."""
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -184,6 +184,37 @@ def test_method_e_keeps_the_upper_alone_and_gives_nothing_without_a_word():
     assert tag("E", "가나다, 신제품 과자 출시")[0].tags == frozenset()
 
 
+# ── 방식 F: B와 D를 합침 ──────────────────────────────────────────────────────
+
+def test_method_f_gives_what_either_b_or_d_gave():
+    # B는 바람/날개 하나만 고르고, D는 낱말이 든 지붕판을 확인한다.
+    result, client = tag("F", "가나다, 지붕판 공장 옆에 새 설비", picked_one("바람"), picked_one("날개"), picked_one(YES))
+    assert result == TagResult(frozenset({BLADE, ROOF}), questions=3, unread_answers=0)
+    assert [user.splitlines()[0] for user in users(client)][2] == "태그: 지붕판 (지붕에 얹는 판)"   # B를 먼저, D를 나중에
+
+
+def test_method_f_keeps_what_b_found_when_no_word_is_in_the_title():
+    result, _ = tag("F", "가나다, 신제품 과자 출시", picked_one("바람"), picked_one("날개"))
+    assert result == TagResult(frozenset({BLADE}), questions=2, unread_answers=0)            # D는 묻지 않았다
+
+
+def test_method_f_keeps_what_d_confirmed_when_b_found_nothing():
+    result, _ = tag("F", "가나다, 지붕판 공장 준공", picked_one(NONE_CHOICE), picked_one(YES))
+    assert result == TagResult(frozenset({ROOF}), questions=2, unread_answers=0)
+
+
+def test_method_f_drops_the_upper_alone_when_the_other_side_gave_its_detail():
+    result, _ = tag("F", "가나다, 지붕판 공장 준공", picked_one("빛"), picked_one(NONE_CHOICE), picked_one(YES))
+    assert result.tags == {ROOF}                                         # B의 "빛"만 적은 태그는 뺀다
+    nothing, _ = tag("F", "가나다, 지붕판 공장 준공", picked_one(NONE_CHOICE), picked_one(NO))
+    assert nothing.tags == frozenset()
+
+
+def test_method_f_counts_unreadable_answers_of_both():
+    result, _ = tag("F", "가나다, 지붕판 공장 준공", "글자", "글자")
+    assert result == TagResult(frozenset(), questions=2, unread_answers=2)
+
+
 # ── 이름과 방식 목록 ──────────────────────────────────────────────────────────
 
 def test_the_tagger_name_holds_everything_that_changes_the_tags():
@@ -191,6 +222,8 @@ def test_the_tagger_name_holds_everything_that_changes_the_tags():
     assert name == f"llm:fake-model-1b:p2:tag-c:{TAG_SET.fingerprint}"            # 낱말을 보지 않는 방식
     tagger = NewsTagger(ScriptedClient(), PROMPT, TAG_SET, "D")
     assert tagger.name == f"llm:fake-model-1b:p1:tag-d:{TAG_SET.fingerprint}:{TAG_SET.words_fingerprint}"
+    combined = tagger_name("Fake-Model:1b", 1, "F", TAG_SET)                       # 합친 방식도 낱말을 본다
+    assert combined == f"llm:fake-model-1b:p1:tag-f:{TAG_SET.fingerprint}:{TAG_SET.words_fingerprint}"
 
 
 def test_the_name_of_the_words_only_method_has_no_model_and_follows_the_words():

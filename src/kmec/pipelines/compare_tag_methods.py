@@ -5,7 +5,7 @@
     python -m kmec.pipelines.compare_tag_methods --events
 
 저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 있어야 한다.
-LLM에 묻지 않는 방식(E)만 잴 때는 서버가 없어도 된다.
+LLM에 묻지 않는 방식(E)만 잴 때는 서버가 없어도 된다. 방식은 A~F 가운데 고른다 (--methods).
 다른 재는 명령과 동시에 돌리지 않는다. 서버가 한 번에 하나씩 답해서 걸린 시간이 달라진다.
 
 - 정답: configs/tag_answers_<번호>.toml. 실제 뉴스 제목에 태그와 사건의 종류를 매겨 둔 것이다.

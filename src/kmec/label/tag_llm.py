@@ -7,14 +7,15 @@
 - 모두 고르기: 태그 가운데 맞는 것을 모두 고르게 한다.
 - 예/아니오: 태그 하나를 두고, 제목이 그 태그의 기사인지 묻는다.
 
-붙이는 방식은 다섯이다 (METHODS). A~D는 위의 물음을 섞어 쓰고, E는 묻지 않는다. 어느 방식이 나은지는 같은 정답으로 견주어 잰다.
+붙이는 방식은 여섯이다 (METHODS). A~D와 F는 위의 물음을 섞어 쓰고, E는 묻지 않는다. 어느 방식이 나은지는 같은 정답으로 견주어 잰다.
 - A: 모든 세부 태그 가운데 하나를 한 번에 고른다.
 - B: 상위 태그 하나를 고르고, 그 아래에서 세부 태그 하나를 고른다.
 - C: 상위 태그를 모두 고르고, 고른 상위 태그마다 세부 태그를 모두 고른다.
 - D: 제목에 든 낱말로 후보 태그를 뽑고, 후보마다 예/아니오로 확인한다.
 - E: 제목에 든 낱말이 가리키는 태그를 그대로 붙인다. LLM에 묻지 않는다.
+- F: B와 D를 둘 다 하고, 어느 한쪽이라도 붙인 태그를 모두 붙인다.
 
-낱말은 configs/tags.toml 에 태그마다 적어 둔다. D와 E는 낱말을 고치면 붙는 태그가 달라진다.
+낱말은 configs/tags.toml 에 태그마다 적어 둔다. D, E, F는 낱말을 고치면 붙는 태그가 달라진다.
 프롬프트(모델에게 주는 지시문)는 configs/prompts/tag_p<판>.toml 에 둔다.
 """
 import json
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from kmec.domain.tags import TAG_METHODS, UPPER_ONLY, Tag, TagSet
+from kmec.domain.tags import TAG_METHODS, UPPER_ONLY, Tag, TagSet, merged_tags
 from kmec.label.llm import TITLE_SLOT, InvalidPrompt, LlmClient, labeler_name, prompt_fingerprint
 from kmec.label.theme_llm import NO, UNREADABLE, YES, answer_shape, read_choice
 
@@ -171,7 +172,7 @@ class Asking:
         return self.client.answer(system, user.replace(TITLE_SLOT, self.title), shape)
 
 
-# ── 붙이는 방식 다섯 ────────────────────────────────────────────────────────────
+# ── 붙이는 방식 여섯 ────────────────────────────────────────────────────────────
 
 def pick_one_of_all_details(tag_set: TagSet, asking: Asking) -> frozenset[Tag]:
     """방식 A: 모든 세부 태그 가운데 하나를 한 번에 고른다."""
@@ -209,6 +210,15 @@ def name_tags_by_words(tag_set: TagSet, asking: Asking) -> frozenset[Tag]:
     return tag_set.tags_named_in(asking.title)
 
 
+def pick_one_and_confirm_named(tag_set: TagSet, asking: Asking) -> frozenset[Tag]:
+    """방식 F: 방식 B와 방식 D를 둘 다 하고, 어느 한쪽이라도 붙인 태그를 모두 붙인다.
+
+    B는 낱말이 없어도 회사와 일로 산업을 알아내고, D는 한 제목의 둘째 산업을 찾는다. 서로 놓치는 곳이 달라서 합친다.
+    """
+    picked = pick_one_upper_then_one_detail(tag_set, asking)
+    return merged_tags(picked, confirm_tags_named_by_words(tag_set, asking))
+
+
 Method = Callable[[TagSet, Asking], frozenset[Tag]]
 METHODS: dict[str, Method] = {
     "A": pick_one_of_all_details,
@@ -216,6 +226,7 @@ METHODS: dict[str, Method] = {
     "C": pick_many_uppers_then_many_details,
     "D": confirm_tags_named_by_words,
     "E": name_tags_by_words,
+    "F": pick_one_and_confirm_named,
 }
 assert tuple(METHODS) == TAG_METHODS
 METHOD_NAMES = {
@@ -224,8 +235,9 @@ METHOD_NAMES = {
     "C": "상위 여럿, 세부 여럿",
     "D": "낱말로 후보, 하나씩 확인",
     "E": "낱말로만, 묻지 않음",
+    "F": "B와 D를 합침",
 }
-METHODS_READING_WORDS = frozenset({"D", "E"})   # 낱말을 고치면 붙는 태그가 달라지는 방식
+METHODS_READING_WORDS = frozenset({"D", "E", "F"})   # 낱말을 고치면 붙는 태그가 달라지는 방식
 METHODS_NOT_ASKING = frozenset({"E"})           # LLM에 묻지 않는 방식. LLM 서버가 꺼져 있어도 된다
 WORDS_TAGGER = "words"                          # LLM에 묻지 않는 방식에서, 이름의 모델 자리에 적는 말
 

@@ -20,7 +20,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-TAG_METHODS = ("A", "B", "C", "D", "E")   # 태그를 붙이는 방식. 무엇을 하는 방식인지는 kmec.label.tag_llm 에 있다
+TAG_METHODS = ("A", "B", "C", "D", "E", "F")   # 태그를 붙이는 방식. 무엇을 하는 방식인지는 kmec.label.tag_llm 에 있다
 UPPER_ONLY = ""        # Tag.detail에 적는 값: 상위 태그만 붙었고 세부 태그는 없다
 TAG_SEPARATOR = "/"    # 글로 적을 때 상위 태그와 세부 태그 사이에 두는 글자. 예: "에너지/태양광"
 WORD_SEPARATOR = "|"   # 낱말의 지문을 낼 때 낱말 사이에 두는 글자
@@ -205,6 +205,16 @@ class TagSet:
 def uppers_of(tags: frozenset[Tag] | set[Tag]) -> frozenset[str]:
     """태그들이 속한 상위 태그의 이름들."""
     return frozenset(tag.upper for tag in tags)
+
+
+def merged_tags(first: frozenset[Tag], second: frozenset[Tag]) -> frozenset[Tag]:
+    """두 쪽이 붙인 태그를 합친다. 어느 한쪽이라도 붙인 태그는 모두 남긴다.
+
+    같은 상위 태그의 세부 태그가 있으면 상위 태그만 적은 태그는 뺀다. 세부 태그가 이미 그 상위 태그를 말해 준다.
+    """
+    both = first | second
+    uppers_with_detail = {tag.upper for tag in both if tag.detail != UPPER_ONLY}
+    return frozenset(tag for tag in both if tag.detail != UPPER_ONLY or tag.upper not in uppers_with_detail)
 
 
 def _detail(table: object, upper_name: str) -> DetailTag:

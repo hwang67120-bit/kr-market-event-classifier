@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from tag_fixtures import TAG_SET, TAGS_TEXT
 
-from kmec.domain.tags import TAG_METHODS, UPPER_ONLY, InvalidTags, Tag, load_tags, uppers_of, word_pattern
+from kmec.domain.tags import TAG_METHODS, UPPER_ONLY, InvalidTags, Tag, load_tags, merged_tags, uppers_of, word_pattern
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ROOF, FIELD, BLADE = Tag("빛", "지붕판"), Tag("빛", "들판"), Tag("바람", "날개")
@@ -47,6 +47,22 @@ def test_definition_of_gives_the_name_and_description_asked_about():
     assert TAG_SET.definition_of(Tag("바람")).description == "바람으로 전기를 만드는 일"
     with pytest.raises(InvalidTags):
         TAG_SET.definition_of(Tag("빛", "날개"))
+
+
+# ── 두 쪽이 붙인 태그 합치기 ──────────────────────────────────────────────────
+
+def test_merged_tags_keep_everything_either_side_gave():
+    assert merged_tags(frozenset({ROOF}), frozenset({BLADE})) == {ROOF, BLADE}
+    assert merged_tags(frozenset({ROOF}), frozenset({FIELD})) == {ROOF, FIELD}          # 같은 상위의 세부 둘
+    assert merged_tags(frozenset({ROOF}), frozenset()) == {ROOF}
+    assert merged_tags(frozenset(), frozenset()) == frozenset()
+
+
+def test_merged_tags_drop_an_upper_alone_when_a_detail_under_it_is_there():
+    assert merged_tags(frozenset({Tag("빛")}), frozenset({ROOF})) == {ROOF}
+    assert merged_tags(frozenset({ROOF}), frozenset({Tag("빛")})) == {ROOF}
+    assert merged_tags(frozenset({Tag("빛")}), frozenset({BLADE})) == {Tag("빛"), BLADE}  # 다른 상위의 세부는 상관없다
+    assert merged_tags(frozenset({Tag("빛")}), frozenset({Tag("빛")})) == {Tag("빛")}
 
 
 # ── 낱말로 태그 찾기 ──────────────────────────────────────────────────────────
@@ -125,7 +141,7 @@ def test_a_missing_file_is_refused(tmp_path):
 def test_the_real_tags_load_and_have_twelve_uppers():
     tag_set = load_tags(REPO_ROOT / "configs" / "tags.toml")
     assert len(tag_set.uppers) == 12 and len(tag_set.all_tags) >= 40
-    assert TAG_METHODS == ("A", "B", "C", "D", "E")
+    assert TAG_METHODS == ("A", "B", "C", "D", "E", "F")
 
 
 def test_the_real_words_find_two_tags_in_a_title_about_two_things():
