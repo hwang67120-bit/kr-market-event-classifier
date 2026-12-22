@@ -140,9 +140,9 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.news_chat "삼성전자 반도체 수주 뉴스만"
 .venv\Scripts\python.exe -m kmec.pipelines.news_chat "어제 태양광 뉴스"
 
-# 태그를 붙이는 방식들(A~E)을 같은 태그 정답으로 견주어 잰다 (LLM 서버와, 정답의 뉴스가 든 DB가 있어야 함)
+# 태그를 붙이는 방식들(A~F)을 같은 태그 정답으로 견주어 잰다 (LLM 서버와, 정답의 뉴스가 든 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --events
-# 태그 정답 2벌로, 낱말로만 붙이는 방식 E만 잰다 (LLM 서버가 없어도 됨)
+# 태그 정답 2벌로, 낱말로만 붙이는 방식 E만 잰다 (LLM 서버가 없어도 됨). B와 D를 합친 방식은 F
 .venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --answers 2 --methods E
 
 # 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (LLM 서버와, 뉴스 제목을 받아 둔 DB가 있어야 함)
