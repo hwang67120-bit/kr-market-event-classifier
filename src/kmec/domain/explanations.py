@@ -1,12 +1,13 @@
-"""쉬운 설명 사전: 범주마다, 주식을 모르는 사람이 읽을 설명과 그 설명을 어디서 확인했는지 (docs/design.md 26번).
+"""쉬운 설명 사전: 범주마다, 주식을 모르는 사람이 읽을 설명과 예시, 그 설명을 어디서 확인했는지 (docs/design.md 26번).
 
 configs/explanations.toml 한 곳에서만 읽는다.
 
 - 설명은 미리 써 둔 고정된 글이다. 기사마다 LLM이 새로 쓰지 않는다.
+- 예시는 그 범주에 드는 제목을 지어낸 것이다. 실제 공시나 기사의 제목이 아니다.
 - 범주 목록(categories.toml)의 description은 LLM에 주는 프롬프트에 들어간다. 그 글을 고치면 라벨이 달라질 수 있어서,
   화면에 보일 글은 여기에 따로 둔다.
 - 설명마다 출처를 어디까지 확인했는지(source_check)를 적는다. 확인하지 못한 것을 확인한 것처럼 보이지 않게 하려는 것이다.
-- 투자 조언으로 읽힐 낱말(ADVICE_WORDS)이 든 설명은 읽지 않고 오류를 낸다.
+- 투자 조언으로 읽힐 낱말(ADVICE_WORDS)이 든 설명과 예시는 읽지 않고 오류를 낸다.
 """
 import tomllib
 from dataclasses import dataclass
@@ -16,6 +17,7 @@ from pathlib import Path
 from kmec.domain.categories import CategorySet
 
 MAX_EASY_CHARS = 120    # 쉬운 설명의 최대 길이. 한두 문장이 들어가는 길이다
+MAX_EXAMPLE_CHARS = 50  # 예시 제목의 최대 길이. 실제 제목 하나만큼이다
 
 # 출처를 어디까지 확인했나
 FULL = "full"                # 설명의 내용을 모두 공식 출처에서 읽었다
@@ -57,27 +59,31 @@ class Explanation:
     """범주 하나의 쉬운 설명."""
     category: str
     easy: str                         # 주식을 모르는 사람이 읽을 설명. 한두 문장
+    example: str                      # 이 범주에 드는 제목의 예. 지어낸 것이다
     source_check: str                 # 출처를 어디까지 확인했나. SOURCE_CHECKS 가운데 하나
     source_note: str = ""             # 무엇을 확인했고 무엇을 확인하지 못했나
     sources: tuple[Source, ...] = ()
 
     def __post_init__(self) -> None:
         _require_text(self.category, "범주 키")
-        self._require_short_plain_text()
+        self._require_one_short_line("쉬운 설명", self.easy, MAX_EASY_CHARS)
+        self._require_one_short_line("예시", self.example, MAX_EXAMPLE_CHARS)
         self._require_no_advice()
         self._require_sources_fit_the_check()
 
-    def _require_short_plain_text(self) -> None:
-        _require_text(self.easy, f"쉬운 설명 ({self.category})")
-        if "\n" in self.easy or len(self.easy) > MAX_EASY_CHARS:
+    def _require_one_short_line(self, what: str, text: str, max_chars: int) -> None:
+        _require_text(text, f"{what} ({self.category})")
+        if "\n" in text or len(text) > max_chars:
             raise InvalidExplanations(
-                f"쉬운 설명은 한 줄이고 {MAX_EASY_CHARS}자를 넘지 않아야 합니다 ({self.category}, {len(self.easy)}자)"
+                f"{what}은(는) 한 줄이고 {max_chars}자를 넘지 않아야 합니다 ({self.category}, {len(text)}자)"
             )
 
     def _require_no_advice(self) -> None:
-        found = [word for word in ADVICE_WORDS if word in self.easy]
+        found = [word for word in ADVICE_WORDS if word in self.easy or word in self.example]
         if found:
-            raise InvalidExplanations(f"쉬운 설명에 투자 조언으로 읽힐 낱말이 있습니다 ({self.category}): {found}")
+            raise InvalidExplanations(
+                f"쉬운 설명이나 예시에 투자 조언으로 읽힐 낱말이 있습니다 ({self.category}): {found}"
+            )
 
     def _require_sources_fit_the_check(self) -> None:
         if self.source_check not in SOURCE_CHECKS:
@@ -128,11 +134,11 @@ def _read_sources(entry: dict) -> tuple[Source, ...]:
 
 
 def _read_explanation(entry: object) -> Explanation:
-    needed = {"category", "easy", "source_check"}
+    needed = {"category", "easy", "example", "source_check"}
     allowed = needed | {"source_note", "sources"}
     if not isinstance(entry, dict) or not needed <= set(entry) <= allowed:
         raise InvalidExplanations(f"설명에는 {sorted(allowed)} 만 적고 {sorted(needed)} 는 꼭 적습니다: {entry!r}")
-    return Explanation(entry["category"], entry["easy"], entry["source_check"],
+    return Explanation(entry["category"], entry["easy"], entry["example"], entry["source_check"],
                        entry.get("source_note", ""), _read_sources(entry))
 
 

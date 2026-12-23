@@ -10,6 +10,7 @@ from kmec.domain.real_title_traps import SEEN, UNDECIDED as NO_ANSWER, UNSEEN, l
 from kmec.domain.settings import load_settings
 from kmec.domain.stocks import load_stocks
 from kmec.domain.theme_traps import DROP, KEEP, UNDECIDED, load_theme_traps
+from kmec.label.rules import load_rules
 
 CONFIGS = Path(__file__).resolve().parents[2] / "configs"
 
@@ -39,6 +40,36 @@ def test_real_explanations_cover_every_real_category():
         assert explanation.source_check in SOURCE_CHECKS
         # 다 확인했다고 적은 설명이 아니면, 무엇을 확인하지 못했는지 적혀 있어야 한다.
         assert explanation.source_check == FULL or explanation.source_note
+
+
+MADE_UP_COMPANY = "가나다"   # 예시에 쓰는 지어낸 회사 이름의 앞머리
+
+
+def test_real_examples_are_made_up_and_do_not_name_a_real_stock():
+    settings = load_settings(CONFIGS)
+    explanations = load_explanations(settings.explanations_file, load_categories(settings.categories_file))
+    real_names = [name for stock in load_stocks(settings.stocks_file) for name in stock.names]
+    for explanation in explanations.explanations:
+        assert MADE_UP_COMPANY in explanation.example, explanation.category
+        named = [name for name in real_names if name in explanation.example or name in explanation.easy]
+        assert not named, (explanation.category, named)
+
+
+def test_real_examples_do_not_fall_under_another_category_by_the_rules():
+    """예시 제목을 규칙 라벨에 넣으면 그 범주가 나오거나, 아무 규칙에도 걸리지 않아야 한다.
+
+    예시가 다른 범주의 낱말을 담고 있으면(예: 합병 예시에 "소송") 읽는 사람이 범주를 헷갈린다.
+    """
+    settings = load_settings(CONFIGS)
+    categories = load_categories(settings.categories_file)
+    rules = load_rules(settings.rules_file, categories)
+    explanations = load_explanations(settings.explanations_file, categories)
+    caught_by_a_rule = 0
+    for explanation in explanations.explanations:
+        by_rule = rules.match(explanation.example)
+        assert by_rule.category in (explanation.category, categories.fallback), (explanation.category, by_rule)
+        caught_by_a_rule += by_rule.keyword is not None
+    assert caught_by_a_rule >= 6     # 예시 대부분은 규칙의 낱말을 담고 있다 (지금 9개 가운데 6개)
 
 
 def test_real_split_file_is_either_unset_or_valid():
