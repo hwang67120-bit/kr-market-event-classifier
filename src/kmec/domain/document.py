@@ -11,8 +11,8 @@ from kmec.domain.stocks import STOCK_CODE_PATTERN
 
 SOURCES = ("dart", "news")
 
-# 가정 (공식 문서로 확인하지 못함): DART 접수번호는 숫자 14자리다.
-_RCEPT_NO = re.compile(r"[0-9]{14}")
+# DART 접수번호는 숫자 14자리다 (금융감독원 OPENDART 개발가이드의 공시검색, 2026-12-23에 읽음).
+RCEPT_NO = re.compile(r"[0-9]{14}")
 
 
 class InvalidDocument(ValueError):
@@ -21,7 +21,7 @@ class InvalidDocument(ValueError):
 
 def dart_doc_id(rcept_no: str) -> str:
     """공시의 문서 번호. 접수번호를 그대로 쓴다."""
-    if not isinstance(rcept_no, str) or not _RCEPT_NO.fullmatch(rcept_no):
+    if not isinstance(rcept_no, str) or not RCEPT_NO.fullmatch(rcept_no):
         raise InvalidDocument(f"접수번호는 숫자 14자리여야 합니다: {rcept_no!r}")
     return f"dart:{rcept_no}"
 
