@@ -1,7 +1,8 @@
 """원문 주소: 원본 키로 주소를 만들고, 화면의 링크에 넣으면 안 되는 주소는 내놓지 않는지."""
 import pytest
 
-from kmec.domain.source_url import DART_VIEWER, is_safe_web_address, source_url
+from kmec.domain.source_url import DART_VIEWER, source_url
+from kmec.domain.web_address import is_safe_web_address
 
 ARTICLE = "https://news.example.com/article/001/0000123?sid=101&mode=LSD"
 
@@ -99,10 +100,3 @@ def test_the_two_sources_are_not_mixed_up():
 def test_an_unknown_source_is_an_error_not_a_missing_address(source):
     with pytest.raises(ValueError, match="출처"):
         source_url(source, "20261216000001")
-
-
-def test_only_web_addresses_with_a_site_name_are_safe():
-    assert is_safe_web_address(ARTICLE)
-    assert is_safe_web_address("http://news.example.com")
-    assert not is_safe_web_address(None)
-    assert not is_safe_web_address(b"https://news.example.com")

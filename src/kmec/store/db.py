@@ -19,6 +19,7 @@ from datetime import date, time
 from pathlib import Path
 
 from kmec.domain.document import SOURCES, Document
+from kmec.domain.source_url import source_url
 from kmec.domain.themes import VERDICTS
 
 _REASON = re.compile(r"[a-z][a-z0-9_]*")
@@ -200,11 +201,13 @@ def _document_values(doc: Document, raw_key: str) -> tuple:
 
 
 def document_from_row(row: sqlite3.Row) -> Document:
+    """저장된 한 줄을 문서로 바꾼다. 원문 주소는 저장하지 않으므로 원본 키로 다시 만든다."""
     return Document(
         doc_id=row["doc_id"], source=row["source"], stock_code=row["stock_code"],
         corp_name=row["corp_name"], title=row["title"],
         pub_date=date.fromisoformat(row["pub_date"]),
         pub_time=time.fromisoformat(row["pub_time"]) if row["pub_time"] is not None else None,
+        source_url=source_url(row["source"], row["raw_key"]),
     )
 
 

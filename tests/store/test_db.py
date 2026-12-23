@@ -439,3 +439,67 @@ def test_latest_documents_of_the_named_stocks_only(conn):
     assert latest_documents(conn, "news", 10, ("000003", "000001")) == [third, first]
     assert latest_documents(conn, "news", 1, ("000003", "000001")) == [third]
     assert latest_documents(conn, "news", 10, ("999999",)) == []
+
+
+# ── 원문 주소: 저장된 문서를 읽을 때 원본 키로 만들어 붙인다 ─────────────────────
+
+VIEWER = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo="
+
+
+def article(stock_code: str, link: str, day: int = 3) -> Document:
+    return Document(news_doc_id(stock_code, link), "news", stock_code, "가나다전자",
+                    "가나다전자, 대규모 공급계약 체결", date(2026, 1, day), time(9, 30))
+
+
+def test_a_filing_read_from_the_store_carries_its_viewer_address(conn):
+    add_document(conn, DART, "20260102000001")
+    assert DART.source_url is None                                   # 넣기 전의 문서에는 없다
+    assert get_document(conn, DART.doc_id).source_url == VIEWER + "20260102000001"
+    assert [document.source_url for document in iter_documents(conn, "dart")] == [VIEWER + "20260102000001"]
+    assert [document.source_url for document in latest_documents(conn, "dart", 10)] == [VIEWER + "20260102000001"]
+
+
+def test_an_article_read_from_the_store_carries_the_address_it_was_received_with(conn):
+    link = "http://news.example.com/article/1?sid=101&mode=LSD"
+    stored = article("000001", link)
+    add_document(conn, stored, f"000001:{link}")
+    assert get_document(conn, stored.doc_id).source_url == link
+    assert [document.source_url for document in iter_documents(conn, "news")] == [link]
+    assert [document.source_url for document in latest_documents(conn, "news", 10)] == [link]
+
+
+@pytest.mark.parametrize("link", [
+    "javascript:alert(1)",
+    "javascript://news.example.com/%0aalert(1)",
+    'https://news.example.com/a"onmouseover="x',
+    "https://news.example.com@other.example.org/a",
+])
+def test_an_article_stored_with_an_unsafe_address_is_read_without_an_address(conn, link):
+    stored = article("000001", link)
+    add_document(conn, stored, f"000001:{link}")
+    read = get_document(conn, stored.doc_id)
+    assert read == stored                 # 문서는 그대로 읽힌다. 제목과 날짜는 쓸 수 있다
+    assert read.source_url is None        # 링크만 없다
+
+
+def test_a_document_whose_raw_key_has_another_shape_is_read_without_an_address(conn):
+    add_document(conn, DART, "접수번호가 아닌 키")
+    add_document(conn, NEWS, "https://example.com/a")        # 종목 코드가 앞에 없는 키
+    assert get_document(conn, DART.doc_id).source_url is None
+    assert get_document(conn, NEWS.doc_id).source_url is None
+
+
+def test_each_document_gets_its_own_address(conn):
+    second_filing = replace(DART, doc_id="dart:20260102000002")
+    first_link, second_link = "https://news.example.com/1", "https://other.example.org/2"
+    first_article, second_article = article("000001", first_link), article("000002", second_link, day=4)
+    add_document(conn, DART, "20260102000001")
+    add_document(conn, second_filing, "20260102000002")
+    add_document(conn, first_article, f"000001:{first_link}")
+    add_document(conn, second_article, f"000002:{second_link}")
+    assert {document.doc_id: document.source_url for document in iter_documents(conn)} == {
+        DART.doc_id: VIEWER + "20260102000001",
+        second_filing.doc_id: VIEWER + "20260102000002",
+        first_article.doc_id: first_link,
+        second_article.doc_id: second_link,
+    }

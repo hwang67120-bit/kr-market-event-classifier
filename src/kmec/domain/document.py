@@ -4,10 +4,11 @@
 """
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time
 
 from kmec.domain.stocks import STOCK_CODE_PATTERN
+from kmec.domain.web_address import is_safe_web_address
 
 SOURCES = ("dart", "news")
 
@@ -48,6 +49,10 @@ class Document:
     title: str
     pub_date: date
     pub_time: time | None = None  # DART는 날짜만 준다
+    # 원문 주소: 받아 온 곳에서 이 문서를 다시 열어 볼 주소 (kmec.domain.source_url).
+    # 저장된 문서를 읽을 때 원본 키로 만들어 채운다. 그전이거나 안전한 주소를 만들 수 없으면 None.
+    # 원본 키에서 나오는 값이라, 두 문서가 같은지 견줄 때는 보지 않는다.
+    source_url: str | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         if self.source not in SOURCES:
@@ -69,3 +74,5 @@ class Document:
             raise InvalidDocument(f"pub_date는 날짜여야 합니다: {self.pub_date!r}")
         if self.pub_time is not None and not isinstance(self.pub_time, time):
             raise InvalidDocument(f"pub_time은 시각이거나 없어야 합니다: {self.pub_time!r}")
+        if self.source_url is not None and not is_safe_web_address(self.source_url):
+            raise InvalidDocument(f"원문 주소는 브라우저로 열어도 되는 웹 주소이거나 없어야 합니다 ({self.doc_id})")

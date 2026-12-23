@@ -88,3 +88,38 @@ def test_news_doc_id_rejects_malformed_stock_codes(bad):
 def test_news_doc_id_rejects_empty_links(bad):
     with pytest.raises(InvalidDocument):
         news_doc_id("000001", bad)
+
+
+# ── 원문 주소 ─────────────────────────────────────────────────────────────────
+
+def test_a_document_has_no_source_address_until_one_is_given():
+    assert GOOD.source_url is None
+
+
+def test_a_document_can_carry_a_safe_source_address():
+    address = "https://news.example.com/article/1?sid=101"
+    assert replace(GOOD, source_url=address).source_url == address
+
+
+@pytest.mark.parametrize("address", [
+    "javascript:alert(1)",                       # 누르면 스크립트가 돈다
+    "javascript://news.example.com/%0aalert(1)",
+    "data:text/html,x",
+    "ftp://news.example.com/a",
+    "https://",
+    'https://news.example.com/a"onmouseover="x',
+    "https://news.example.com/a b",
+    "",
+    20260102000001,
+])
+def test_an_unsafe_source_address_is_rejected(address):
+    with pytest.raises(InvalidDocument, match="원문 주소"):
+        replace(GOOD, source_url=address)
+
+
+def test_the_source_address_is_left_out_when_two_documents_are_compared():
+    # 원문 주소는 원본 키에서 나오는 값이다. 넣은 문서와 읽어 온 문서가 같다고 볼 수 있어야 한다.
+    with_address = replace(GOOD, source_url="https://news.example.com/article/1")
+    assert with_address == GOOD
+    assert hash(with_address) == hash(GOOD)
+    assert replace(with_address, title="다른 제목") != GOOD

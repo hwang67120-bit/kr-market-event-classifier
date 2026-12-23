@@ -250,3 +250,9 @@ def test_agreement_counts_documents_both_labelers_labeled(conn, documents):
 def test_agreement_is_zero_of_zero_when_one_labeler_has_no_labels(conn, documents):
     add_label(conn, Label(documents[0].doc_id, RULE, "other", 1), NOW)
     assert count_agreement(conn, LLM, RULE) == (0, 0)
+
+
+def test_latest_labeled_documents_carry_the_source_address(conn, documents):
+    add_label(conn, label_for(documents[1], "financing", "유상증자"), NOW)
+    (found,) = latest_labeled_documents(conn, RULE, "dart", 10)
+    assert found.document.source_url == "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260102000002"
