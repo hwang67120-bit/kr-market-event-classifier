@@ -100,6 +100,7 @@ def test_relative_data_dir_is_under_the_repository(tmp_path):
     assert settings.data_dir == repo / "data"
     assert settings.categories_file == configs.resolve() / "categories.toml"
     assert settings.split_file == configs.resolve() / "split.toml"
+    assert settings.explanations_file == configs.resolve() / "explanations.toml"
     assert settings.rules_file == configs.resolve() / "label_rules.toml"
     assert settings.stocks_file == configs.resolve() / "stocks.toml"
     assert settings.news_traps_file == configs.resolve() / "news_traps.toml"

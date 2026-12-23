@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from kmec.domain.categories import load_categories
+from kmec.domain.explanations import FULL, NOT_NEEDED, SOURCE_CHECKS, load_explanations
 from kmec.domain.periods import Periods, PeriodsNotSet, load_periods
 from kmec.domain.real_title_traps import SEEN, UNDECIDED as NO_ANSWER, UNSEEN, load_real_title_traps, require_answers_in
 from kmec.domain.settings import load_settings
@@ -25,6 +26,19 @@ def test_real_categories_load():
     assert categories.version >= 1
     assert categories.fallback == "other"
     assert len(categories.keys) >= 2
+
+
+def test_real_explanations_cover_every_real_category():
+    settings = load_settings(CONFIGS)
+    categories = load_categories(settings.categories_file)
+    explanations = load_explanations(settings.explanations_file, categories)
+    assert [explanation.category for explanation in explanations.explanations] == list(categories.keys)
+    assert explanations.category_version == categories.version
+    assert explanations.of(categories.fallback).source_check == NOT_NEEDED
+    for explanation in explanations.explanations:
+        assert explanation.source_check in SOURCE_CHECKS
+        # 다 확인했다고 적은 설명이 아니면, 무엇을 확인하지 못했는지 적혀 있어야 한다.
+        assert explanation.source_check == FULL or explanation.source_note
 
 
 def test_real_split_file_is_either_unset_or_valid():

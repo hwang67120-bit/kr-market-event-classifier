@@ -190,6 +190,11 @@ class Settings:
         return self.config_dir / "categories.toml"
 
     @property
+    def explanations_file(self) -> Path:
+        """쉬운 설명 사전: 범주마다 주식을 모르는 사람이 읽을 설명."""
+        return self.config_dir / "explanations.toml"
+
+    @property
     def split_file(self) -> Path:
         return self.config_dir / "split.toml"
 
