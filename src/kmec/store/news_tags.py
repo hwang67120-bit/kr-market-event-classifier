@@ -92,6 +92,17 @@ def count_documents_by_tag(conn: sqlite3.Connection, source: str, tagger: str) -
     return {Tag(row["upper"], row["detail"]): row["documents"] for row in rows}
 
 
+def tags_by_document(conn: sqlite3.Connection, source: str, tagger: str) -> dict[str, frozenset[Tag]]:
+    """문서 번호 → 붙은 태그. 이 tagger 가 태그를 붙여 본 그 출처의 문서만 들어 있다. 붙여 봤는데 0개면 빈 묶음이다.
+
+    태그 표가 생기기 전의 옛 판 파일(읽기 전용으로 열면 옛 판 그대로다)에서는 붙여 본 문서가 없으므로 빈 dict.
+    """
+    has_tables = conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'news_tagging'").fetchone()
+    if has_tables is None:
+        return {}
+    return {document.doc_id: tags for document, tags in iter_tagged_documents(conn, source, tagger)}
+
+
 def iter_tagged_documents(conn: sqlite3.Connection, source: str,
                           tagger: str) -> Iterator[tuple[Document, frozenset[Tag]]]:
     """이 tagger 가 태그를 붙여 본 그 출처의 문서와 붙은 태그를, 새 것부터 돌려준다. 태그가 0개인 문서도 나온다."""

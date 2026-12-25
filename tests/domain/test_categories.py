@@ -2,10 +2,13 @@ import pytest
 
 from kmec.domain.categories import (
     PARSE_FAIL,
+    PARSE_FAIL_NAME,
     Category,
     CategorySet,
     InvalidCategories,
+    NotACategory,
     UnknownCategory,
+    category_key_of,
     load_categories,
 )
 
@@ -90,3 +93,23 @@ def test_fallback_must_be_one_of_the_categories():
 def test_malformed_files_are_rejected(tmp_path, text):
     with pytest.raises(InvalidCategories):
         load_categories(write(tmp_path, text))
+
+
+# ── 사람이 적은 범주 ──────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("written, key", [("contract", "contract"), ("수주", "contract"), ("other", "other"),
+                                          ("기타", "other")])
+def test_a_category_can_be_written_by_key_or_by_name(written, key):
+    assert category_key_of(written, CategorySet(3, "other", (A, B))) == key
+
+
+@pytest.mark.parametrize("written", ["", "수", "수주와 공급계약", "CONTRACT", " 수주", PARSE_FAIL, "없는 범주"])
+def test_what_is_neither_a_key_nor_a_name_is_refused_with_the_list(written):
+    with pytest.raises(NotACategory) as error:
+        category_key_of(written, CategorySet(3, "other", (A, B)))
+    assert f"{written!r}" in str(error.value)
+    assert "수주(contract), 기타(other)" in str(error.value)
+
+
+def test_the_unread_answer_has_a_name_to_show():
+    assert PARSE_FAIL_NAME == "답을 읽지 못함"

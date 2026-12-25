@@ -12,7 +12,7 @@ import pytest
 from kmec.domain.categories import load_categories
 from kmec.domain.document import Document
 from kmec.domain.evidence import Evidence
-from kmec.domain.filing_query import FilingQuery, InvalidFilingQuery
+from kmec.domain.filing_query import FilingQuery
 from kmec.domain.label import Label
 from kmec.domain.result_row import Classification, ResultRow
 from kmec.domain.settings import load_settings
@@ -23,14 +23,13 @@ from kmec.pipelines.find_filings import (
     ROWS_SHOWN_BY_DEFAULT,
     SEARCHED,
     SIMILAR_COMPANIES_SHOWN,
-    category_key,
     conditions_text,
     find_filings,
     report_lines,
-    row_lines,
     similar_companies_text,
 )
 from kmec.pipelines.label_rules import label_filings_by_rules
+from kmec.pipelines.row_text import row_lines
 from kmec.store.db import SCHEMA_VERSION, _TABLES_BY_VERSION, add_document, connect
 from kmec.store.labels import add_label
 
@@ -334,19 +333,6 @@ def test_the_report_says_how_many_filings_could_not_be_checked(settings, categor
 
 
 # ── 명령 ──────────────────────────────────────────────────────────────────────
-
-@pytest.mark.parametrize("written, key", [("financing", "financing"), ("증자·감자·사채", "financing"),
-                                          ("기타", "other"), ("shareholder_return", "shareholder_return")])
-def test_a_category_can_be_written_by_key_or_by_name(categories, written, key):
-    assert category_key(written, categories) == key
-
-
-@pytest.mark.parametrize("written", ["", "증자", "FINANCING", "parse_fail", "없는 범주"])
-def test_an_unknown_category_is_refused_with_the_list(categories, written):
-    with pytest.raises(InvalidFilingQuery) as error:
-        category_key(written, categories)
-    assert "증자·감자·사채(financing)" in str(error.value)
-
 
 def test_main_shows_the_found_filings(stored, capsys):
     assert find_filings_pipeline.main(["--company", "다라화학", "--category", "수주·공급계약"]) == SEARCHED

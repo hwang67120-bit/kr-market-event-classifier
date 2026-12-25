@@ -31,6 +31,10 @@ class InvalidStocks(ValueError):
     """종목 목록 파일이 규칙에 맞지 않는다."""
 
 
+class NotAListedStock(ValueError):
+    """사람이 적은 것이 종목 목록의 종목 하나를 가리키지 않는다."""
+
+
 @dataclass(frozen=True, slots=True)
 class Stock:
     code: str
@@ -96,6 +100,18 @@ def find_named_stocks(stocks: Sequence[Stock], message: str) -> NamedStocks:
         for start, end in places:
             letters[start:end] = " " * (end - start)
     return NamedStocks(tuple(named), " ".join("".join(letters).split()))
+
+
+def listed_stock(stocks: Sequence[Stock], written: str) -> Stock:
+    """이름(회사 이름, 검색어, 줄인 이름)으로 적은 종목 하나. 띄어쓰기와 영문 대소문자는 가리지 않는다.
+
+    적은 것 전체가 종목 하나의 이름이어야 한다. 이름의 한 부분이거나, 다른 말이 섞였거나, 종목이 둘이면 NotAListedStock.
+    """
+    found = find_named_stocks(stocks, written)
+    if len(found.stocks) != 1 or found.rest:
+        names = ", ".join(stock.name for stock in stocks)
+        raise NotAListedStock(f"종목 목록의 종목 하나가 아닙니다: {written!r}. 쓸 수 있는 것: {names}")
+    return found.stocks[0]
 
 
 def _text(table: dict, name: str, position: int) -> str:

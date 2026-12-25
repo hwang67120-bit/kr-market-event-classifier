@@ -21,7 +21,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from functools import partial
 
-from kmec.domain.categories import PARSE_FAIL, CategorySet, load_categories
+from kmec.domain.categories import PARSE_FAIL, PARSE_FAIL_NAME, CategorySet, load_categories
 from kmec.domain.document import SOURCES
 from kmec.domain.label import Label
 from kmec.domain.settings import LlmSettings, Settings, find_config_dir, load_settings
@@ -197,7 +197,7 @@ def _print_report(categories: CategorySet, result: LlmLabelingResult, source: st
     print(f"[LLM 라벨] 걸린 시간 {seconds:.1f}초 ({per_document})")
     print("[LLM 라벨] 범주별 건수 (이 라벨러가 지금까지 붙인 것)")
     for key, count in counts["by_category"].items():
-        name = "답을 읽지 못함" if key == PARSE_FAIL else categories.get(key).name
+        name = PARSE_FAIL_NAME if key == PARSE_FAIL else categories.get(key).name
         print(f"[LLM 라벨]   {name} ({key}): {count}건")
 
 

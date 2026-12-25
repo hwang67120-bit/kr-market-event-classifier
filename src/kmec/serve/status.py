@@ -7,7 +7,7 @@ Ollama에도 묻지 않는다. LLM 라벨의 현황은 설정과 DB에 있는 �
 import sqlite3
 
 from kmec.collect.checks import raw_summary
-from kmec.domain.categories import PARSE_FAIL, CategorySet, load_categories
+from kmec.domain.categories import PARSE_FAIL, PARSE_FAIL_NAME, CategorySet, load_categories
 from kmec.domain.label import Label
 from kmec.domain.settings import MissingSecret, Settings, secret
 from kmec.label.llm import labeler_name
@@ -31,7 +31,6 @@ from kmec.store.runs import last_run
 EVENTS_LIMIT = 100
 # 화면의 "LLM 라벨" 단추를 한 번 눌렀을 때 붙이는 건수. 한 번 누르고 오래 기다리지 않게 한다.
 LLM_LABELS_PER_CLICK = 50
-PARSE_FAIL_NAME = "답을 읽지 못함"
 
 # 단계의 상태 (화면에 보이는 것)
 NEVER_RUN, RUNNING, DONE, FAILED = "never", "running", "done", "failed"

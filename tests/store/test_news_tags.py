@@ -1,11 +1,12 @@
 """뉴스 태그 저장. 아래 값은 모두 시험용으로 지어낸 것이다."""
+import sqlite3
 from datetime import date, datetime, time, timezone
 
 import pytest
 
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.tags import Tag
-from kmec.store.db import Conflict, add_document, connect
+from kmec.store.db import _TABLES_BY_VERSION, SCHEMA_VERSION, Conflict, add_document, connect, open_for_reading
 from kmec.store.news_tags import (
     StoredTags,
     add_news_tags,
@@ -14,6 +15,7 @@ from kmec.store.news_tags import (
     documents_not_tagged,
     get_news_tags,
     iter_tagged_documents,
+    tags_by_document,
     tags_of_same_title,
 )
 
@@ -110,3 +112,38 @@ def test_tagged_documents_come_newest_first_with_their_tags(conn):
     tagged = list(iter_tagged_documents(conn, "news", TAGGER))
     assert tagged == [(SECOND, frozenset()), (FIRST, frozenset({ROOF, WIND}))]
     assert list(iter_tagged_documents(conn, "news", OTHER_TAGGER)) == []
+
+
+# ── 문서 번호로 읽기 ──────────────────────────────────────────────────────────
+
+def test_tags_by_document_hold_only_documents_that_were_tried(conn):
+    add(conn, FIRST, {ROOF, WIND})
+    add(conn, SECOND, set())
+    assert tags_by_document(conn, "news", TAGGER) == {FIRST.doc_id: frozenset({ROOF, WIND}),
+                                                      SECOND.doc_id: frozenset()}      # SAME_TITLE은 붙여 보지 않았다
+
+
+def test_tags_by_document_take_only_that_tagger_and_source(conn):
+    add(conn, FIRST, {ROOF})
+    add(conn, FIRST, {FIELD}, tagger=OTHER_TAGGER)
+    assert tags_by_document(conn, "news", TAGGER) == {FIRST.doc_id: frozenset({ROOF})}
+    assert tags_by_document(conn, "news", OTHER_TAGGER) == {FIRST.doc_id: frozenset({FIELD})}
+    assert tags_by_document(conn, "dart", TAGGER) == {}
+
+
+@pytest.mark.parametrize("version", range(1, SCHEMA_VERSION))
+def test_tags_by_document_are_empty_in_a_file_from_before_the_tag_tables(tmp_path, version):
+    """읽기 전용으로 연 옛 판의 파일에는 태그 표가 없다. 오류가 아니라 "붙여 본 문서 없음"이다."""
+    old = sqlite3.connect(tmp_path / "old.db")
+    old.executescript("".join(_TABLES_BY_VERSION[:version]) + f"PRAGMA user_version = {version};")
+    old.close()
+    reader = open_for_reading(tmp_path / "old.db")
+    assert tags_by_document(reader, "news", TAGGER) == {}
+    reader.close()
+
+
+def test_tags_by_document_read_through_a_read_only_connection(tmp_path, conn):
+    add(conn, FIRST, {ROOF})
+    reader = open_for_reading(tmp_path / "kmec.db")
+    assert tags_by_document(reader, "news", TAGGER) == {FIRST.doc_id: frozenset({ROOF})}
+    reader.close()

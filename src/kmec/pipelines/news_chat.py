@@ -36,18 +36,12 @@ from datetime import date, datetime, time, timezone
 
 from kmec.domain.categories import CategorySet, InvalidCategories, load_categories
 from kmec.domain.document import Document
-from kmec.domain.news_query import (
-    ChatWords,
-    InvalidChatWords,
-    NewsQuery,
-    has_wanted_tag,
-    load_chat_words,
-    read_query,
-)
+from kmec.domain.news_query import ChatWords, InvalidChatWords, NewsQuery, load_chat_words, read_query
+from kmec.domain.news_search import Searched, search
 from kmec.domain.relation import by_code, is_direct
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.domain.stocks import RELATION_NAMES, UNKNOWN, InvalidStocks, Stock, load_stocks
-from kmec.domain.tags import InvalidTags, Tag, TagSet, load_tags
+from kmec.domain.tags import InvalidTags, TagSet, load_tags
 from kmec.label.llm import InvalidPrompt, LlmClient, labeler_name
 from kmec.label.tag_llm import Asking, TagPrompt, load_tag_prompt, pick_many_uppers_then_many_details, tagger_name
 from kmec.pipelines.collect import NEWS_SOURCE
@@ -78,16 +72,6 @@ class Understood:
     query: NewsQuery
     tags_from_words: str = ""    # 낱말로는 알아듣지 못해 LLM에 물은 말. 그 말에서 나온 태그가 query.tags에 들어 있다
     not_understood: str = ""     # 끝내 알아듣지 못한 말. 찾는 데 쓰지 않는다
-
-
-@dataclass(frozen=True, slots=True)
-class Searched:
-    """조건으로 저장된 뉴스를 살핀 결과."""
-    stored: int                        # 저장된 뉴스 문서 수
-    checked: int                       # 조건을 모두 살핀 문서 수
-    without_tags: int                  # 태그가 붙지 않아 살피지 못한 문서 수
-    without_event: int                 # 사건의 종류가 붙지 않아 살피지 못한 문서 수
-    found: tuple[Document, ...]        # 조건에 모두 맞는 뉴스. 새 것부터, 같은 제목은 한 번만
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,38 +128,6 @@ def open_listener(settings: Settings) -> Listener:
 
 
 # ── 찾기 ──────────────────────────────────────────────────────────────────────
-
-def _of_wanted_stock_and_day(query: NewsQuery, document: Document, listed: Mapping[str, Stock]) -> bool:
-    if query.stocks and not (document.stock_code in {stock.code for stock in query.stocks}
-                             and is_direct(document, listed)):
-        return False
-    return query.days is None or document.pub_date in query.days
-
-
-def search(query: NewsQuery, documents: Iterable[Document], listed: Mapping[str, Stock],
-           tags_by_doc: Mapping[str, frozenset[Tag]], event_by_doc: Mapping[str, str]) -> Searched:
-    """문서들 가운데 조건에 모두 맞는 것을 찾는다. documents는 새 것부터 온다."""
-    stored = checked = without_tags = without_event = 0
-    found: dict[str, Document] = {}      # 제목 → 그 제목의 가장 새 문서
-    for document in documents:
-        stored += 1
-        if not _of_wanted_stock_and_day(query, document, listed):
-            continue
-        tags, event = tags_by_doc.get(document.doc_id), event_by_doc.get(document.doc_id)
-        if query.tags and tags is None:
-            without_tags += 1
-            continue
-        if query.events and event is None:
-            without_event += 1
-            continue
-        checked += 1
-        if query.tags and not has_wanted_tag(query.tags, tags):
-            continue
-        if query.events and event not in query.events:
-            continue
-        found.setdefault(document.title, document)
-    return Searched(stored, checked, without_tags, without_event, tuple(found.values()))
-
 
 def _when_published(document: Document) -> tuple:
     """새 것부터 늘어놓을 때 쓰는 값. 시각이 없는 문서는 그날의 맨 앞으로 본다."""

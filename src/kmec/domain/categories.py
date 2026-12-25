@@ -8,6 +8,7 @@ _KEY = re.compile(r"[a-z][a-z0-9_]*")
 
 # 범주 키로 쓸 수 없는 이름. 모델의 답을 읽지 못했을 때 라벨 자리에 쓴다.
 PARSE_FAIL = "parse_fail"
+PARSE_FAIL_NAME = "답을 읽지 못함"   # 그 자리를 사람에게 보여 줄 때의 이름
 
 
 class InvalidCategories(ValueError):
@@ -16,6 +17,10 @@ class InvalidCategories(ValueError):
 
 class UnknownCategory(KeyError):
     """목록에 없는 범주 키."""
+
+
+class NotACategory(ValueError):
+    """사람이 적은 것이 범주 키도 범주 이름도 아니다."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +73,15 @@ class CategorySet:
             if category.key == key:
                 return category
         raise UnknownCategory(key)
+
+
+def category_key_of(written: str, categories: CategorySet) -> str:
+    """범주 키나 범주 이름으로 적은 것을 범주 키로 바꾼다. 글자 전체가 같아야 한다. 둘 다 아니면 NotACategory."""
+    for category in categories.categories:
+        if written in (category.key, category.name):
+            return category.key
+    names = ", ".join(f"{category.name}({category.key})" for category in categories.categories)
+    raise NotACategory(f"범주 목록에 없습니다: {written!r}. 쓸 수 있는 것: {names}")
 
 
 def load_categories(path: Path) -> CategorySet:

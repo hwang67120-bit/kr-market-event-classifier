@@ -10,7 +10,9 @@ from kmec.domain.news_query import (
     ChatWords,
     DayRange,
     InvalidChatWords,
+    InvalidDayRange,
     NewsQuery,
+    days_between,
     has_wanted_tag,
     load_chat_words,
     read_query,
@@ -185,3 +187,29 @@ def test_the_real_company_names_do_not_turn_into_tags():
     for stock in load_stocks(REPO_ROOT / "configs" / "stocks.toml"):
         query = real_query(f"{stock.name} 소식")
         assert (query.tags, query.rest) == (frozenset(), ""), stock.name
+
+
+# ── 손으로 준 날짜 ────────────────────────────────────────────────────────────
+
+def test_no_days_given_is_no_condition():
+    assert days_between(None, None) is None
+
+
+def test_days_given_by_hand_include_both_ends():
+    days = days_between(date(2026, 3, 5), date(2026, 3, 7))
+    assert days == DayRange(date(2026, 3, 5), date(2026, 3, 7), "")
+    assert [date(2026, 3, day) in days for day in (4, 5, 6, 7, 8)] == [False, True, True, True, False]
+    assert date(2026, 3, 5) in days_between(date(2026, 3, 5), date(2026, 3, 5))      # 같은 날은 된다
+
+
+def test_one_sided_days_bound_only_that_side():
+    since, until = days_between(date(2026, 3, 5), None), days_between(None, date(2026, 3, 5))
+    assert (since.first, since.last) == (date(2026, 3, 5), date.max)
+    assert (until.first, until.last) == (date.min, date(2026, 3, 5))
+    assert date(2026, 3, 4) not in since and date(2099, 1, 1) in since
+    assert date(2026, 3, 6) not in until and date(1999, 1, 1) in until
+
+
+def test_a_first_day_after_the_last_day_is_refused():
+    with pytest.raises(InvalidDayRange):
+        days_between(date(2026, 3, 8), date(2026, 3, 7))

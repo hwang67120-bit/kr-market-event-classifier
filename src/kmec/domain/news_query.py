@@ -75,6 +75,19 @@ class DayRange:
         return isinstance(day, date) and self.first <= day <= self.last
 
 
+class InvalidDayRange(ValueError):
+    """첫날이 끝날보다 늦다."""
+
+
+def days_between(first: date | None, last: date | None) -> DayRange | None:
+    """첫날과 끝날을 손으로 준 날짜 조건. 둘 다 포함한다. 한쪽만 주면 그쪽만 막는다. 둘 다 없으면 조건이 아니다(None)."""
+    if first is None and last is None:
+        return None
+    if first is not None and last is not None and first > last:
+        raise InvalidDayRange(f"첫날이 끝날보다 늦습니다: {first} > {last}")
+    return DayRange(first or date.min, last or date.max, said="")
+
+
 @dataclass(frozen=True, slots=True)
 class NewsQuery:
     stocks: tuple[Stock, ...] = ()        # 찾는 종목

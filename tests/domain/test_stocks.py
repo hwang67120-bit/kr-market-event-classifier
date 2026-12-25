@@ -1,6 +1,14 @@
 import pytest
 
-from kmec.domain.stocks import InvalidStocks, NamedStocks, Stock, find_named_stocks, load_stocks
+from kmec.domain.stocks import (
+    InvalidStocks,
+    NamedStocks,
+    NotAListedStock,
+    Stock,
+    find_named_stocks,
+    listed_stock,
+    load_stocks,
+)
 
 TWO_STOCKS = """
 [[stocks]]
@@ -187,3 +195,32 @@ def test_a_name_with_signs_in_it_is_found_as_written():
 
 def test_without_a_stock_list_nothing_is_named():
     assert find_named_stocks((), "시험차 뉴스") == NamedStocks((), "시험차 뉴스")
+
+
+# ── 손으로 적은 종목 하나 ─────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("written, stock", [
+    ("시험자동차", CAR),
+    ("시험차", CAR),              # 검색어
+    ("SH시험전자", MAKER),
+    ("sh 시험 전자", MAKER),      # 띄어쓰기와 영문 대소문자는 가리지 않는다
+    ("시전", MAKER),              # 줄인 이름
+    (" 시험전자 ", MAKER),
+])
+def test_a_stock_written_by_any_of_its_names_is_found(written, stock):
+    assert listed_stock(LISTED, written) == stock
+
+
+@pytest.mark.parametrize("written", [
+    "",
+    "시험",                       # 이름의 한 부분
+    "시험차 뉴스",                # 다른 말이 섞였다
+    "시험차 시전",                # 종목이 둘이다
+    "시험차증권",                 # 비슷한 다른 이름
+    "없는회사",
+])
+def test_what_is_not_exactly_one_listed_stock_is_refused_with_the_list(written):
+    with pytest.raises(NotAListedStock) as error:
+        listed_stock(LISTED, written)
+    assert f"{written!r}" in str(error.value)
+    assert "시험자동차, SH시험전자" in str(error.value)

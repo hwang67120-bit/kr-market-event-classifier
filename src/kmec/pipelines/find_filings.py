@@ -21,7 +21,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from kmec.domain.categories import CategorySet, InvalidCategories, load_categories
+from kmec.domain.categories import CategorySet, InvalidCategories, NotACategory, category_key_of, load_categories
 from kmec.domain.document import Document
 from kmec.domain.filing_query import FilingQuery, InvalidFilingQuery, search_filings
 from kmec.domain.label import Label
@@ -29,6 +29,7 @@ from kmec.domain.result_row import Classification, ResultRow
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.label.rule_evidence import rule_evidence
 from kmec.label.rules import InvalidRules, load_rules
+from kmec.pipelines.row_text import row_lines
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.db import SchemaMismatch, open_for_reading
 from kmec.store.labels import documents_with_label
@@ -91,26 +92,6 @@ def conditions_text(query: FilingQuery, categories: CategorySet) -> str:
     return ", ".join(parts) or "없음 (모든 공시)"
 
 
-def row_lines(row: ResultRow) -> list[str]:
-    """표의 한 줄을 명령 화면에 적을 여러 줄로."""
-    document, classification = row.document, row.classification
-    lines = [f"{document.pub_date.isoformat()} {document.corp_name} | {document.title}"]
-    if classification is None:
-        lines.append("  분류: 아직 붙지 않음")
-    else:
-        evidence = classification.evidence
-        lines.append(f"  분류: {classification.category_name} ({classification.category}), "
-                     f"붙인 쪽 {classification.labeler}")
-        if evidence.terms:
-            lines.append(f"  근거 낱말: {', '.join(evidence.terms)}")
-        if evidence.phrases:
-            lines.append(f"  근거 문구: {', '.join(evidence.phrases)}")
-        lines.append(f"  이유: {evidence.reason}")
-        lines += [f"  덧붙이는 말: {note}" for note in evidence.notes]
-    lines.append(f"  원문 주소: {document.source_url or '없음'}")
-    return lines
-
-
 def similar_companies_text(company: str, similar_companies: Sequence[str]) -> str:
     shown = ", ".join(similar_companies[:SIMILAR_COMPANIES_SHOWN])
     hidden = len(similar_companies) - SIMILAR_COMPANIES_SHOWN
@@ -137,15 +118,6 @@ def report_lines(found: FilingsFound, categories: CategorySet, dataset_name: str
 
 
 # ── 명령 ──────────────────────────────────────────────────────────────────────
-
-def category_key(written: str, categories: CategorySet) -> str:
-    """범주 키나 범주 이름으로 적은 것을 범주 키로 바꾼다. 둘 다 아니면 InvalidFilingQuery."""
-    for category in categories.categories:
-        if written in (category.key, category.name):
-            return category.key
-    names = ", ".join(f"{category.name}({category.key})" for category in categories.categories)
-    raise InvalidFilingQuery(f"범주 목록에 없습니다: {written!r}. 쓸 수 있는 것: {names}")
-
 
 def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
@@ -175,9 +147,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings = load_settings(find_config_dir())
         categories = load_categories(settings.categories_file)
         query = FilingQuery(args.company, args.first_day, args.last_day,
-                            tuple(category_key(written, categories) for written in args.category))
+                            tuple(category_key_of(written, categories) for written in args.category))
         found = find_filings(settings.for_demo() if args.demo else settings, query, args.limit)
-    except (InvalidSettings, InvalidCategories, InvalidRules, InvalidFilingQuery, SchemaMismatch,
+    except (InvalidSettings, InvalidCategories, InvalidRules, InvalidFilingQuery, NotACategory, SchemaMismatch,
             sqlite3.Error) as error:
         print(f"{TAG} 실행할 수 없음: {error}")
         return CANNOT_RUN

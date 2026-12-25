@@ -10,6 +10,7 @@ from tag_fixtures import picked_many
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.label import Label
 from kmec.domain.news_query import DayRange, NewsQuery
+from kmec.domain.news_search import Searched, search
 from kmec.domain.settings import load_settings
 from kmec.domain.stocks import Stock
 from kmec.domain.tags import Tag, load_tags
@@ -21,9 +22,7 @@ from kmec.pipelines.news_chat import (
     NO_NEWS,
     NOT_CHECKED,
     NOT_UNDERSTOOD,
-    Searched,
     chat,
-    search,
 )
 from kmec.store.db import add_document, connect
 from kmec.store.labels import add_label
