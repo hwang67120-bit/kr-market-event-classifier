@@ -44,6 +44,8 @@ python -m venv .venv
 
 MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
+다음에 만들 것은 "말로 묻는 화면"입니다(2026-12-25에 방향을 고침). 말을 적으면 공시·뉴스 도우미가 찾기, 분류, 설명 가운데 할 일을 스스로 골라 하고, 한 일과 근거를 답에 보여 줍니다. **아직 만들지 않았습니다.** 계획은 [docs/design.md](docs/design.md) 27번에 있습니다.
+
 결정한 것과 버린 것은 [docs/decisions.md](docs/decisions.md)에 날짜와 함께 적습니다.
 
 만들다가 만난 문제와 그 까닭을 찾은 과정은 [docs/troubleshooting.md](docs/troubleshooting.md)에 있습니다.
