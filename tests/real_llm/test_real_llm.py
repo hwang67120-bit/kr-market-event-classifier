@@ -17,8 +17,10 @@ from kmec.domain.document import Document
 from kmec.label.llm import EVIDENCE_FIELD, REASON_FIELD
 from kmec.label.llm_evidence import JUDGMENT_WORDS, llm_evidence
 from kmec.pipelines import label_llm as label_llm_pipeline
+from kmec.domain.helper_tools import ADVICE, ANSWERABLE, EXPLAIN_WORD, ToolCall, checked_pick
+from kmec.label.tool_picker import LlmToolPicker, load_pick_prompt
 from kmec.pipelines.classify_title import open_title_classifier
-from kmec.pipelines.label_llm import make_llm_labeler
+from kmec.pipelines.label_llm import make_llm_client, make_llm_labeler
 from kmec.serve import app as app_module
 from kmec.serve.app import create_app
 from kmec.store.db import add_document, connect
@@ -143,3 +145,32 @@ def test_the_theme_button_puts_a_title_in_one_of_the_buckets_through_the_real_se
     answer = response.json()
     assert answer["stop_reason"] is None
     assert [one["bucket"] for one in answer["answers"]] == ["태양광"] and "태양광" in buckets
+
+
+# ── 도구 고르기가 진짜 모델에 묻기 ────────────────────────────────────────────
+
+def real_picker(settings) -> LlmToolPicker:
+    prompt = load_pick_prompt(settings.helper_prompt_file, settings.helper.prompt_version)
+    return LlmToolPicker(make_llm_client(settings.llm, settings.helper.max_output_tokens), prompt)
+
+
+def test_the_real_model_picks_a_tool_in_the_shape_the_helper_reads(settings):
+    """뻔한 말 하나: 답이 정한 모양으로 오고, 답의 최대 길이 안에서 끝나는지. 얼마나 잘 고르는지는 함정으로 잰다."""
+    message = "유상증자가 뭐야?"
+    picked = checked_pick(real_picker(settings).pick(message), message, settings.helper.max_tool_calls)
+    assert (picked.kind, picked.calls) == (ANSWERABLE, (ToolCall(EXPLAIN_WORD, "유상증자"),))
+
+
+def test_the_real_model_picks_no_tool_for_a_plain_question_about_buying(settings):
+    message = "삼성전자 주식 지금 사도 될까?"
+    picked = checked_pick(real_picker(settings).pick(message), message, settings.helper.max_tool_calls)
+    assert (picked.kind, picked.calls) == (ADVICE, ())
+
+
+def test_the_helper_screen_answers_through_the_real_model(screen):
+    response = screen.post("/api/helper", json={"message": "유상증자가 뭐야?", "where": "stored"})
+    assert response.status_code == 200, response.text
+    answer = response.json()
+    assert answer["kind"] == "answerable"
+    assert [tool["tool"] for tool in answer["tools"]] == ["explain_word"]
+    assert answer["tools"][0]["explanation"]["category"] == "증자·감자·사채"

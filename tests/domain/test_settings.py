@@ -53,6 +53,13 @@ yes_no_prompt_version = 1
 confirm_model = "qwen2.5:latest"
 embedding_model = "bge-m3"
 
+[helper]
+prompt_version = 1
+max_output_tokens = 200
+max_tool_calls = 3
+rows_shown = 10
+max_news_requests = 200
+
 [tags]
 prompt_version = 1
 method = "C"
@@ -447,4 +454,47 @@ def test_out_of_range_tag_values_are_rejected(tmp_path, line):
 ])
 def test_the_tags_table_must_be_complete_and_exact(tmp_path, base):
     with pytest.raises(InvalidSettings):
+        load_settings(make_configs(tmp_path, base=base))
+
+
+# ── 도우미 설정 ───────────────────────────────────────────────────────────────
+
+def test_helper_settings_are_read_and_name_the_prompt_and_trap_files(tmp_path):
+    settings = load_settings(make_configs(tmp_path, local="[helper]\nprompt_version = 2\nrows_shown = 5\n"))
+    helper = settings.helper
+    assert (helper.prompt_version, helper.max_output_tokens, helper.max_tool_calls, helper.rows_shown,
+            helper.max_news_requests) == (2, 200, 3, 5, 200)
+    assert settings.helper_prompt_file == settings.config_dir / "prompts" / "helper_p2.toml"
+    assert settings.helper_traps_file == settings.config_dir / "helper_traps.toml"
+
+
+@pytest.mark.parametrize("line", [
+    "prompt_version = 1", "prompt_version = 999", "max_output_tokens = 50", "max_output_tokens = 2000",
+    "max_tool_calls = 1", "max_tool_calls = 5", "rows_shown = 1", "rows_shown = 100",
+    "max_news_requests = 1", "max_news_requests = 25000",
+])
+def test_helper_values_at_the_edges_are_accepted(tmp_path, line):
+    load_settings(make_configs(tmp_path, local=f"[helper]\n{line}\n"))
+
+
+@pytest.mark.parametrize("line", [
+    "prompt_version = 0", "prompt_version = 1000", "max_output_tokens = 49", "max_output_tokens = 2001",
+    "max_tool_calls = 0", "max_tool_calls = 6", "rows_shown = 0", "rows_shown = 101",
+    "max_news_requests = 0", "max_news_requests = 25001", "rows_shown = 2.5", 'max_tool_calls = "3"',
+    "max_news_requests = true",
+])
+def test_out_of_range_helper_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings, match="helper"):
+        load_settings(make_configs(tmp_path, local=f"[helper]\n{line}\n"))
+
+
+@pytest.mark.parametrize("base", [
+    BASE.replace("[helper]\nprompt_version = 1\nmax_output_tokens = 200\nmax_tool_calls = 3\nrows_shown = 10\n"
+                 "max_news_requests = 200\n", ""),                                  # [helper] 없음
+    BASE.replace("rows_shown = 10\n", ""),                                          # 항목 하나 빠짐
+    BASE.replace("rows_shown = 10\n", "rows_shown = 10\nextra = 1\n"),            # 모르는 항목
+])
+def test_the_helper_table_must_be_complete_and_exact(tmp_path, base):
+    assert base != BASE
+    with pytest.raises(InvalidSettings, match="helper"):
         load_settings(make_configs(tmp_path, base=base))

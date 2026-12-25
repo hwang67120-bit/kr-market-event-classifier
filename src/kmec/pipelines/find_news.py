@@ -117,7 +117,8 @@ def conditions_text(query: NewsQuery, categories: CategorySet) -> str:
     return ", ".join(parts) or "없음 (모든 뉴스)"
 
 
-def report_lines(found: NewsFound, categories: CategorySet, dataset_name: str) -> list[str]:
+def summary_lines(found: NewsFound, categories: CategorySet, dataset_name: str) -> list[str]:
+    """찾은 결과를 말로 적은 줄들. 찾은 뉴스 하나하나는 적지 않는다."""
     lines = [f"자료: {dataset_name} / 조건: {conditions_text(found.query, categories)}",
              f"태그를 붙인 쪽: {found.tagger}",
              f"사건의 종류를 붙인 쪽: {found.event_labeler}"]
@@ -133,6 +134,11 @@ def report_lines(found: NewsFound, categories: CategorySet, dataset_name: str) -
                      "(python -m kmec.pipelines.label_llm --source news 로 붙입니다)")
     if found.could_check_nothing:
         lines.append("조건을 살필 수 있는 뉴스가 하나도 없었습니다. 0건은 없다는 뜻이 아닙니다.")
+    return lines
+
+
+def report_lines(found: NewsFound, categories: CategorySet, dataset_name: str) -> list[str]:
+    lines = summary_lines(found, categories, dataset_name)
     for row in found.rows:
         lines += row_lines(row)
     return lines

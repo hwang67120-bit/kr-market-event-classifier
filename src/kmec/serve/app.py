@@ -1,4 +1,7 @@
-"""실행 화면: 웹 화면 한 장과 그 화면이 부르는 주소들.
+"""실행 화면: 웹 화면 두 장과 그 화면들이 부르는 주소들.
+
+- 말로 묻는 화면 (/): 말을 적으면 공시·뉴스 도우미가 도구를 골라 찾아 주고, 한 일과 결과를 보여 준다.
+- 관리 화면 (/admin): 아래의 단추 화면. 자료를 바꾸는 일(수집, 정제, 라벨)은 여기서만 한다.
 
     scripts/ui.bat            # 이 컴퓨터에서만 열림: http://127.0.0.1:8000  (리눅스: bash scripts/ui.sh)
     scripts/ui.bat --lan      # 집 안의 다른 컴퓨터에서도 열림
@@ -20,8 +23,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
+from kmec.collect.news import NewsSource
 from kmec.domain.categories import load_categories
-from kmec.domain.settings import Settings
+from kmec.domain.explanations import load_explanations
+from kmec.domain.settings import MissingSecret, Settings, secret
+from kmec.pipelines import helper as helper_pipeline
+from kmec.pipelines.collect import NAVER_ID_NAME, NAVER_SECRET_NAME, make_news_client
 from kmec.pipelines.filings_cycle import (
     COLLECT,
     DEMO,
@@ -38,9 +45,15 @@ from kmec.pipelines.theme_ask import AskResult, ask_titles, one_line, read_theme
 from kmec.pipelines import news_chat
 from kmec.pipelines.theme_chat import ChatReply, ChatResult, chat
 from kmec.serve.code_tests import CodeTestReport, run_code_tests
+from kmec.serve.helper_view import answer_for_page
 from kmec.serve.status import LLM_LABELS_PER_CLICK, read_status
 
-PAGE_FILE = Path(__file__).parent / "static" / "index.html"
+HELPER_PAGE_FILE = Path(__file__).parent / "static" / "helper.html"   # 말로 묻는 화면
+PAGE_FILE = Path(__file__).parent / "static" / "index.html"           # 관리 화면
+# 말로 묻는 화면에서 고르는 "찾는 곳"
+FRESH = "fresh"     # 뉴스는 네이버에서 새로 받아 찾는다 (저장하지 않음). 공시는 저장된 실제 자료
+STORED = "stored"   # 저장된 실제 자료에서만 찾는다
+WHERE_TO_LOOK = (FRESH, STORED, DEMO)
 # 화면에서 실제 공시를 한 번에 받을 수 있는 날 수. 실수로 긴 기간을 받는 것을 막는다.
 MAX_REAL_DAYS_PER_RUN = 31
 # 화면에서 한 번에 물을 수 있는 제목 수와 제목 하나의 길이. LLM을 오래 붙잡지 않게 한다.
@@ -74,6 +87,12 @@ class ChatOrder(BaseModel):
     """화면이 보내는 대화 요청."""
     dataset: str
     message: str
+
+
+class HelperOrder(BaseModel):
+    """말로 묻는 화면이 보내는 요청."""
+    message: str
+    where: str = STORED    # 찾는 곳: WHERE_TO_LOOK 가운데 하나
 
 
 def _require_json(request: Request) -> None:
@@ -164,6 +183,42 @@ def _news_chat_result_for_page(result: news_chat.ChatResult) -> dict:
                       "not_understood": reply.understood.not_understood}}
 
 
+def _has_news_keys(settings: Settings) -> bool:
+    """네이버 인증 정보가 둘 다 있는가. 값은 돌려주지 않는다."""
+    try:
+        secret(NAVER_ID_NAME, env_file=settings.env_file)
+        secret(NAVER_SECRET_NAME, env_file=settings.env_file)
+    except MissingSecret:
+        return False
+    return True
+
+
+def _fresh_news_source(app: FastAPI, settings: Settings) -> NewsSource:
+    """새로 받아 찾을 곳. 처음 쓸 때 한 번 만들어, 프로그램이 떠 있는 동안 요청 수 상한을 함께 센다."""
+    if app.state.fresh_news is None:
+        app.state.fresh_news = make_news_client(settings, settings.helper.max_news_requests)
+    return app.state.fresh_news
+
+
+def _answer_by_helper(app: FastAPI, settings: Settings, order: HelperOrder) -> dict:
+    if order.where not in WHERE_TO_LOOK:
+        raise ValueError(f"찾는 곳은 {list(WHERE_TO_LOOK)} 가운데 하나여야 합니다: {order.where!r}")
+    fresh_news = _fresh_news_source(app, settings) if order.where == FRESH else None
+    is_demo = order.where == DEMO
+    dataset_name = helper_pipeline.DEMO_DATA if is_demo else helper_pipeline.REAL_DATA
+    helper = helper_pipeline.open_helper(settings.for_demo() if is_demo else settings, fresh_news=fresh_news,
+                                         dataset_name=dataset_name)
+    answer = helper.answer(order.message, helper_pipeline.today_in_korea())   # 말은 도우미가 다듬고 검사한다
+    return {**answer_for_page(answer, load_explanations(settings.explanations_file, helper.categories)),
+            "model": settings.llm.model, "where": order.where, "news_requests": _news_requests(app, settings)}
+
+
+def _news_requests(app: FastAPI, settings: Settings) -> dict:
+    """새로 받아 찾기에 쓴 네이버 요청 수와 상한 (이 프로그램이 떠 있는 동안)."""
+    source = app.state.fresh_news
+    return {"used": 0 if source is None else source.requests_made, "limit": settings.helper.max_news_requests}
+
+
 @contextmanager
 def _one_at_a_time(busy: threading.Lock) -> Iterator[None]:
     if not busy.acquire(blocking=False):
@@ -176,11 +231,21 @@ def _one_at_a_time(busy: threading.Lock) -> Iterator[None]:
 
 
 def _add_reading_routes(app: FastAPI, settings: Settings) -> None:
-    """읽기만 하는 주소: 화면 한 장, 현황, 칸 묻기에서 고를 수 있는 것."""
+    """읽기만 하는 주소: 화면 두 장, 현황, 칸 묻기에서 고를 수 있는 것."""
 
     @app.get("/", response_class=HTMLResponse)
+    def helper_page() -> str:
+        return HELPER_PAGE_FILE.read_text(encoding="utf-8")
+
+    @app.get("/admin", response_class=HTMLResponse)
     def page() -> str:
         return PAGE_FILE.read_text(encoding="utf-8")
+
+    @app.get("/api/helper")
+    def helper_status() -> dict:
+        """말로 묻는 화면이 처음에 읽는 것: 모델 이름, 새로 받을 수 있는지, 쓴 요청 수."""
+        return {"model": settings.llm.model, "can_fetch_fresh_news": _has_news_keys(settings),
+                "news_requests": _news_requests(app, settings), "max_message_chars": helper_pipeline.MAX_MESSAGE_CHARS}
 
     @app.get("/api/status")
     def status(dataset: str = DEMO) -> dict:
@@ -246,6 +311,14 @@ def _add_working_routes(app: FastAPI, settings: Settings,
                 raise HTTPException(status_code=400, detail=str(error)) from error
         return _news_chat_result_for_page(result)
 
+    @app.post("/api/helper", dependencies=[Depends(_require_json)])
+    def helper_route(order: HelperOrder) -> dict:
+        with _one_at_a_time(app.state.busy):
+            try:
+                return _answer_by_helper(app, settings, order)
+            except (ValueError, MissingSecret) as error:   # 말이 없거나 너무 김, 모르는 찾는 곳, 인증 정보 없음
+                raise HTTPException(status_code=400, detail=str(error)) from error
+
     @app.post("/api/tests", dependencies=[Depends(_require_json)])
     def tests() -> dict:
         with _one_at_a_time(app.state.busy):
@@ -253,10 +326,16 @@ def _add_working_routes(app: FastAPI, settings: Settings,
 
 
 def create_app(settings: Settings, *,
-               code_tests: Callable[[], CodeTestReport] | None = None) -> FastAPI:
-    """실행 화면의 앱을 만든다. code_tests는 "시험 실행"이 부를 것(시험에서는 가짜를 넣는다)."""
+               code_tests: Callable[[], CodeTestReport] | None = None,
+               fresh_news: NewsSource | None = None) -> FastAPI:
+    """실행 화면의 앱을 만든다.
+
+    code_tests는 "시험 실행"이 부를 것, fresh_news는 새로 받아 찾을 곳이다 (시험에서는 둘 다 가짜를 넣는다).
+    fresh_news를 주지 않으면 처음 쓸 때 네이버 인증 정보로 만든다.
+    """
     app = FastAPI(title="공시 사건 분류", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.busy = threading.Lock()
+    app.state.fresh_news = fresh_news
     _add_reading_routes(app, settings)
     _add_working_routes(app, settings, code_tests or partial(run_code_tests, settings.repo_dir))
     return app

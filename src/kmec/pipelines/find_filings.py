@@ -98,7 +98,8 @@ def similar_companies_text(company: str, similar_companies: Sequence[str]) -> st
     return f"이름이 \"{company}\"인 회사의 공시는 없습니다. 이름에 그 말이 든 회사: {shown}{more}"
 
 
-def report_lines(found: FilingsFound, categories: CategorySet, dataset_name: str) -> list[str]:
+def summary_lines(found: FilingsFound, categories: CategorySet, dataset_name: str) -> list[str]:
+    """찾은 결과를 말로 적은 줄들. 찾은 공시 하나하나는 적지 않는다."""
     query = found.query
     lines = [f"자료: {dataset_name} / 조건: {conditions_text(query, categories)}",
              f"범주를 붙인 쪽: {found.labeler}"]
@@ -111,6 +112,11 @@ def report_lines(found: FilingsFound, categories: CategorySet, dataset_name: str
                      "(python -m kmec.pipelines.label_rules 로 붙입니다)")
     if found.similar_companies:
         lines.append(similar_companies_text(query.company, found.similar_companies))
+    return lines
+
+
+def report_lines(found: FilingsFound, categories: CategorySet, dataset_name: str) -> list[str]:
+    lines = summary_lines(found, categories, dataset_name)
     for row in found.rows:
         lines += row_lines(row)
     return lines

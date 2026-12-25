@@ -169,6 +169,26 @@ class TagSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class HelperSettings:
+    """공시·뉴스 도우미에 쓰는 값 (docs/design.md 27번). Ollama의 주소와 모델은 LlmSettings를 함께 쓴다."""
+    prompt_version: int       # 도구 고르기 프롬프트의 판
+    max_output_tokens: int    # 도구 고르기의 답 최대 길이(토큰)
+    max_tool_calls: int       # 말 하나에 쓰는 도구 수의 상한
+    rows_shown: int           # 답 하나에 보여 주는 공시·뉴스의 줄 수
+    max_news_requests: int    # 프로그램을 한 번 띄운 동안, 새로 받아 찾기에 쓰는 네이버 요청 수의 상한
+
+    def __post_init__(self) -> None:
+        def number(name: str, low: float, high: float) -> None:
+            _require_number(self, "helper", name, low, high, whole=True)
+
+        number("prompt_version", 1, 999)
+        number("max_output_tokens", 50, 2000)
+        number("max_tool_calls", 1, 5)
+        number("rows_shown", 1, 100)
+        number("max_news_requests", 1, _NAVER_DAILY_LIMIT)
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     config_dir: Path
     data_dir: Path
@@ -177,6 +197,7 @@ class Settings:
     llm: LlmSettings
     theme: ThemeSettings
     tags: TagSettings
+    helper: HelperSettings
 
     @property
     def repo_dir(self) -> Path:
@@ -223,6 +244,16 @@ class Settings:
     def tag_answers_file(self, number: int) -> Path:
         """실제 뉴스 제목에 태그 정답을 매겨 둔 것 가운데 그 번호의 벌."""
         return self.config_dir / f"tag_answers_{number}.toml"
+
+    @property
+    def helper_prompt_file(self) -> Path:
+        """설정에 적힌 판의 도구 고르기 프롬프트 파일."""
+        return self.config_dir / "prompts" / f"helper_p{self.helper.prompt_version}.toml"
+
+    @property
+    def helper_traps_file(self) -> Path:
+        """도구 고르기를 재는 함정 (답을 아는 지어낸 말)."""
+        return self.config_dir / "helper_traps.toml"
 
     @property
     def news_traps_file(self) -> Path:
@@ -336,6 +367,10 @@ def _tag_settings(table: object) -> TagSettings:
     return TagSettings(**_require_exact_names(table, TagSettings, "tags"))
 
 
+def _helper_settings(table: object) -> HelperSettings:
+    return HelperSettings(**_require_exact_names(table, HelperSettings, "helper"))
+
+
 def _naver_settings(table: object) -> NaverSettings:
     return NaverSettings(**_require_exact_names(table, NaverSettings, "naver"))
 
@@ -354,7 +389,7 @@ def load_settings(config_dir: Path) -> Settings:
     local_file = config_dir / "local.toml"
     if local_file.is_file():
         _merge_local(merged, _read(local_file))
-    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme", "tags"}
+    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme", "tags", "helper"}
     if unknown:
         raise InvalidSettings(f"모르는 표가 있습니다: {sorted(unknown)}")
     try:
@@ -364,6 +399,7 @@ def load_settings(config_dir: Path) -> Settings:
         llm_table = merged["llm"]
         theme_table = merged["theme"]
         tags_table = merged["tags"]
+        helper_table = merged["helper"]
     except (KeyError, TypeError) as error:
         raise InvalidSettings(f"설정에 빠진 항목이 있습니다: {error}") from None
     if not isinstance(data_dir, str) or not data_dir.strip():
@@ -375,7 +411,7 @@ def load_settings(config_dir: Path) -> Settings:
     return Settings(config_dir=config_dir, data_dir=data_path.resolve(),
                     dart=_dart_settings(dart_table), naver=_naver_settings(naver_table),
                     llm=_llm_settings(llm_table), theme=_theme_settings(theme_table),
-                    tags=_tag_settings(tags_table))
+                    tags=_tag_settings(tags_table), helper=_helper_settings(helper_table))
 
 
 # ── 비밀 값 ───────────────────────────────────────────────────────────────────

@@ -4,8 +4,15 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import json
+from datetime import datetime
+
 from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
+from fake_naver import CLIENT_ID, CLIENT_SECRET, SEOUL, FakeNaver, article
 from fastapi.testclient import TestClient
+
+from kmec.collect.http import RequestBudget, Throttle
+from kmec.collect.news import NaverNewsClient
 
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.settings import load_settings
@@ -62,20 +69,21 @@ def run(client, dataset="demo", steps=ALL_STEPS, **period):
 # ── 화면 ──────────────────────────────────────────────────────────────────────
 
 def test_page_is_served(client):
-    response = client.get("/")
+    response = client.get("/admin")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert "공시 사건 분류" in response.text
 
 
-def test_page_loads_nothing_from_other_sites(client):
+@pytest.mark.parametrize("path", ["/", "/admin"])
+def test_page_loads_nothing_from_other_sites(client, path):
     """인터넷이 없어도 화면이 그대로 떠야 한다."""
-    page = client.get("/").text
+    page = client.get(path).text
     assert "http://" not in page and "https://" not in page
 
 
 def test_page_has_every_button(client):
-    page = client.get("/").text
+    page = client.get("/admin").text
     for label in ("한 바퀴 실행", ">수집<", ">정제<", ">규칙 라벨<", ">LLM 라벨<", ">시험 실행<", ">견본 자료<", ">실제 공시<",
                   ">칸 묻기<", ">답 지우기<", ">보내기<", ">대화 지우기<"):
         assert label in page
@@ -677,7 +685,7 @@ def store_samsung_news(settings, *titles: str) -> None:
 
 
 def test_the_page_talks_to_the_new_chat(client):
-    page = client.get("/").text
+    page = client.get("/admin").text
     assert '"/api/news_chat"' in page and '"/api/theme_chat"' not in page
 
 
@@ -716,3 +724,196 @@ def test_news_chat_reports_a_stopped_server(repo):
 def test_news_chat_refuses_an_empty_or_too_long_message(llm_client, llm_server, message):
     assert news_chat(llm_client, message).status_code == 400
     assert llm_server.received == []
+
+
+# ── 말로 묻는 화면 (가짜 Ollama, 가짜 네이버) ─────────────────────────────────
+
+def picked(kind: str, *calls: tuple[str, str]) -> tuple[int, bytes]:
+    """도구 고르기에서 모델이 그렇게 고른 것처럼 꾸민 답."""
+    return chat_reply(json.dumps({"kind": kind, "calls": [{"tool": tool, "text": text} for tool, text in calls]},
+                                 ensure_ascii=False))
+
+
+def ask_helper(client, message: str, where: str | None = None):
+    return client.post("/api/helper", json={"message": message} | ({} if where is None else {"where": where}))
+
+
+def fake_news_source(articles_by_words: dict, limit: int = 5):
+    naver = FakeNaver(articles_by_words)
+    source = NaverNewsClient(CLIENT_ID, CLIENT_SECRET, throttle=Throttle(0), budget=RequestBudget(limit),
+                             fetch=naver, sleep=lambda seconds: None)
+    return source, naver
+
+
+@pytest.fixture
+def no_naver_keys(monkeypatch):
+    for name in ("NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_the_helper_page_is_the_first_page_and_links_to_the_admin_page(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    page = response.text
+    assert "<title>주식 공시·뉴스 도우미</title>" in page and 'href="/admin"' in page
+    assert '"/api/helper"' in page
+    for value in ('value="fresh"', 'value="stored"', 'value="demo"'):
+        assert value in page
+
+
+def test_the_helper_page_puts_received_text_on_the_screen_as_text_only(client):
+    """받은 제목이나 모델의 글이 화면에서 태그로 읽히지 않게, 글자로만 넣는다."""
+    page = client.get("/").text
+    assert "innerHTML" not in page and "insertAdjacentHTML" not in page and "document.write" not in page
+    assert "isWebAddress" in page and 'rel = "noopener noreferrer"' in page
+
+
+def test_the_helper_page_keeps_nothing_in_the_browser(client):
+    page = client.get("/").text
+    assert "localStorage" not in page and "sessionStorage" not in page and "document.cookie" not in page
+
+
+def test_helper_status_without_naver_keys_says_fresh_news_cannot_be_fetched(client, no_naver_keys, repo):
+    assert client.get("/api/helper").json() == {
+        "model": "qwen3:8b", "can_fetch_fresh_news": False, "news_requests": {"used": 0, "limit": 200},
+        "max_message_chars": 200}
+    assert not (repo / "data").exists()
+
+
+def test_helper_status_with_naver_keys_says_fresh_news_can_be_fetched_and_shows_no_key(client, monkeypatch):
+    monkeypatch.setenv("NAVER_CLIENT_ID", SECRET_KEY)
+    monkeypatch.setenv("NAVER_CLIENT_SECRET", SECRET_KEY)
+    response = client.get("/api/helper")
+    assert response.json()["can_fetch_fresh_news"] is True
+    assert SECRET_KEY not in response.text
+
+
+def test_helper_status_with_one_naver_key_missing_says_no(client, no_naver_keys, monkeypatch):
+    monkeypatch.setenv("NAVER_CLIENT_ID", SECRET_KEY)
+    assert client.get("/api/helper").json()["can_fetch_fresh_news"] is False
+
+
+def test_the_helper_explains_a_word_from_the_dictionary(llm_client, llm_server, repo):
+    llm_server.chat_replies += [picked("answerable", ("explain_word", "유상증자"))]
+    response = ask_helper(llm_client, "  유상증자가   뭐야? ")
+    assert response.status_code == 200
+    answer = response.json()
+    assert (answer["message"], answer["kind"], answer["text"]) == ("유상증자가 뭐야?", "answerable", "")
+    assert answer["heard"] == ["고른 도구: 쉬운 설명(유상증자)"]
+    assert (answer["model"], answer["where"], answer["news_requests"]) == ("fake-model:1b", "stored",
+                                                                           {"used": 0, "limit": 200})
+    tool = answer["tools"][0]
+    assert (tool["tool"], tool["tool_name"], tool["text"]) == ("explain_word", "쉬운 설명", "유상증자")
+    assert tool["explanation"]["category"] == "증자·감자·사채" and tool["explanation"]["sources"]
+    assert (tool["rows"], tool["classified"]) == ([], None)
+    assert [body["messages"][1]["content"] for body in llm_server.chat_bodies] == ["사용자의 말: 유상증자가 뭐야?"]
+    assert not (repo / "data").exists()
+
+
+def test_each_message_to_the_helper_starts_the_model_afresh(llm_client, llm_server):
+    """함정으로 잴 때와 같은 조건: 말마다 모델을 내렸다 올리고 맨 처음 물음을 먼저 보낸다."""
+    llm_server.chat_replies += [picked("off_topic"), picked("off_topic")]
+    ask_helper(llm_client, "안녕")
+    ask_helper(llm_client, "고마워")
+    assert llm_server.steps == ["모델 내리기", "맨 처음 물음", "물음"] * 2
+
+
+def test_the_helper_refuses_advice_with_the_fixed_text(llm_client, llm_server):
+    llm_server.chat_replies += [picked("advice", ("find_news", "삼성전자"))]
+    answer = ask_helper(llm_client, "삼성전자 주가 오를까?").json()
+    assert (answer["kind"], answer["tools"]) == ("advice", [])
+    assert answer["text"].startswith("주가가 오를지 내릴지, 사고팔지, 좋은 소식인지 나쁜 소식인지는 답하지 않습니다.")
+    assert answer["heard"][0] == "고른 도구: 없음" and "쓰지 않은 도구: 뉴스 찾기(삼성전자)" in answer["heard"][1]
+
+
+def test_the_helper_finds_demo_filings(llm_client, llm_server):
+    run(llm_client)
+    llm_server.chat_replies += [picked("answerable", ("find_filings", "가나전자"))]
+    answer = ask_helper(llm_client, "가나전자 공시 보여줘", "demo").json()
+    tool = answer["tools"][0]
+    assert answer["where"] == "demo" and "자료: 견본 자료 / 조건: 회사 가나전자" in tool["did"]
+    assert tool["rows"] and {row["company"] for row in tool["rows"]} == {"가나전자"}
+    assert all(row["classification"]["category"] and row["source"] == "dart" for row in tool["rows"])
+
+
+def test_the_helper_looks_in_the_real_data_folder_unless_demo_is_asked(llm_client, llm_server):
+    run(llm_client)                                             # 견본 자료에만 공시가 있다
+    llm_server.chat_replies += [picked("answerable", ("find_filings", "가나전자"))]
+    tool = ask_helper(llm_client, "가나전자 공시 보여줘").json()["tools"][0]
+    assert tool["rows"] == [] and tool["did"][-1] == "저장된 공시가 없습니다."
+
+
+def test_the_helper_fetches_fresh_news_and_counts_the_requests(llm_server, repo):
+    source, naver = fake_news_source({"삼성전자": [
+        article(1, datetime(2026, 1, 8, 9, 0, tzinfo=SEOUL), "삼성전자, <b>새 공장</b> 착공")]})
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING, fresh_news=source))
+    llm_server.chat_replies += [picked("answerable", ("find_news", "삼성전자"))] * 2
+
+    first = ask_helper(client, "삼성전자 뉴스 찾아줘", "fresh").json()
+    second = ask_helper(client, "삼성전자 뉴스 찾아줘", "fresh").json()
+
+    row = first["tools"][0]["rows"][0]
+    assert (row["title"], row["company"], row["date"], row["url"], row["classification"], row["tags"]) == (
+        "삼성전자, 새 공장 착공", "삼성전자", "2026-01-08", "https://news.example.invalid/read/1", None, None)
+    assert (first["news_requests"], second["news_requests"]) == ({"used": 1, "limit": 200}, {"used": 2, "limit": 200})
+    assert client.get("/api/helper").json()["news_requests"] == {"used": 2, "limit": 200}
+    assert [call["query"] for call in naver.calls] == ["삼성전자", "삼성전자"]
+    assert not (repo / "data").exists()                         # 받은 것을 저장하지 않는다
+
+
+def test_stored_news_are_asked_without_touching_naver(llm_server, repo):
+    source, naver = fake_news_source({})
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING, fresh_news=source))
+    llm_server.chat_replies += [picked("answerable", ("find_news", "삼성전자"))]
+
+    answer = ask_helper(client, "삼성전자 뉴스 찾아줘", "stored").json()
+
+    assert naver.calls == [] and answer["news_requests"]["used"] == 0
+    assert answer["tools"][0]["did"][-1] == "저장된 뉴스가 없습니다."
+
+
+def test_fresh_news_without_naver_keys_is_refused_before_the_model_is_asked(llm_client, llm_server, no_naver_keys):
+    response = ask_helper(llm_client, "삼성전자 뉴스 찾아줘", "fresh")
+    assert response.status_code == 400
+    assert "NAVER_CLIENT_ID" in response.json()["detail"]
+    assert llm_server.received == []
+
+
+@pytest.mark.parametrize("order, said", [
+    ({"message": "   "}, "적어 주세요"),
+    ({"message": "가" * 201}, "200자까지"),
+    ({"message": "삼성전자 뉴스", "where": "internet"}, "찾는 곳"),
+])
+def test_a_helper_order_that_breaks_a_rule_is_refused_before_the_model_is_asked(llm_client, llm_server, order, said):
+    response = llm_client.post("/api/helper", json=order)
+    assert response.status_code == 400 and said in response.json()["detail"]
+    assert llm_server.received == []
+
+
+def test_a_helper_order_without_a_message_is_refused(llm_client, llm_server):
+    assert llm_client.post("/api/helper", json={}).status_code == 422
+    assert llm_client.post("/api/helper", json={"message": 3}).status_code == 422
+    assert llm_server.received == []
+
+
+def test_the_helper_takes_json_only(llm_client, llm_server):
+    response = llm_client.post("/api/helper", data={"message": "안녕"})
+    assert response.status_code == 415
+    assert llm_server.received == []
+
+
+def test_the_helper_says_when_ollama_is_off(repo):
+    """Ollama가 꺼져 있으면 오류 화면이 아니라, 고르지 못했다는 답이 온다."""
+    (repo / "configs" / "local.toml").write_text(
+        f'[llm]\nbase_url = "{unused_local_url()}"\nretry_wait_seconds = 0\nattempts = 1\n', encoding="utf-8")
+    client = TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
+    answer = ask_helper(client, "삼성전자 뉴스").json()
+    assert answer["kind"] == "model_failed" and answer["tools"] == []
+    assert answer["text"].startswith("도구를 고르지 못했습니다: Ollama에 닿지 못했습니다")
+
+
+def test_the_helper_says_when_the_model_answers_in_another_shape(llm_client, llm_server):
+    llm_server.chat_replies += [chat_reply("모르겠습니다")]
+    answer = ask_helper(llm_client, "삼성전자 뉴스").json()
+    assert answer["kind"] == "model_failed" and answer["text"].startswith("도구를 고르지 못했습니다: 모델의 답을 읽지 못했습니다")
