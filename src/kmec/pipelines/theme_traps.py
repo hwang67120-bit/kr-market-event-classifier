@@ -4,17 +4,17 @@
     python -m kmec.pipelines.theme_traps --traps 2 --compare --save
     python -m kmec.pipelines.theme_traps --traps 2 --confirm --save
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않는다.
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않는다.
 
 - 기본: 설계가 고른 방식(LLM 칸 고르기)만 잰다.
 - --compare: 견줄 방식 넷(벡터 유사성만, 형제 테마끼리 견주기, 낱말 규칙, LLM 예/아니오)도 잰다.
-  임베딩 모델(글을 벡터로 바꾸는 모델)이 서버에 있어야 한다.
+  임베딩 모델(글을 벡터로 바꾸는 모델)이 Ollama에 있어야 한다.
 - --confirm: 칸 고르기가 남긴 제목에 테마 확인을 붙인 방식(칸 고르기 뒤 테마 확인)도 잰다 (docs/design.md 22번).
-  확인하는 모델(configs/base.toml 의 theme.confirm_model)이 서버에 있어야 한다.
+  확인하는 모델(configs/base.toml 의 theme.confirm_model)이 Ollama에 있어야 한다.
 - --model: 설정에 적힌 모델 대신 다른 모델로 잰다.
 - --save: 제목별 결과를 results/ 에 적는다.
 
-끝나는 값: 0 = LLM 칸 고르기가 모두 맞음, 1 = 틀린 것이 있음, 2 = LLM 서버 문제로 재지 못함.
+끝나는 값: 0 = LLM 칸 고르기가 모두 맞음, 1 = 틀린 것이 있음, 2 = Ollama 문제로 재지 못함.
 """
 import argparse
 import json
@@ -377,7 +377,7 @@ def run_theme_traps(settings: Settings, traps_number: int, *, compare: bool, sav
                      if compare or confirm else None)
     client = make_llm_client(settings.llm)
     model_digest = require_model(client)
-    # 확인하는 모델이 서버에 없으면 재기 전에 멈추도록, 물을 것을 먼저 만들어 둔다.
+    # 확인하는 모델이 Ollama에 없으면 재기 전에 멈추도록, 물을 것을 먼저 만들어 둔다.
     confirmer = (make_confirmer(make_llm_client(settings.confirm_llm), yes_no_prompt, trap_set.group)
                  if confirm else None)
     confirm_model_digest = require_model(confirmer.client) if confirmer else None

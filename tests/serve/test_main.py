@@ -1,4 +1,4 @@
-"""실행 화면을 띄우는 명령의 시험. 서버를 실제로 띄우지는 않는다."""
+"""실행 화면을 띄우는 명령의 시험. 화면을 실제로 띄우지는 않는다."""
 import shutil
 from pathlib import Path
 
@@ -11,7 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def started(tmp_path, monkeypatch):
-    """서버를 띄우는 대신, 어떤 주소로 띄우려 했는지 적어 둔다."""
+    """화면을 띄우는 대신, 어떤 주소로 띄우려 했는지 적어 둔다."""
     shutil.copytree(REPO_ROOT / "configs", tmp_path / "repo" / "configs")
     monkeypatch.chdir(tmp_path / "repo")
     monkeypatch.delenv("KMEC_CONFIG_DIR", raising=False)

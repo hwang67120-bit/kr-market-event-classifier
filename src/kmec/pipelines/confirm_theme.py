@@ -4,7 +4,7 @@
     python -m kmec.pipelines.confirm_theme
     python -m kmec.pipelines.confirm_theme --rejected
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다.
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다.
 label_theme 명령이 테마 라벨을 다 붙인 뒤 이것을 이어서 돌리므로, 따로 실행할 일은 확인만 다시 할 때뿐이다.
 
 - 묻는 뉴스: 지금 설정의 라벨러가 테마 칸으로 보낸 뉴스. "관계없음"으로 간 뉴스와 답을 읽지 못한 뉴스는 묻지 않는다.
@@ -15,7 +15,7 @@ label_theme 명령이 테마 라벨을 다 붙인 뒤 이것을 이어서 돌리
 - 뉴스마다 결과를 바로 저장한다. 중간에 끊겨도 남고, 다시 실행하면 남은 것부터 이어서 한다.
 - --rejected: LLM에 묻지 않고, 걸러진 뉴스를 보여 준다.
 
-끝나는 값: 0 = 끝까지 확인했음, 1 = LLM 서버 문제로 확인하다가 멈췄음, 2 = 시작하지 못했음.
+끝나는 값: 0 = 끝까지 확인했음, 1 = Ollama 문제로 확인하다가 멈췄음, 2 = 시작하지 못했음.
 """
 import argparse
 import sqlite3
@@ -90,7 +90,7 @@ def confirm_news_themes(settings: Settings, conn: sqlite3.Connection, confirmer:
                     config=_run_conditions(settings, confirmer, labeler, limit), clock=now) as run:
         counts = run.counts
         counts.update(asked=0, seconds=0.0, **dict.fromkeys(VERDICTS, 0))
-        # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
+        # 모델의 지문은 Ollama에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
         counts["model_digest"] = require_model(confirmer.client)
         started = timer()
         for document, bucket in documents_to_confirm(conn, *confirmations_of, limit):
@@ -119,7 +119,7 @@ def run_theme_confirming(settings: Settings, *, traps_number: int = DEFAULT_TRAP
                          limit: int | None = None) -> ThemeConfirmingResult:
     """설정대로 확인하는 모델을 열어, 테마 칸으로 간 뉴스에 테마 확인을 붙인다.
 
-    시작도 하지 못하면(LLM 서버에 닿지 못함, 확인하는 모델이 없음) STOPS를 올린다.
+    시작도 하지 못하면(Ollama에 닿지 못함, 확인하는 모델이 없음) STOPS를 올린다.
     확인하다가 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """
     confirmer = open_confirmer(settings, traps_number=traps_number)

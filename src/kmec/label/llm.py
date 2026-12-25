@@ -160,7 +160,7 @@ def labeler_name(model: str, prompt_version: int) -> str:
 
 
 class LlmClient(Protocol):
-    """LLM 서버에 묻는 것. 실제로는 OllamaClient이고, 시험에서는 가짜로 바꾼다."""
+    """Ollama에 묻는 것. 실제로는 OllamaClient이고, 시험에서는 가짜로 바꾼다."""
     model: str
 
     def answer(self, system: str, user: str, answer_shape: dict) -> str: ...

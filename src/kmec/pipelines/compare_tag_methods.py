@@ -4,9 +4,9 @@
     python -m kmec.pipelines.compare_tag_methods --methods CD --repeat 1 --limit 50
     python -m kmec.pipelines.compare_tag_methods --events
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 있어야 한다.
-LLM에 묻지 않는 방식(E)만 잴 때는 서버가 없어도 된다. 방식은 A~F 가운데 고른다 (--methods).
-다른 재는 명령과 동시에 돌리지 않는다. 서버가 한 번에 하나씩 답해서 걸린 시간이 달라진다.
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 있어야 한다.
+LLM에 묻지 않는 방식(E)만 잴 때는 Ollama가 없어도 된다. 방식은 A~F 가운데 고른다 (--methods).
+다른 재는 명령과 동시에 돌리지 않는다. Ollama가 한 번에 하나씩 답해서 걸린 시간이 달라진다.
 
 - 정답: configs/tag_answers_<번호>.toml. 실제 뉴스 제목에 태그와 사건의 종류를 매겨 둔 것이다.
 - 방식마다 정한 횟수(--repeat, 기본 2)만큼 처음부터 다시 잰다. 잴 때마다 모델을 내렸다 올린다.
@@ -229,7 +229,7 @@ def run_comparison(settings: Settings, *, answers_number: int, methods: Sequence
     missing = len(answers) - len(titled)
     titled = titled[:limit]
     prompt = load_tag_prompt(settings.tag_prompt_file, settings.tags.prompt_version)
-    # LLM에 묻지 않는 방식만 잰다면 서버를 찾지 않는다.
+    # LLM에 묻지 않는 방식만 잰다면 Ollama를 찾지 않는다.
     needs_model = with_events or any(asks_model(method) for method in methods)
     model_digest = require_model(make_llm_client(settings.llm)) if needs_model else None
 

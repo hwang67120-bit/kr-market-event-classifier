@@ -84,7 +84,7 @@ def repo(tmp_path, monkeypatch):
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
@@ -119,7 +119,7 @@ def label_news(repo, server, *buckets: str, limit: int | None = None, confirming
     """저장된 뉴스에 테마 라벨과 테마 확인을 붙인다. 모델이 오래된 뉴스부터 차례로 그 칸들을 고른 것으로 꾸민다.
 
     confirming: 확인하는 모델이 테마 칸으로 간 뉴스마다 하는 답. None이면 테마 확인을 붙이지 않는다.
-    붙이면서 서버가 받은 것은 지운다. 그 뒤에 대화가 무엇을 물었는지만 보기 위해서다.
+    붙이면서 Ollama가 받은 것은 지운다. 그 뒤에 대화가 무엇을 물었는지만 보기 위해서다.
     """
     settings = load_settings(repo / "configs")
     server.chat_replies += replies(*buckets)
@@ -397,7 +397,7 @@ def test_a_server_that_is_off_gives_a_reason_and_no_reply(repo):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
     result = chat(load_settings(repo / "configs"), WANTS_SUN, traps_number=TRAPS_NUMBER)
-    assert result.reply is None and "LLM 서버에 닿지 못했습니다" in result.stop_reason
+    assert result.reply is None and "Ollama에 닿지 못했습니다" in result.stop_reason
 
 
 def test_a_message_the_server_could_not_answer_gives_a_reason_and_no_reply(repo, server):
@@ -432,7 +432,7 @@ def test_a_stock_name_alone_asks_the_model_nothing(repo, server):
     store(repo, news_of(GARAM))
     for message in ("가람전자", "가람전자?", " 가 람 전 자 !! "):
         assert reply_to(repo, message).found_count == 1
-    assert server.steps == ["모델 목록"] * 3        # 모델이 서버에 있는지만 보았다. 모델을 올리지도 묻지도 않았다
+    assert server.steps == ["모델 목록"] * 3        # 모델이 Ollama에 있는지만 보았다. 모델을 올리지도 묻지도 않았다
 
 
 @pytest.mark.parametrize("message", ["가전자 소식", "가람 전자 소식", "가람전자의 소식"])
@@ -589,7 +589,7 @@ def test_the_command_says_why_it_could_not_answer(repo, capsys):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
     assert talk(WANTS_SUN) == 2
-    assert "[대화] 답하지 못함: LLM 서버에 닿지 못했습니다" in capsys.readouterr().out
+    assert "[대화] 답하지 못함: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
 def test_the_command_prints_the_news_of_a_named_stock(repo, server, capsys):

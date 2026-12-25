@@ -3,7 +3,7 @@
     python -m kmec.pipelines.label_theme
     python -m kmec.pipelines.label_theme --limit 50
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다.
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다.
 
 테마 라벨: 뉴스 제목 하나가 묶음의 어느 칸으로 갔는지 적어 둔 것. 대화(theme_chat)가 이것을 읽어 찾는다.
 
@@ -16,7 +16,7 @@
 - 끝까지 붙였으면 테마 확인(confirm_theme)을 이어서 돌린다. 테마 칸으로 간 뉴스가 그 테마의 기사가 맞는지
   확인하는 모델에 한 번 더 묻는 일이다 (docs/design.md 22번). 대화는 확인까지 된 뉴스만 보여 준다.
 
-끝나는 값: 0 = 끝까지 붙이고 확인했음, 1 = LLM 서버 문제로 붙이거나 확인하다가 멈췄음, 2 = 시작하지 못했음.
+끝나는 값: 0 = 끝까지 붙이고 확인했음, 1 = Ollama 문제로 붙이거나 확인하다가 멈췄음, 2 = 시작하지 못했음.
 """
 import argparse
 import sqlite3
@@ -96,7 +96,7 @@ def label_news_themes(settings: Settings, conn: sqlite3.Connection, asker: Theme
                     config=_run_conditions(settings, asker, limit), clock=now) as run:
         counts = run.counts
         counts.update(labeled=0, parse_fail=0, seconds=0.0)
-        # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
+        # 모델의 지문은 Ollama에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
         counts["model_digest"] = require_model(asker.client)
         started = timer()
         for document in documents_without_theme_label(conn, theme_group, labeler, NEWS_SOURCE, limit):
@@ -123,7 +123,7 @@ def run_theme_labeling(settings: Settings, *, traps_number: int = DEFAULT_TRAPS,
                        limit: int | None = None) -> ThemeLabelingResult:
     """설정대로 물을 것을 만들어 뉴스에 테마 라벨을 붙인다.
 
-    시작도 하지 못하면(LLM 서버에 닿지 못함, 모델이 없음) STOPS를 올린다.
+    시작도 하지 못하면(Ollama에 닿지 못함, 모델이 없음) STOPS를 올린다.
     붙이다가 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """
     asker = open_asker(settings, traps_number=traps_number)

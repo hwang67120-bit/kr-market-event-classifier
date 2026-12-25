@@ -29,7 +29,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     settings = load_settings(find_config_dir())
-    # flush: 글을 파일로 받을 때도 서버가 뜨기 전에 주소가 찍히게 한다.
+    # flush: 글을 파일로 받을 때도 화면이 뜨기 전에 주소가 찍히게 한다.
     print(f"실행 화면: http://{THIS_COMPUTER_ONLY}:{args.port}   (끄려면 Ctrl+C)", flush=True)
     if args.lan:
         print(f"다른 컴퓨터에서는: http://<이 컴퓨터의 주소>:{args.port}", flush=True)

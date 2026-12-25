@@ -3,7 +3,7 @@
     python -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
     python -m kmec.pipelines.theme_ask
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않고,
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않고,
 물은 것을 어디에도 적어 두지 않는다. 실행 화면의 "칸 묻기"도 이 파일을 쓴다.
 
 - 제목을 명령 뒤에 적으면 그 제목들을 묻는다. 적지 않으면 한 줄에 하나씩 받아 묻고, 빈 줄에서 끝난다.
@@ -12,7 +12,7 @@
 - --compare: 견줄 방식인 LLM 예/아니오의 답도 함께 보여 준다.
 - --model: 설정에 적힌 모델 대신 다른 모델에 묻는다.
 
-끝나는 값: 0 = 물었음, 2 = LLM 서버 문제로 묻지 못했거나 실행할 수 없음.
+끝나는 값: 0 = 물었음, 2 = Ollama 문제로 묻지 못했거나 실행할 수 없음.
 """
 import argparse
 import sys
@@ -116,7 +116,7 @@ class ThemeAsker:
 
 def open_asker(settings: Settings, *, traps_number: int = DEFAULT_TRAPS, target: str | None = None,
                compare: bool = False) -> ThemeAsker:
-    """설정대로 묻는 것을 만든다. 서버에 모델이 있는지까지 확인한다. LLM 쪽 문제는 STOPS로 올린다."""
+    """설정대로 묻는 것을 만든다. Ollama에 모델이 있는지까지 확인한다. LLM 쪽 문제는 STOPS로 올린다."""
     trap_set = _trap_set(settings, traps_number)
     group, target = trap_set.group, target or trap_set.target
     if target not in group.names:
@@ -136,7 +136,7 @@ def open_asker(settings: Settings, *, traps_number: int = DEFAULT_TRAPS, target:
 # ── 테마 확인 ─────────────────────────────────────────────────────────────────
 
 def open_confirmer(settings: Settings, *, traps_number: int = DEFAULT_TRAPS) -> ThemeConfirmer:
-    """설정대로 테마 확인을 하는 것을 만든다. 서버에 확인하는 모델이 있는지까지 확인한다. LLM 쪽 문제는 STOPS로 올린다."""
+    """설정대로 테마 확인을 하는 것을 만든다. Ollama에 확인하는 모델이 있는지까지 확인한다. LLM 쪽 문제는 STOPS로 올린다."""
     group = _trap_set(settings, traps_number).group
     prompt = load_theme_prompt(settings.theme_yes_no_prompt_file, settings.theme.yes_no_prompt_version)
     client = make_llm_client(settings.confirm_llm)
@@ -145,12 +145,12 @@ def open_confirmer(settings: Settings, *, traps_number: int = DEFAULT_TRAPS) -> 
 
 
 def configured_labeler(settings: Settings) -> str:
-    """설정대로 테마 라벨을 붙일 때의 라벨러 이름. 서버에 묻지 않고 안다."""
+    """설정대로 테마 라벨을 붙일 때의 라벨러 이름. Ollama에 묻지 않고 안다."""
     return labeler_name(settings.llm.model, settings.theme.bucket_prompt_version)
 
 
 def configured_confirmer(settings: Settings) -> str:
-    """설정대로 테마 확인을 할 때의 확인한 쪽 이름. 서버에 묻지 않고 안다."""
+    """설정대로 테마 확인을 할 때의 확인한 쪽 이름. Ollama에 묻지 않고 안다."""
     return confirmer_name(settings.theme.confirm_model, settings.theme.yes_no_prompt_version)
 
 

@@ -62,7 +62,7 @@ def repo(tmp_path, monkeypatch):
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
@@ -285,7 +285,7 @@ def test_a_stopped_run_is_recorded_as_failed_with_its_counts(repo, server):
 def test_a_server_that_is_off_stops_before_anything_is_made(repo):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
-    with pytest.raises(STOPS, match="LLM 서버에 닿지 못했습니다"):
+    with pytest.raises(STOPS, match="Ollama에 닿지 못했습니다"):
         label(repo)
     assert not (repo / "data").exists()
 
@@ -349,7 +349,7 @@ def test_the_command_ends_with_two_when_the_confirming_model_is_not_on_the_serve
     assert command() == 2
     out = capsys.readouterr().out
     assert "[테마 라벨] 이번에 붙인 것 1건" in out                         # 붙인 것은 남는다
-    assert "[테마 확인] 시작하지 못함: LLM 서버에 모델이 없습니다: fake-confirmer:1b" in out
+    assert "[테마 확인] 시작하지 못함: Ollama에 모델이 없습니다: fake-confirmer:1b" in out
 
 
 def test_the_command_refuses_a_limit_below_one(repo, server):
@@ -370,7 +370,7 @@ def test_the_command_says_why_it_could_not_start(repo, capsys):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
     assert command() == 2
-    assert "[테마 라벨] 시작하지 못함: LLM 서버에 닿지 못했습니다" in capsys.readouterr().out
+    assert "[테마 라벨] 시작하지 못함: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
 def test_the_command_says_when_the_trap_file_is_missing(repo, server, capsys):

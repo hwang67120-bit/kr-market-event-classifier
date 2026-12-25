@@ -142,7 +142,7 @@ def test_an_unreadable_answer_is_counted_and_the_document_is_still_marked(repo, 
 def test_tags_already_stored_stay_when_the_server_stops_midway(repo, server):
     stored = news(SNACK, CHIP)
     store(repo, stored)
-    server.chat_replies += replies(picked_many())          # 둘째 제목에 줄 답이 없다: 서버가 탈이 난 것처럼 답한다
+    server.chat_replies += replies(picked_many())          # 둘째 제목에 줄 답이 없다: Ollama가 탈이 난 것처럼 답한다
     result = run_news_tagging(settings_of(repo))
     assert result.stop_reason is not None and result.counts["tagged"] == 1
     assert stored_tags(repo, stored) == [frozenset(), None]
@@ -167,7 +167,7 @@ def test_the_run_record_keeps_the_conditions(repo, server):
 def test_nothing_starts_when_the_server_is_off(repo):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\nretry_wait_seconds = 0\n',
                                                  encoding="utf-8")
-    with pytest.raises(STOPS, match="LLM 서버에 닿지 못했습니다"):
+    with pytest.raises(STOPS, match="Ollama에 닿지 못했습니다"):
         run_news_tagging(settings_of(repo))
     assert not (repo / "data").exists()             # DB도 만들지 않았다
     assert tag_news.main([]) == tag_news.NOT_STARTED

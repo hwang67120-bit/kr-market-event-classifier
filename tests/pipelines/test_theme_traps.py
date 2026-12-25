@@ -320,7 +320,7 @@ def test_the_result_file_of_a_confirmed_run_has_its_own_name(tmp_path):
         folder / "traps2-qwen3-8b-compare-confirm.json")
 
 
-# ── 명령으로 실행 (가짜 서버) ─────────────────────────────────────────────────
+# ── 명령으로 실행 (가짜 Ollama) ─────────────────────────────────────────────────
 
 TRAPS_NUMBER = 9
 RIGHT_ANSWERS = ["햇빛", "햇빛", "바람", "관계없음", "바람"]
@@ -340,7 +340,7 @@ def repo(tmp_path, monkeypatch):
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(
         f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\n', encoding="utf-8")
@@ -443,7 +443,7 @@ def test_saving_writes_the_result_under_the_results_folder(repo, server, capsys)
 
 def test_another_model_can_be_named_on_the_command_line(repo, server, capsys):
     assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER), "--model", "other-model:3b"]) == 2
-    assert "재지 못함: LLM 서버에 모델이 없습니다: other-model:3b" in capsys.readouterr().out
+    assert "재지 못함: Ollama에 모델이 없습니다: other-model:3b" in capsys.readouterr().out
     assert server.chat_bodies == []
 
 
@@ -451,7 +451,7 @@ def test_a_server_that_is_off_means_not_measured(repo, capsys):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
     assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER)]) == 2
-    assert "재지 못함: LLM 서버에 닿지 못했습니다" in capsys.readouterr().out
+    assert "재지 못함: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("arguments, reason", [
@@ -477,7 +477,7 @@ def test_a_broken_trap_file_is_reported_instead_of_crashing(repo, server, capsys
 
 @pytest.fixture
 def confirming(repo, server):
-    """설정이 가짜 서버에 있는 확인하는 모델을 보게 한다."""
+    """설정이 가짜 Ollama에 있는 확인하는 모델을 보게 한다."""
     (repo / "configs" / "local.toml").write_text(server.settings_text(), encoding="utf-8")
     return server
 
@@ -518,7 +518,7 @@ def test_saving_a_confirmed_run_writes_the_confirming_conditions(repo, confirmin
 
 
 def test_a_confirming_model_that_is_not_on_the_server_stops_before_asking(repo, server, capsys):
-    # 이 시험의 local.toml 은 confirm_model 을 적지 않아, base.toml 에 적힌 모델을 찾는다. 가짜 서버에는 그 모델이 없다.
+    # 이 시험의 local.toml 은 confirm_model 을 적지 않아, base.toml 에 적힌 모델을 찾는다. 가짜 Ollama에는 그 모델이 없다.
     assert theme_traps_pipeline.main(["--traps", str(TRAPS_NUMBER), "--confirm"]) == 2
-    assert "재지 못함: LLM 서버에 모델이 없습니다: qwen2.5:latest" in capsys.readouterr().out
+    assert "재지 못함: Ollama에 모델이 없습니다: qwen2.5:latest" in capsys.readouterr().out
     assert server.chat_bodies == []

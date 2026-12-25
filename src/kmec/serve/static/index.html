@@ -179,7 +179,7 @@ function setBusy(busy) {
   for (const button of document.querySelectorAll("button")) button.disabled = busy;
 }
 
-// ── 서버와 주고받기 ─────────────────────────────────────────────────────────
+// ── 화면 뒤의 프로그램과 주고받기 ─────────────────────────────────────────────────────────
 
 async function ask(path, body) {
   const options = body === undefined
@@ -337,7 +337,7 @@ function describeLlmResult(result) {
   const counts = result.counts;
   if (result.stop_reason) {
     return ["LLM 라벨이 멈췄습니다: " + result.stop_reason + " — 그전에 붙인 " + (counts.labeled || 0) +
-            "건은 저장했습니다. LLM 서버 주소는 " + view.llm.server + " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
+            "건은 저장했습니다. Ollama 주소는 " + view.llm.server + " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
   }
   if (counts.labeled === 0) {
     return ["LLM 라벨을 붙일 공시가 없습니다. 이미 모두 붙였거나, 아직 한 바퀴를 돌리지 않았습니다.", null];
@@ -407,7 +407,7 @@ function renderThemeAnswers() {
 
 function describeThemeResult(result) {
   if (result.stop_reason) {
-    return ["칸 묻기가 멈췄습니다: " + result.stop_reason + " — LLM 서버 주소는 " + view.llm.server +
+    return ["칸 묻기가 멈췄습니다: " + result.stop_reason + " — Ollama 주소는 " + view.llm.server +
             " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
   }
   return ["제목 " + result.answers.length + "개를 물었습니다 (모델 " + result.model +
@@ -465,7 +465,7 @@ function renderChat() {
 
 function describeChatResult(result) {
   if (result.stop_reason) {
-    return ["대화가 멈췄습니다: " + result.stop_reason + " — LLM 서버 주소는 " + view.llm.server +
+    return ["대화가 멈췄습니다: " + result.stop_reason + " — Ollama 주소는 " + view.llm.server +
             " 이고, configs/local.toml 에서 바꿉니다.", "bad"];
   }
   return ["답했습니다 (모델 " + result.model + ").", "good"];

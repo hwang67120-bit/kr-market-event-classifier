@@ -108,7 +108,7 @@ def test_news_without_tags_or_event_are_counted_as_not_checked_not_as_no_match()
     assert find(NewsQuery(stocks=(MAKER,)), tags={}, events={}).without_tags == 0
 
 
-# ── 대화 (임시 저장소와 가짜 LLM 서버) ────────────────────────────────────────
+# ── 대화 (임시 저장소와 가짜 Ollama) ────────────────────────────────────────
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):

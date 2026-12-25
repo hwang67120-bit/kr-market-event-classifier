@@ -238,7 +238,7 @@ METHOD_NAMES = {
     "F": "B와 D를 합침",
 }
 METHODS_READING_WORDS = frozenset({"D", "E", "F"})   # 낱말을 고치면 붙는 태그가 달라지는 방식
-METHODS_NOT_ASKING = frozenset({"E"})           # LLM에 묻지 않는 방식. LLM 서버가 꺼져 있어도 된다
+METHODS_NOT_ASKING = frozenset({"E"})           # LLM에 묻지 않는 방식. Ollama가 꺼져 있어도 된다
 WORDS_TAGGER = "words"                          # LLM에 묻지 않는 방식에서, 이름의 모델 자리에 적는 말
 
 

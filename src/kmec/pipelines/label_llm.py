@@ -4,8 +4,8 @@
     python -m kmec.pipelines.label_llm --source news
     python -m kmec.pipelines.label_llm --source dart --demo --prompt 2     (근거와 이유도 받는 2판으로)
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다.
-서버 주소와 모델은 configs/base.toml 의 [llm] 에 있다. 컴퓨터마다 다르면 configs/local.toml 에 적는다.
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다.
+Ollama 주소와 모델은 configs/base.toml 의 [llm] 에 있다. 컴퓨터마다 다르면 configs/local.toml 에 적는다.
 
 한 건을 붙일 때마다 저장한다. 중간에 끊겨도 붙인 것은 남고, 다시 실행하면 남은 것부터 이어서 한다.
 
@@ -41,11 +41,11 @@ RUN_KIND = "label_llm"
 
 
 class ModelNotOnServer(RuntimeError):
-    """설정에 적힌 모델이 LLM 서버에 없다."""
+    """설정에 적힌 모델이 Ollama에 없다."""
 
 
 class LlmStopped(RuntimeError):
-    """LLM 서버에서 답을 받지 못해 중간에 멈췄다. 그때까지 붙인 라벨은 저장되어 있다."""
+    """Ollama에서 답을 받지 못해 중간에 멈췄다. 그때까지 붙인 라벨은 저장되어 있다."""
 
 
 # LLM 쪽 문제로 멈춘 것으로 보는 오류들. 오류로 올리지 않고 '멈춤'으로 알린다
@@ -62,7 +62,7 @@ def answer_token_limit(llm: LlmSettings, prompt: LabelPrompt) -> int:
 
 
 def make_llm_client(llm: LlmSettings, max_output_tokens: int | None = None) -> FixedStartClient:
-    """설정대로 LLM 서버에 묻는 것을 만든다. 아직 서버에 묻지는 않는다.
+    """설정대로 Ollama에 묻는 것을 만든다. 아직 Ollama에 묻지는 않는다.
 
     실행 한 번에 하나씩 만든다. 처음 물을 때 모델을 내렸다 올리고 맨 처음 물음을 보내기 때문이다.
     답의 최대 길이를 따로 주지 않으면 설정의 max_output_tokens 를 쓴다.
@@ -76,23 +76,23 @@ def make_llm_client(llm: LlmSettings, max_output_tokens: int | None = None) -> F
 
 
 def make_llm_labeler(settings: Settings, categories: CategorySet) -> LlmLabeler:
-    """설정대로 LLM 라벨러를 만든다. 아직 서버에 묻지는 않는다."""
+    """설정대로 LLM 라벨러를 만든다. 아직 Ollama에 묻지는 않는다."""
     llm = settings.llm
     prompt = load_prompt(settings.prompt_file, llm.prompt_version)
     return LlmLabeler(make_llm_client(llm, answer_token_limit(llm, prompt)), prompt, categories)
 
 
 def require_model(client: LlmClient) -> str:
-    """모델이 서버에 있는지 보고 그 모델의 지문을 돌려준다. 없으면 ModelNotOnServer."""
+    """모델이 Ollama에 있는지 보고 그 모델의 지문을 돌려준다. 없으면 ModelNotOnServer."""
     digest = client.model_digest()
     if digest is None:
-        raise ModelNotOnServer(f"LLM 서버에 모델이 없습니다: {client.model}")
+        raise ModelNotOnServer(f"Ollama에 모델이 없습니다: {client.model}")
     return digest
 
 
 def ask_until_answered[Answer](ask: Callable[[], Answer], llm: LlmSettings,
                                sleep: Callable[[float], None]) -> Answer:
-    """한 건을 묻는다(ask). 서버에 닿지 못하면 기다렸다가 다시 묻고, 정한 횟수를 넘기면 멈춘다."""
+    """한 건을 묻는다(ask). Ollama에 닿지 못하면 기다렸다가 다시 묻고, 정한 횟수를 넘기면 멈춘다."""
     reason = ""
     for attempt in range(1, llm.attempts + 1):
         try:
@@ -143,7 +143,7 @@ def label_documents_by_llm(settings: Settings, conn: sqlite3.Connection, categor
                     config=conditions, clock=now) as run:
         counts = run.counts
         counts.update(labeled=0, parse_fail=0, seconds=0.0)
-        # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
+        # 모델의 지문은 Ollama에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
         counts["model_digest"] = require_model(labeler.client)
         started = timer()
         for document in documents_without_label(conn, labeler.labeler, source, limit):

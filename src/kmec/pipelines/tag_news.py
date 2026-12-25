@@ -3,7 +3,7 @@
     python -m kmec.pipelines.tag_news
     python -m kmec.pipelines.tag_news --limit 50
 
-저장소 폴더에서 실행한다. LLM 서버(Ollama)가 켜져 있어야 한다.
+저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다.
 
 태그: 뉴스 제목이 다루는 산업과 주제에 붙이는 이름표 (configs/tags.toml). 대화(news_chat)가 이것을 읽어 찾는다.
 
@@ -14,7 +14,7 @@
   예전에 붙인 것은 지우지 않는다.
 - 문서를 빼지 않는다. 맞는 태그가 없는 제목도 "붙여 보았고 0개였다"고 적어 둔다.
 
-끝나는 값: 0 = 끝까지 붙였음, 1 = LLM 서버 문제로 붙이다가 멈췄음, 2 = 시작하지 못했음.
+끝나는 값: 0 = 끝까지 붙였음, 1 = Ollama 문제로 붙이다가 멈췄음, 2 = 시작하지 못했음.
 """
 import argparse
 import sqlite3
@@ -53,7 +53,7 @@ def _utc_now() -> datetime:
 
 
 def make_news_tagger(settings: Settings) -> NewsTagger:
-    """설정대로 태그를 붙이는 것을 만든다. 아직 서버에 묻지는 않는다."""
+    """설정대로 태그를 붙이는 것을 만든다. 아직 Ollama에 묻지는 않는다."""
     prompt = load_tag_prompt(settings.tag_prompt_file, settings.tags.prompt_version)
     return NewsTagger(make_llm_client(settings.llm), prompt, load_tags(settings.tags_file), settings.tags.method)
 
@@ -79,8 +79,8 @@ def tag_stored_news(settings: Settings, conn: sqlite3.Connection, tagger: NewsTa
                     config=_run_conditions(settings, tagger, limit), clock=now) as run:
         counts = run.counts
         counts.update(tagged=0, asked=0, same_title=0, with_tags=0, unread_answers=0, seconds=0.0)
-        # 모델의 지문은 서버에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
-        # LLM에 묻지 않는 방식이면 서버를 찾지 않는다.
+        # 모델의 지문은 Ollama에 물어야 알 수 있어서, 시작할 때 적는 조건이 아니라 여기에 둔다.
+        # LLM에 묻지 않는 방식이면 Ollama를 찾지 않는다.
         counts["model_digest"] = require_model(tagger.client) if tagger.asks_model else None
         started = timer()
         for document in documents_not_tagged(conn, NEWS_SOURCE, tagger.name, limit):
@@ -114,12 +114,12 @@ class NewsTaggingResult:
 def run_news_tagging(settings: Settings, *, limit: int | None = None) -> NewsTaggingResult:
     """설정대로 뉴스에 태그를 붙인다.
 
-    시작도 하지 못하면(LLM 서버에 닿지 못함, 모델이 없음) STOPS를 올린다.
+    시작도 하지 못하면(Ollama에 닿지 못함, 모델이 없음) STOPS를 올린다.
     붙이다가 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """
     tagger = make_news_tagger(settings)
     if tagger.asks_model:
-        require_model(tagger.client)      # 서버에 닿지 못하면 DB를 열기 전에 멈춘다
+        require_model(tagger.client)      # Ollama에 닿지 못하면 DB를 열기 전에 멈춘다
     conn = connect(settings.db_file)
     try:
         try:

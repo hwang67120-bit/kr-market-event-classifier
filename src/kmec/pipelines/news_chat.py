@@ -26,7 +26,7 @@
 - 제목에 회사 이름이 없는 뉴스(종목 미확인)에는 회사 이름을 붙여 보여 주지 않는다.
 답에 들어가는 날짜, 회사, 제목은 저장된 문서에서만 온다.
 
-끝나는 값: 0 = 답했음, 2 = LLM 서버 문제로 답하지 못했거나 실행할 수 없음.
+끝나는 값: 0 = 답했음, 2 = Ollama 문제로 답하지 못했거나 실행할 수 없음.
 """
 import argparse
 import sys
@@ -135,7 +135,7 @@ class Listener:
 
 
 def open_listener(settings: Settings) -> Listener:
-    """설정대로 알아듣는 것을 만든다. 아직 서버에 묻지는 않는다."""
+    """설정대로 알아듣는 것을 만든다. 아직 Ollama에 묻지는 않는다."""
     categories = load_categories(settings.categories_file)
     return Listener(tuple(load_stocks(settings.stocks_file)), load_tags(settings.tags_file),
                     load_chat_words(settings.chat_words_file, categories), categories,

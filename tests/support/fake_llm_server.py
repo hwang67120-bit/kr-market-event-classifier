@@ -1,4 +1,4 @@
-"""시험용 가짜 LLM 서버. 이 컴퓨터 안에서만 열리고, 미리 넣어 둔 답을 차례로 돌려준다.
+"""시험용 가짜 Ollama. 이 컴퓨터 안에서만 열리고, 미리 넣어 둔 답을 차례로 돌려준다.
 
 Ollama의 주소 세 개만 흉내 낸다: GET /api/tags (모델 목록), POST /api/chat (물음),
 POST /api/generate (모델 내리기).
@@ -71,7 +71,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def unused_local_url() -> str:
-    """아무것도 듣고 있지 않은 이 컴퓨터의 주소. 꺼진 서버를 흉내 낼 때 쓴다."""
+    """아무것도 듣고 있지 않은 이 컴퓨터의 주소. 꺼진 Ollama를 흉내 낼 때 쓴다."""
     with socket.socket() as probe:           # 비어 있는 포트 번호를 하나 얻고 바로 닫는다
         probe.bind(("127.0.0.1", 0))
         return f"http://127.0.0.1:{probe.getsockname()[1]}"
@@ -99,7 +99,7 @@ class FakeLlmServer(ThreadingHTTPServer):
                 if path == "/api/chat" and not is_first_question(path, body)]
 
     def settings_text(self, model: str = MODEL) -> str:
-        """이 서버를 보게 하는 local.toml 의 글. 끝이 [theme] 표라서, 뒤에 [theme] 항목을 이어 적을 수 있다."""
+        """이 가짜 Ollama를 보게 하는 local.toml 의 글. 끝이 [theme] 표라서, 뒤에 [theme] 항목을 이어 적을 수 있다."""
         return (f'[llm]\nbase_url = "{self.url}"\nmodel = "{model}"\nretry_wait_seconds = 0\n'
                 f'\n[theme]\nconfirm_model = "{CONFIRM_MODEL}"\n')
 

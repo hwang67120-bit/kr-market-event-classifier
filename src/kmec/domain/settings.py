@@ -100,7 +100,7 @@ class NaverSettings:
 
 @dataclass(frozen=True, slots=True)
 class LlmSettings:
-    """LLM 서버(Ollama)에 물을 때 쓰는 값 (docs/design.md 8번)."""
+    """Ollama에 물을 때 쓰는 값 (docs/design.md 8번)."""
     base_url: str
     model: str
     prompt_version: int
@@ -141,7 +141,7 @@ class LlmSettings:
 
 @dataclass(frozen=True, slots=True)
 class ThemeSettings:
-    """테마 가르기에 쓰는 값 (docs/design.md 18번). LLM 서버의 주소와 모델은 LlmSettings를 함께 쓴다."""
+    """테마 가르기에 쓰는 값 (docs/design.md 18번). Ollama의 주소와 모델은 LlmSettings를 함께 쓴다."""
     bucket_prompt_version: int    # 칸 고르기 프롬프트의 판
     yes_no_prompt_version: int    # 예/아니오 프롬프트의 판. 테마 확인이 이 물음을 쓴다
     confirm_model: str            # 확인하는 모델: 테마 확인에서 예/아니오 물음에 답하는 모델 (docs/design.md 22번)
@@ -158,7 +158,7 @@ class ThemeSettings:
 
 @dataclass(frozen=True, slots=True)
 class TagSettings:
-    """태그 붙이기에 쓰는 값 (docs/design.md 23번). LLM 서버의 주소와 모델은 LlmSettings를 함께 쓴다."""
+    """태그 붙이기에 쓰는 값 (docs/design.md 23번). Ollama의 주소와 모델은 LlmSettings를 함께 쓴다."""
     prompt_version: int    # 태그 붙이기 프롬프트의 판
     method: str            # 태그를 붙이는 방식: A, B, C, D 가운데 하나 (kmec.label.tag_llm)
 

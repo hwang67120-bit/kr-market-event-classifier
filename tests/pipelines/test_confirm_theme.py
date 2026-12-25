@@ -64,7 +64,7 @@ def repo(tmp_path, monkeypatch):
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
@@ -85,7 +85,7 @@ def news(*titles: str) -> list[Document]:
 def store_labeled(repo, server, labeled: dict[str, str]) -> list[Document]:
     """제목 → 칸. 뉴스를 넣고, 칸을 고르는 모델이 그 칸들을 고른 것으로 꾸며 테마 라벨을 붙인다.
 
-    붙이면서 서버가 받은 것은 지운다. 그 뒤에 테마 확인이 무엇을 물었는지만 보기 위해서다.
+    붙이면서 Ollama가 받은 것은 지운다. 그 뒤에 테마 확인이 무엇을 물었는지만 보기 위해서다.
     """
     documents = news(*labeled)
     conn = connect(settings_of(repo).db_file)
@@ -269,14 +269,14 @@ def test_a_stopped_run_is_recorded_as_failed_with_its_counts(repo, server):
 def test_a_server_that_is_off_stops_before_anything_is_made(repo):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
-    with pytest.raises(STOPS, match="LLM 서버에 닿지 못했습니다"):
+    with pytest.raises(STOPS, match="Ollama에 닿지 못했습니다"):
         confirm(repo)
     assert not (repo / "data").exists()
 
 
 def test_a_confirming_model_that_is_not_on_the_server_stops_it(repo, server):
     server.models[:] = [model for model in server.models if model["name"] == MODEL]
-    with pytest.raises(STOPS, match=f"LLM 서버에 모델이 없습니다: {CONFIRM_MODEL}"):
+    with pytest.raises(STOPS, match=f"Ollama에 모델이 없습니다: {CONFIRM_MODEL}"):
         confirm(repo)
 
 
@@ -322,7 +322,7 @@ def test_the_command_says_why_it_could_not_start(repo, capsys):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
     assert command() == 2
-    assert "[테마 확인] 시작하지 못함: LLM 서버에 닿지 못했습니다" in capsys.readouterr().out
+    assert "[테마 확인] 시작하지 못함: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
 def test_the_command_says_when_the_trap_file_is_missing(repo, server, capsys):

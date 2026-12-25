@@ -99,7 +99,7 @@ def repo(tmp_path, monkeypatch):
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(
         f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n', encoding="utf-8")
@@ -320,7 +320,7 @@ def test_a_server_that_is_off_means_not_measured(repo, capsys):
     store(repo, documents())
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n', encoding="utf-8")
     assert run() == 2
-    assert "재지 못함: LLM 서버에 닿지 못했습니다" in capsys.readouterr().out
+    assert "재지 못함: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("arguments, reason", [
@@ -364,7 +364,7 @@ def test_measuring_writes_nothing_to_the_db(repo, server):
 
 @pytest.fixture
 def confirming(repo, server):
-    """설정이 가짜 서버에 있는 확인하는 모델을 보게 한다."""
+    """설정이 가짜 Ollama에 있는 확인하는 모델을 보게 한다."""
     (repo / "configs" / "local.toml").write_text(server.settings_text(), encoding="utf-8")
     return server
 
@@ -436,8 +436,8 @@ def test_saving_a_confirmed_run_writes_the_verdicts_of_the_asked_titles(repo, co
 
 
 def test_a_confirming_model_that_is_not_on_the_server_stops_before_asking(repo, server, capsys):
-    # 이 시험의 local.toml 은 confirm_model 을 적지 않아, base.toml 에 적힌 모델을 찾는다. 가짜 서버에는 그 모델이 없다.
+    # 이 시험의 local.toml 은 confirm_model 을 적지 않아, base.toml 에 적힌 모델을 찾는다. 가짜 Ollama에는 그 모델이 없다.
     store(repo, documents())
     assert run("--confirm") == 2
-    assert "재지 못함: LLM 서버에 모델이 없습니다: qwen2.5:latest" in capsys.readouterr().out
+    assert "재지 못함: Ollama에 모델이 없습니다: qwen2.5:latest" in capsys.readouterr().out
     assert server.chat_bodies == []

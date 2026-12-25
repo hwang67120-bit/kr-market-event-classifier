@@ -21,5 +21,5 @@ testpaths = ["tests"]
 addopts = ["--import-mode=importlib"]
 pythonpath = ["src", "tests/support"]
 markers = [
-    "real_llm: 진짜 LLM 서버(Ollama)에 묻는 시험. 서버가 꺼져 있으면 건너뛴다. 빼고 돌리려면 -m \"not real_llm\"",
+    "real_llm: 진짜 Ollama에 묻는 시험. Ollama가 꺼져 있으면 건너뛴다. 빼고 돌리려면 -m \"not real_llm\"",
 ]

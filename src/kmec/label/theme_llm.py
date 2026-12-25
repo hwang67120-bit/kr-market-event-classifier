@@ -154,6 +154,6 @@ def confirmer_name(model: str, yes_no_prompt_version: int) -> str:
 
 
 def make_confirmer(client: LlmClient, prompt: ThemePrompt, group: ThemeGroup) -> ThemeConfirmer:
-    """묶음의 테마마다 예/아니오 물음을 만들어 둔다. 아직 서버에 묻지는 않는다."""
+    """묶음의 테마마다 예/아니오 물음을 만들어 둔다. 아직 Ollama에 묻지는 않는다."""
     questions = {name: yes_no_question(prompt, group, name) for name in group.names}
     return ThemeConfirmer(client, group.fingerprint, prompt, questions)

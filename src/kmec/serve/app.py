@@ -79,7 +79,7 @@ class ChatOrder(BaseModel):
 def _require_json(request: Request) -> None:
     """JSON으로 온 요청만 받는다.
 
-    브라우저는 JSON 요청을 다른 사이트로 보내기 전에 먼저 허락을 묻는데, 이 서버는 허락하지 않는다.
+    브라우저는 JSON 요청을 다른 사이트로 보내기 전에 먼저 허락을 묻는데, 이 화면은 허락하지 않는다.
     그래서 다른 사이트의 화면이 이 주소를 몰래 눌러 실행시키지 못한다.
     """
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -254,7 +254,7 @@ def _add_working_routes(app: FastAPI, settings: Settings,
 
 def create_app(settings: Settings, *,
                code_tests: Callable[[], CodeTestReport] | None = None) -> FastAPI:
-    """실행 화면의 서버를 만든다. code_tests는 "시험 실행"이 부를 것(시험에서는 가짜를 넣는다)."""
+    """실행 화면의 앱을 만든다. code_tests는 "시험 실행"이 부를 것(시험에서는 가짜를 넣는다)."""
     app = FastAPI(title="공시 사건 분류", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.busy = threading.Lock()
     _add_reading_routes(app, settings)

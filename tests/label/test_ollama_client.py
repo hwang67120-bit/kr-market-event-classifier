@@ -1,4 +1,4 @@
-"""LLM 서버를 부르는 코드를, 이 컴퓨터 안에 띄운 가짜 서버로 본다."""
+"""Ollama를 부르는 코드를, 이 컴퓨터 안에 띄운 가짜 Ollama로 본다."""
 import pytest
 from fake_llm_server import FIRST_QUESTION as FAKE_SERVER_FIRST_QUESTION
 from fake_llm_server import FakeLlmServer, chat_reply, error_reply, unused_local_url
@@ -100,7 +100,7 @@ def test_a_reply_without_text_is_unavailable(server, payload):
 
 
 def test_an_empty_answer_is_still_an_answer(server):
-    """빈 답은 서버 탈이 아니다. 읽지 못한 답으로 남길 수 있게 그대로 돌려준다."""
+    """빈 답은 Ollama 탈이 아니다. 읽지 못한 답으로 남길 수 있게 그대로 돌려준다."""
     server.chat_replies.append(chat_reply(""))
     assert client_for(server.url).answer("가", "나", SHAPE) == ""
 
@@ -111,10 +111,10 @@ FIRST = "늘 먼저 보내는 물음"
 
 
 class ScriptedSend:
-    """서버 대신 불리는 가짜. 받은 것을 차례로 적어 두고, 물음마다 그 물음의 글을 답으로 돌려준다."""
+    """Ollama 대신 불리는 가짜. 받은 것을 차례로 적어 두고, 물음마다 그 물음의 글을 답으로 돌려준다."""
 
     def __init__(self, fail_on: str | None = None):
-        self.fail_on = fail_on             # 이 글을 물으면 서버가 탈난 것처럼 군다 (한 번만)
+        self.fail_on = fail_on             # 이 글을 물으면 Ollama가 탈난 것처럼 군다 (한 번만)
         self.steps: list[tuple[str, ...]] = []
 
     def __call__(self, url: str, body: dict | None, timeout: float) -> dict:
@@ -125,7 +125,7 @@ class ScriptedSend:
         self.steps.append(("물음", system, user))
         if user == self.fail_on:
             self.fail_on = None
-            raise LlmUnavailable("시험: 서버가 탈났다")
+            raise LlmUnavailable("시험: Ollama가 탈났다")
         return {"message": {"content": f"{user}의 답"}}
 
 
@@ -171,7 +171,7 @@ def test_the_fixed_question_uses_the_same_request_as_a_real_question(server):
 
 
 def test_a_start_that_failed_is_done_again_from_unloading():
-    """맨 처음 물음에서 서버가 탈나면, 다음에 물을 때 내리기부터 다시 한다. 어중간한 상태에서 묻지 않는다."""
+    """맨 처음 물음에서 Ollama가 탈나면, 다음에 물을 때 내리기부터 다시 한다. 어중간한 상태에서 묻지 않는다."""
     send = ScriptedSend(fail_on=FIRST)
     client = fixed_start(send)
     with pytest.raises(LlmUnavailable):
@@ -190,7 +190,7 @@ def test_the_model_name_and_digest_are_those_of_the_server_client(server):
 # ── 글을 벡터로 바꾸기 ────────────────────────────────────────────────────────
 
 class RecordingSend:
-    """서버 대신 불리는 가짜. 받은 것을 적어 두고, 정해 둔 답을 돌려준다."""
+    """Ollama 대신 불리는 가짜. 받은 것을 적어 두고, 정해 둔 답을 돌려준다."""
 
     def __init__(self, reply: dict):
         self.reply = reply

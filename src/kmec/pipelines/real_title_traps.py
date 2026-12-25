@@ -14,11 +14,11 @@
   unseen = 안 보는 쪽(고칠 때 들여다보지 않고 재기만 하는 쪽), all = 둘 다 (기본).
 - --prompt: 설정에 적힌 판 대신 이 판의 칸 고르기 프롬프트로 잰다.
 - --confirm: 테마 칸으로 간 제목에 테마 확인을 붙여, 확인된 것 가운데 맞는 것이 몇인지도 잰다 (docs/design.md 22번).
-  확인하는 모델(configs/base.toml 의 theme.confirm_model)이 서버에 있어야 한다.
+  확인하는 모델(configs/base.toml 의 theme.confirm_model)이 Ollama에 있어야 한다.
 - --wrong: 틀린 제목을 하나씩 적는다. --confirm 과 함께 쓰면 확인됐는데 정답 칸이 아닌 제목도 적는다.
 - --save: 문서별 결과를 results/ 에 적는다.
 
-끝나는 값: 0 = 모두 맞음, 1 = 틀린 것이 있음, 2 = 재지 못함 (LLM 서버 문제, DB에 제목이 없음, 설정 문제).
+끝나는 값: 0 = 모두 맞음, 1 = 틀린 것이 있음, 2 = 재지 못함 (Ollama 문제, DB에 제목이 없음, 설정 문제).
 """
 import argparse
 import sys
@@ -338,7 +338,7 @@ def run_real_title_traps(settings: Settings, traps_number: int, *, parts: Sequen
     prompt = load_theme_prompt(settings.theme_bucket_prompt_file, settings.theme.bucket_prompt_version)
     client = make_llm_client(settings.llm)
     model_digest = require_model(client)
-    # 확인하는 모델이 서버에 없으면 재기 전에 멈추도록, 물을 것을 먼저 만들어 둔다.
+    # 확인하는 모델이 Ollama에 없으면 재기 전에 멈추도록, 물을 것을 먼저 만들어 둔다.
     confirmer = _open_confirmer(settings, loaded.group) if confirm else None
     confirm_model_digest = require_model(confirmer.client) if confirmer else None
     _print_start(loaded)

@@ -64,7 +64,7 @@ def repo(tmp_path, monkeypatch):
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(
         f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\n', encoding="utf-8")
@@ -158,7 +158,7 @@ def test_without_titles_they_are_read_line_by_line(repo, server, capsys, monkeyp
 
 def test_another_model_can_be_named_on_the_command_line(repo, server, capsys):
     assert ask_about("--model", "other-model:3b", ROOF) == 2
-    assert "묻지 못함: LLM 서버에 모델이 없습니다: other-model:3b" in capsys.readouterr().out
+    assert "묻지 못함: Ollama에 모델이 없습니다: other-model:3b" in capsys.readouterr().out
     assert server.chat_bodies == []
 
 
@@ -166,7 +166,7 @@ def test_a_server_that_is_off_means_not_asked(repo, capsys):
     (repo / "configs" / "local.toml").write_text(f'[llm]\nbase_url = "{unused_local_url()}"\n',
                                                  encoding="utf-8")
     assert ask_about(ROOF) == 2
-    assert "묻지 못함: LLM 서버에 닿지 못했습니다" in capsys.readouterr().out
+    assert "묻지 못함: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("arguments, reason", [
@@ -213,7 +213,7 @@ def test_the_confirmer_is_opened_on_the_confirming_model_with_the_yes_no_prompt(
 
 
 def test_opening_the_confirmer_stops_when_the_confirming_model_is_not_on_the_server(repo, server):
-    with pytest.raises(STOPS, match="LLM 서버에 모델이 없습니다: qwen2.5:latest"):   # base.toml 에 적힌 모델
+    with pytest.raises(STOPS, match="Ollama에 모델이 없습니다: qwen2.5:latest"):   # base.toml 에 적힌 모델
         open_confirmer(load_settings(repo / "configs"), traps_number=TRAPS_NUMBER)
 
 

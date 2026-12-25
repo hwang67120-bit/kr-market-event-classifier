@@ -280,7 +280,7 @@ def test_period_dates_reach_the_cycle(client, monkeypatch):
     assert seen == [("real", date(2026, 1, 2), date(2026, 1, 5))]
 
 
-# ── LLM 라벨 (가짜 LLM 서버) ──────────────────────────────────────────────────
+# ── LLM 라벨 (가짜 Ollama) ──────────────────────────────────────────────────
 
 LLM_LABELER = "llm:fake-model-1b:p1"
 
@@ -291,7 +291,7 @@ def said(category: str) -> str:
 
 @pytest.fixture
 def llm_server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(fake.settings_text(), encoding="utf-8")
     yield fake
@@ -300,7 +300,7 @@ def llm_server(repo):
 
 @pytest.fixture
 def llm_client(llm_server, repo):
-    """가짜 LLM 서버를 보는 설정으로 만든 화면."""
+    """가짜 Ollama를 보는 설정으로 만든 화면."""
     return TestClient(create_app(load_settings(repo / "configs"), code_tests=lambda: PASSING))
 
 
@@ -359,16 +359,16 @@ def test_llm_button_says_why_it_stopped_when_the_server_is_off(repo):
     response = label_llm(client)
     assert response.status_code == 200
     answer = response.json()
-    assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"]
+    assert "Ollama에 닿지 못했습니다" in answer["stop_reason"]
     assert answer["counts"]["labeled"] == 0
     llm = client.get("/api/status").json()["llm"]
-    assert llm["state"] == "failed" and "LLM 서버에 닿지 못했습니다" in llm["error"]
+    assert llm["state"] == "failed" and "Ollama에 닿지 못했습니다" in llm["error"]
     assert (llm["labels"], llm["remaining"]) == (0, 38)
 
 
 def test_llm_button_keeps_what_it_labeled_before_the_server_went_away(llm_client, llm_server):
     run(llm_client)
-    llm_server.chat_replies += [chat_reply(said("other"))] * 2      # 세 번째부터는 준비한 답이 없어 서버가 오류로 답한다
+    llm_server.chat_replies += [chat_reply(said("other"))] * 2      # 세 번째부터는 준비한 답이 없어 Ollama가 오류로 답한다
     answer = label_llm(llm_client).json()
     assert "3번 물었지만 답을 받지 못했습니다" in answer["stop_reason"]
     assert answer["counts"]["labeled"] == 2
@@ -494,7 +494,7 @@ def test_theme_button_says_why_it_stopped_when_the_server_is_off(repo):
     response = theme_ask(client, [ROOF])
     assert response.status_code == 200
     answer = response.json()
-    assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"]
+    assert "Ollama에 닿지 못했습니다" in answer["stop_reason"]
     assert answer["answers"] == [] and answer["target"] == "태양광"
 
 
@@ -643,7 +643,7 @@ def test_chat_says_why_it_stopped_when_the_server_is_off(repo):
     response = theme_chat(client)
     assert response.status_code == 200
     answer = response.json()
-    assert "LLM 서버에 닿지 못했습니다" in answer["stop_reason"] and answer["reply"] is None
+    assert "Ollama에 닿지 못했습니다" in answer["stop_reason"] and answer["reply"] is None
 
 
 def test_chat_gives_a_reason_when_the_server_does_not_answer_the_message(llm_client, llm_server, settings):

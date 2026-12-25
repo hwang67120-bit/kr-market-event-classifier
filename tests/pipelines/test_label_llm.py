@@ -204,7 +204,7 @@ def test_no_filings_is_fine(settings, conn, categories):
     assert (counts["labeled"], counts["remaining"]) == (0, 0)
 
 
-# ── 서버에 닿지 못할 때 ───────────────────────────────────────────────────────
+# ── Ollama에 닿지 못할 때 ───────────────────────────────────────────────────────
 
 def test_an_unreachable_server_is_asked_again_after_a_wait(settings, conn, categories, filings):
     client = FakeClient([LlmUnavailable("꺼짐"), LlmUnavailable("꺼짐"), *[said("other")] * 5])
@@ -299,11 +299,11 @@ def test_the_labeler_is_built_from_the_settings(repo, categories):
     assert labeler.prompt == load_prompt(settings.prompt_file, 1)
 
 
-# ── 명령으로 실행 (가짜 서버) ─────────────────────────────────────────────────
+# ── 명령으로 실행 (가짜 Ollama) ─────────────────────────────────────────────────
 
 @pytest.fixture
 def server(repo):
-    """가짜 LLM 서버를 띄우고, 임시 저장소의 설정이 그 서버를 보게 한다."""
+    """가짜 Ollama를 띄우고, 임시 저장소의 설정이 그것을 보게 한다."""
     fake = FakeLlmServer().start()
     (repo / "configs" / "local.toml").write_text(
         f'[llm]\nbase_url = "{fake.url}"\nmodel = "fake-model:1b"\nretry_wait_seconds = 0\n',
@@ -365,7 +365,7 @@ def test_main_says_so_when_the_server_does_not_have_the_model(repo, server, caps
     server.models.clear()
     assert label_llm_pipeline.main(["--source", "dart"]) == 1
     out = capsys.readouterr().out
-    assert "멈춤: LLM 서버에 모델이 없습니다: fake-model:1b" in out
+    assert "멈춤: Ollama에 모델이 없습니다: fake-model:1b" in out
     assert "멈추기 전에 붙여서 저장한 것 0건" in out
     assert server.chat_bodies == []
 
@@ -375,7 +375,7 @@ def test_main_says_so_when_the_server_is_off(repo, capsys):
                                                  encoding="utf-8")
     assert label_llm_pipeline.main(["--source", "dart"]) == 1
     out = capsys.readouterr().out
-    assert "멈춤: LLM 서버에 닿지 못했습니다" in out and "멈추기 전에 붙여서 저장한 것 0건" in out
+    assert "멈춤: Ollama에 닿지 못했습니다" in out and "멈추기 전에 붙여서 저장한 것 0건" in out
 
 
 def test_main_with_demo_labels_the_demo_data_and_leaves_the_real_data_alone(repo, server, settings, capsys):
@@ -532,7 +532,7 @@ def test_main_with_a_prompt_that_has_no_file_stops_before_asking(repo, server, c
     conn.close()
     assert label_llm_pipeline.main(["--source", "dart", "--prompt", "9"]) == 2
     assert "그 판의 프롬프트 파일이 없습니다: label_p9.toml" in capsys.readouterr().out
-    assert server.steps == []                                                   # 서버에 아무것도 묻지 않았다
+    assert server.steps == []                                                   # Ollama에 아무것도 묻지 않았다
 
 
 @pytest.mark.parametrize("prompt", ["0", "-1", "둘", "2.0"])

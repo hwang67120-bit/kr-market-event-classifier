@@ -14,10 +14,10 @@ scripts\ui.bat
 
 "한 바퀴 실행"을 누르면 견본 공시 40건이 들어오고(수집), 문서로 바뀌고(정제), 범주가 붙어(규칙 라벨) 화면에 나옵니다. 견본 공시의 회사 이름과 종목 코드는 지어낸 것입니다.
 
-- "LLM 라벨"은 로컬 LLM에 공시 제목을 물어 범주를 붙이고, 규칙이 붙인 범주와 나란히 보여 줍니다. LLM 서버(Ollama)가 켜져 있어야 합니다. 주소를 정하는 법은 아래 "실행"에 있습니다.
-- "대화"는 찾고 싶은 테마나 종목을 말하듯 적으면(예: "햇빛으로 전기 만드는 회사 소식 있어?", "삼성전자 뉴스 알려줘") 저장된 뉴스 제목 전부에서 찾아 답합니다. 종목은 종목 목록(`configs/stocks.toml`)에 적힌 이름으로 알아듣습니다. 저장된 뉴스가 없거나 무엇을 찾는지 알아듣지 못하면 그렇다고 답합니다. LLM 서버가 켜져 있어야 합니다. 뉴스를 받기 전에는 "저장된 뉴스가 없습니다"가 나옵니다. 테마로 찾으려면 뉴스를 받은 뒤에 아래 명령 `label_theme`으로 뉴스에 테마 라벨(제목이 어느 테마 칸으로 갔는지 적어 둔 것)과 테마 확인(테마 칸으로 간 뉴스가 그 테마의 기사가 맞는지 다른 모델에 한 번 더 물은 결과)을 붙여 두어야 합니다. 대화는 확인된 뉴스만 보여 줍니다. 종목만 찾을 때는 없어도 됩니다. 붙이지 않았으면 "아직 테마별로 나눠 두지 않아서 살피지 못했습니다"가 나옵니다.
-- "테마 칸 묻기"는 적어 넣은 제목을 로컬 LLM이 어느 테마 칸(태양광, 풍력, 수력 등)에 넣는지 보여 줍니다. 제목을 한 줄에 하나씩 적고 "칸 묻기"를 누릅니다. LLM 서버가 켜져 있어야 합니다. 물은 제목과 답은 저장하지 않습니다.
-- "시험 실행"은 코드 시험을 모두 돌려 통과한 수를 보여 줍니다. LLM 서버가 켜져 있으면 진짜 LLM에 묻는 시험 6개도 함께 돕니다.
+- "LLM 라벨"은 로컬 LLM에 공시 제목을 물어 범주를 붙이고, 규칙이 붙인 범주와 나란히 보여 줍니다. Ollama가 켜져 있어야 합니다. Ollama는 모델을 GPU에 올려 두고 물음에 답하는 프로그램이고, 이 PC 안에서 돕니다. 다른 컴퓨터나 인터넷이 필요하지 않습니다. 주소를 정하는 법은 아래 "실행"에 있습니다.
+- "대화"는 찾고 싶은 테마나 종목을 말하듯 적으면(예: "햇빛으로 전기 만드는 회사 소식 있어?", "삼성전자 뉴스 알려줘") 저장된 뉴스 제목 전부에서 찾아 답합니다. 종목은 종목 목록(`configs/stocks.toml`)에 적힌 이름으로 알아듣습니다. 저장된 뉴스가 없거나 무엇을 찾는지 알아듣지 못하면 그렇다고 답합니다. Ollama가 켜져 있어야 합니다. 뉴스를 받기 전에는 "저장된 뉴스가 없습니다"가 나옵니다. 테마로 찾으려면 뉴스를 받은 뒤에 아래 명령 `label_theme`으로 뉴스에 테마 라벨(제목이 어느 테마 칸으로 갔는지 적어 둔 것)과 테마 확인(테마 칸으로 간 뉴스가 그 테마의 기사가 맞는지 다른 모델에 한 번 더 물은 결과)을 붙여 두어야 합니다. 대화는 확인된 뉴스만 보여 줍니다. 종목만 찾을 때는 없어도 됩니다. 붙이지 않았으면 "아직 테마별로 나눠 두지 않아서 살피지 못했습니다"가 나옵니다.
+- "테마 칸 묻기"는 적어 넣은 제목을 로컬 LLM이 어느 테마 칸(태양광, 풍력, 수력 등)에 넣는지 보여 줍니다. 제목을 한 줄에 하나씩 적고 "칸 묻기"를 누릅니다. Ollama가 켜져 있어야 합니다. 물은 제목과 답은 저장하지 않습니다.
+- "시험 실행"은 코드 시험을 모두 돌려 통과한 수를 보여 줍니다. Ollama가 켜져 있으면 진짜 LLM에 묻는 시험 6개도 함께 돕니다.
 - 기본으로는 띄운 컴퓨터에서만 열립니다. 집 안의 다른 컴퓨터에서 보려면 `scripts\ui.bat --lan`으로 띄웁니다.
 - 인증키를 `.env`에 넣으면 같은 화면에서 "실제 공시"를 골라 받을 수 있습니다.
 
@@ -76,9 +76,9 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m pytest
 ```
 
-거의 모든 시험은 인터넷과 GPU 없이 돕니다. LLM이 필요한 곳은 가짜 LLM 서버로 시험합니다.
+거의 모든 시험은 인터넷과 GPU 없이 돕니다. LLM이 필요한 곳은 가짜 Ollama로 시험합니다.
 
-`tests/real_llm` 폴더의 시험 6개만 진짜 LLM 서버(Ollama)에 묻습니다. 라벨러, 명령, 화면의 단추가 진짜 모델과도 도는지 봅니다. LLM 서버가 꺼져 있거나 모델이 없으면 이 6개는 건너뜁니다(실패가 아닙니다). 켜져 있으면 40초쯤 더 걸립니다. 자료는 임시 폴더에만 쌓이고 실제 자료와 견본 자료는 열지 않습니다.
+`tests/real_llm` 폴더의 시험 6개만 진짜 Ollama에 묻습니다. 라벨러, 명령, 화면의 단추가 진짜 모델과도 도는지 봅니다. Ollama가 꺼져 있거나 모델이 없으면 이 6개는 건너뜁니다(실패가 아닙니다). 켜져 있으면 40초쯤 더 걸립니다. 자료는 임시 폴더에만 쌓이고 실제 자료와 견본 자료는 열지 않습니다.
 
 ```powershell
 # 진짜 LLM에 묻는 시험만 돌리기
@@ -116,17 +116,17 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 # 함정 검사: 답을 아는 지어낸 제목(configs/news_traps.toml)으로 뉴스 정제를 잰다 (인터넷을 쓰지 않음)
 .venv\Scripts\python.exe -m kmec.pipelines.news_traps
 
-# 테마 함정 검사: 답을 아는 지어낸 제목(configs/theme_traps_2.toml)으로 테마 가르기를 잰다 (LLM 서버가 켜져 있어야 함)
+# 테마 함정 검사: 답을 아는 지어낸 제목(configs/theme_traps_2.toml)으로 테마 가르기를 잰다 (Ollama가 켜져 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.theme_traps --traps 2
-# 견줄 방식 넷도 함께 재고, 제목별 결과를 results/ 에 적기 (임베딩 모델 bge-m3 도 LLM 서버에 있어야 함)
+# 견줄 방식 넷도 함께 재고, 제목별 결과를 results/ 에 적기 (임베딩 모델 bge-m3 도 Ollama에 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.theme_traps --traps 2 --compare --save
 
-# 칸 묻기: 제목을 직접 넣어 LLM이 어느 테마 칸에 넣는지 본다 (LLM 서버가 켜져 있어야 함)
+# 칸 묻기: 제목을 직접 넣어 LLM이 어느 테마 칸에 넣는지 본다 (Ollama가 켜져 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
 # 제목을 적지 않으면 한 줄에 하나씩 받는다 (빈 줄에서 끝남)
 .venv\Scripts\python.exe -m kmec.pipelines.theme_ask
 
-# 테마 라벨: 저장된 뉴스 제목마다 어느 테마 칸인지 LLM에 물어 저장해 둔다 (LLM 서버가 켜져 있어야 함. 870건에 4분쯤)
+# 테마 라벨: 저장된 뉴스 제목마다 어느 테마 칸인지 LLM에 물어 저장해 둔다 (Ollama가 켜져 있어야 함. 870건에 4분쯤)
 # 이미 붙인 제목은 다시 묻지 않는다. 뉴스를 더 받았으면 다시 돌린다
 # 끝까지 붙이면 테마 확인을 이어서 돌린다: 테마 칸으로 간 뉴스를 확인하는 모델에 한 번 더 묻는다
 .venv\Scripts\python.exe -m kmec.pipelines.label_theme
@@ -134,13 +134,13 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.confirm_theme --rejected
 
 # 옛 대화(테마 여섯 칸만 알아들음. 화면은 2026-12-22부터 아래의 새 대화를 씀)
-# 말하듯 적은 것을 알아듣고, 테마별로 나눠 둔 뉴스 전부에서 찾아 답한다 (LLM 서버가 켜져 있어야 함)
+# 말하듯 적은 것을 알아듣고, 테마별로 나눠 둔 뉴스 전부에서 찾아 답한다 (Ollama가 켜져 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
 # 종목 이름을 적으면 그 종목의 뉴스를 찾는다. 테마와 함께 적어도 된다
 .venv\Scripts\python.exe -m kmec.pipelines.theme_chat "삼성전자 뉴스 알려줘"
 
 # 태그 붙이기: 저장된 뉴스 제목마다 태그(상위 태그/세부 태그)를 붙여 저장해 둔다. 한 제목에 여러 개가 붙을 수 있다
-# (LLM 서버가 켜져 있어야 함. 같은 제목은 한 번만 묻고, 붙인 것은 다시 묻지 않는다. 설정의 방식이 E이면 서버가 없어도 됨)
+# (Ollama가 켜져 있어야 함. 같은 제목은 한 번만 묻고, 붙인 것은 다시 묻지 않는다. 설정의 방식이 E이면 Ollama가 없어도 됨)
 .venv\Scripts\python.exe -m kmec.pipelines.tag_news
 # 뉴스 제목에 사건의 종류(범주)도 붙여 둔다. 새 대화가 "수주", "배당" 같은 조건을 살필 때 읽는다
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source news
@@ -150,12 +150,12 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 .venv\Scripts\python.exe -m kmec.pipelines.news_chat "삼성전자 반도체 수주 뉴스만"
 .venv\Scripts\python.exe -m kmec.pipelines.news_chat "어제 태양광 뉴스"
 
-# 태그를 붙이는 방식들(A~F)을 같은 태그 정답으로 견주어 잰다 (LLM 서버와, 정답의 뉴스가 든 DB가 있어야 함)
+# 태그를 붙이는 방식들(A~F)을 같은 태그 정답으로 견주어 잰다 (Ollama와, 정답의 뉴스가 든 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --events
-# 태그 정답 2벌로, 낱말로만 붙이는 방식 E만 잰다 (LLM 서버가 없어도 됨). B와 D를 합친 방식은 F
+# 태그 정답 2벌로, 낱말로만 붙이는 방식 E만 잰다 (Ollama가 없어도 됨). B와 D를 합친 방식은 F
 .venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --answers 2 --methods E
 
-# 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (LLM 서버와, 뉴스 제목을 받아 둔 DB가 있어야 함)
+# 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (Ollama와, 뉴스 제목을 받아 둔 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1
 # 매겨 둔 정답을 제목과 함께 보기 (LLM에 묻지 않음)
 .venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1 --answers
@@ -163,14 +163,14 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 # 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
 .venv\Scripts\python.exe -m kmec.pipelines.label_rules
 
-# 견본 공시 20건에 LLM 라벨 붙이기 (LLM 서버가 켜져 있어야 함. 아래 설명 참고)
+# 견본 공시 20건에 LLM 라벨 붙이기 (Ollama가 켜져 있어야 함. 아래 설명 참고)
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20
 
 # 같은 일을 프롬프트 2판으로 (범주와 함께 근거와 이유도 받음. 1판의 라벨은 그대로 남음)
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20 --prompt 2
 ```
 
-LLM 라벨은 로컬 LLM 서버(Ollama)를 부릅니다. 서버 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다). 모델은 `qwen3:8b`를 씁니다. LLM 서버가 있는 컴퓨터에서 `ollama pull qwen3:8b`로 받습니다(5.2GB). 테마 확인만은 다른 모델 `qwen2.5:latest`에 묻습니다(`[theme]`의 `confirm_model`). `ollama pull qwen2.5:latest`로 받습니다(4.7GB). 모델을 나눈 까닭은 [설계](docs/design.md) 22번에 있습니다.
+LLM 라벨은 Ollama를 부릅니다. Ollama의 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다). 모델은 `qwen3:8b`를 씁니다. Ollama가 있는 컴퓨터에서 `ollama pull qwen3:8b`로 받습니다(5.2GB). 테마 확인만은 다른 모델 `qwen2.5:latest`에 묻습니다(`[theme]`의 `confirm_model`). `ollama pull qwen2.5:latest`로 받습니다(4.7GB). 모델을 나눈 까닭은 [설계](docs/design.md) 22번에 있습니다.
 
 ```toml
 [llm]

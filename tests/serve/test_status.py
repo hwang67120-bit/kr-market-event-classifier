@@ -262,6 +262,6 @@ def test_a_stopped_llm_run_shows_its_error(settings, after_demo_cycle):
 def test_reading_status_never_asks_the_llm_server(settings, after_demo_cycle, monkeypatch):
     """PC가 꺼져 있어도 화면은 바로 떠야 한다."""
     def must_not_be_called(*args, **kwargs):
-        raise AssertionError("현황을 읽다가 LLM 서버를 불렀습니다")
+        raise AssertionError("현황을 읽다가 Ollama를 불렀습니다")
     monkeypatch.setattr("urllib.request.urlopen", must_not_be_called)
     assert read_status(settings, DEMO)["llm"]["remaining"] == 38

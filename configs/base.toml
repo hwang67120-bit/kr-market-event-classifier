@@ -42,14 +42,14 @@ max_requests_per_run = 150
 max_requests_per_day = 1000
 
 [llm]
-# LLM 서버(Ollama)의 주소. LLM이 다른 컴퓨터에 있으면 configs/local.toml 에 그 컴퓨터의 주소를 적는다.
+# Ollama의 주소. LLM이 다른 컴퓨터에 있으면 configs/local.toml 에 그 컴퓨터의 주소를 적는다.
 base_url = "http://127.0.0.1:11434"
 # 라벨을 붙일 모델. 라벨러 이름에 들어간다 (예: llm:qwen3-8b:p1).
 # 2026-12-21에 qwen2.5:latest 에서 바꿨다. 여섯 모델을 같은 문제로 견준 결과는 docs/design.md 21번.
 model = "qwen3:8b"
 # 프롬프트(모델에게 주는 지시문)의 판. configs/prompts/label_p<판>.toml 을 읽는다.
 prompt_version = 1
-# 문맥 길이: 모델이 한 번에 읽는 글의 양(토큰). 적지 않으면 서버 기본값으로 돌아 결과가 달라질 수 있다.
+# 문맥 길이: 모델이 한 번에 읽는 글의 양(토큰). 적지 않으면 Ollama 기본값으로 돌아 결과가 달라질 수 있다.
 num_ctx = 2048
 # 답의 최대 길이(토큰). 범주 하나만 받으므로 짧게 둔다.
 max_output_tokens = 40
@@ -57,20 +57,20 @@ max_output_tokens = 40
 # 위의 값을 늘리지 않고 따로 둔 까닭: 위의 값은 태그와 테마도 함께 쓴다. 늘리면 이미 잰 것들의 조건이 바뀐다.
 explained_max_output_tokens = 200
 timeout_seconds = 120
-# 서버에 닿지 못할 때 한 건을 몇 번까지 물어보는가 (처음 한 번 포함).
+# Ollama에 닿지 못할 때 한 건을 몇 번까지 물어보는가 (처음 한 번 포함).
 attempts = 3
 # 다시 묻기 전에 기다리는 시간(초).
 retry_wait_seconds = 10
 # 마지막 물음 뒤에 모델을 GPU 메모리에 남겨 두는 시간(초). 0이면 답하자마자 내린다.
 keep_alive_seconds = 60
 # 실행마다 모델을 내렸다 올린 뒤 맨 처음에 늘 보내는 물음. 답은 쓰지 않는다.
-# 서버는 맨 처음 받은 물음에 따라 그 뒤의 답이 달라져서, 이것을 고정해야 같은 제목에 같은 답이 나온다.
+# Ollama는 맨 처음 받은 물음에 따라 그 뒤의 답이 달라져서, 이것을 고정해야 같은 제목에 같은 답이 나온다.
 # 이 글을 바꾸면 그 뒤의 답도 달라질 수 있다 (docs/troubleshooting.md 1번).
 first_question = "오늘 날씨 어때?"
 
 [theme]
 # 테마 가르기 (docs/design.md 18번, 22번).
-# LLM 서버의 주소, 모델, 문맥 길이는 위의 [llm] 을 함께 쓴다.
+# Ollama의 주소, 모델, 문맥 길이는 위의 [llm] 을 함께 쓴다.
 # 칸 고르기 프롬프트의 판. configs/prompts/theme_bucket_p<판>.toml 을 읽는다.
 bucket_prompt_version = 1
 # 예/아니오 프롬프트의 판. 테마 확인이 이 물음을 쓴다. configs/prompts/theme_yes_no_p<판>.toml 을 읽는다.
@@ -84,7 +84,7 @@ embedding_model = "bge-m3"
 
 [tags]
 # 태그 붙이기 (docs/design.md 23번). 태그는 뉴스 제목이 다루는 산업과 주제에 붙이는 이름표다 (configs/tags.toml).
-# LLM 서버의 주소, 모델, 문맥 길이는 위의 [llm] 을 함께 쓴다.
+# Ollama의 주소, 모델, 문맥 길이는 위의 [llm] 을 함께 쓴다.
 # 태그 붙이기 프롬프트의 판. configs/prompts/tag_p<판>.toml 을 읽는다.
 prompt_version = 1
 # 태그를 붙이는 방식. A, B, C, D 가운데 하나.
