@@ -28,6 +28,14 @@ def test_terms_and_phrases_are_tuples_of_one_line_texts(values):
         Evidence("이유입니다.", terms=values)
     with pytest.raises(InvalidEvidence, match="근거 문구"):
         Evidence("이유입니다.", phrases=values)
+    with pytest.raises(InvalidEvidence, match="덧붙이는 말"):
+        Evidence("이유입니다.", notes=values)
+
+
+def test_evidence_can_carry_notes_about_what_was_left_out():
+    evidence = Evidence("이유입니다.", notes=("모델이 근거로 든 말이 없습니다.",))
+    assert evidence.notes == ("모델이 근거로 든 말이 없습니다.",)
+    assert Evidence("이유입니다.").notes == ()
 
 
 # ── 제목에서 찾기 ─────────────────────────────────────────────────────────────

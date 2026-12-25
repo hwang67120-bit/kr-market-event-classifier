@@ -7,14 +7,18 @@ from kmec.domain.document import Document
 from kmec.domain.label import Label
 from kmec.label.llm import (
     MAX_EVIDENCE_CHARS,
+    MAX_EXPLAINED_ANSWER_CHARS,
     InvalidPrompt,
     LabelPrompt,
     LlmLabeler,
     answer_shape,
     describe_categories,
+    explained_answer_shape,
     labeler_name,
     load_prompt,
+    prompt_fingerprint,
     read_answer,
+    read_prompt_file,
 )
 
 # 아래 값은 모두 시험용으로 지어낸 것이다.
@@ -179,3 +183,83 @@ def test_an_unreadable_answer_is_kept_as_parse_fail_with_the_answer():
 def test_a_long_answer_is_cut_before_it_is_kept():
     label = LlmLabeler(FakeClient("가" * (MAX_EVIDENCE_CHARS + 50)), PROMPT, CATEGORIES).label(FILING)
     assert label.evidence == "가" * MAX_EVIDENCE_CHARS
+
+
+# ── 근거와 이유도 받는 프롬프트 (2판부터) ──────────────────────────────────────
+
+EXPLAINING = LabelPrompt(2, PROMPT.system, PROMPT.user, explains=True)
+EXPLAINED = '{"category": "financing", "evidence": "유상증자", "reason": "주식을 새로 찍어 판다는 제목입니다."}'
+EXPLAINING_FILE = GOOD_FILE.replace("version = 1", "version = 2\nexplains = true")
+
+
+def test_a_prompt_asks_for_the_category_only_unless_it_says_otherwise():
+    assert PROMPT.explains is False
+    assert EXPLAINING.explains is True
+
+
+@pytest.mark.parametrize("explains", ["true", 1, 0, None])
+def test_explains_is_true_or_false_and_nothing_else(explains):
+    with pytest.raises(InvalidPrompt, match="explains"):
+        LabelPrompt(2, PROMPT.system, PROMPT.user, explains=explains)
+
+
+def test_asking_for_reasons_changes_the_fingerprint_but_the_old_fingerprint_stays():
+    assert PROMPT.fingerprint == prompt_fingerprint(PROMPT.system, PROMPT.user)      # 1판의 지문은 그대로다
+    assert EXPLAINING.fingerprint != PROMPT.fingerprint                              # 글이 같아도 다른 프롬프트다
+    assert EXPLAINING.fingerprint == LabelPrompt(2, PROMPT.system, PROMPT.user, explains=True).fingerprint
+
+
+def test_a_label_prompt_file_can_say_that_it_asks_for_reasons(tmp_path):
+    assert load_prompt(write_prompt(tmp_path, EXPLAINING_FILE), expected_version=2).explains is True
+    assert load_prompt(write_prompt(tmp_path, GOOD_FILE), expected_version=1).explains is False
+
+
+def test_explains_in_a_file_must_be_true_or_false(tmp_path):
+    text = EXPLAINING_FILE.replace("explains = true", 'explains = "yes"')
+    with pytest.raises(InvalidPrompt, match="explains"):
+        load_prompt(write_prompt(tmp_path, text), expected_version=2)
+
+
+def test_other_kinds_of_prompt_files_cannot_carry_explains(tmp_path):
+    # 테마와 태그 프롬프트는 read_prompt_file 로 읽는다. 거기에는 version, system, user 셋만 있어야 한다.
+    assert read_prompt_file(write_prompt(tmp_path, GOOD_FILE), 1) == (1, "고르세요.\n{categories}", "제목: {title}")
+    with pytest.raises(InvalidPrompt, match="있어야"):
+        read_prompt_file(write_prompt(tmp_path, EXPLAINING_FILE), 2)
+
+
+def test_the_explained_answer_shape_asks_for_category_then_evidence_then_reason():
+    shape = explained_answer_shape(CATEGORIES)
+    assert list(shape["properties"]) == ["category", "evidence", "reason"]       # 범주를 먼저 적게 한다
+    assert shape["properties"]["category"] == {"type": "string", "enum": ["financing", "legal", "other"]}
+    assert shape["properties"]["evidence"] == {"type": "string"}
+    assert shape["properties"]["reason"] == {"type": "string"}
+    assert shape["required"] == ["category", "evidence", "reason"]
+    assert shape["type"] == "object"
+
+
+def test_an_explaining_prompt_asks_the_model_with_the_explained_shape():
+    client = FakeClient(EXPLAINED)
+    LlmLabeler(client, EXPLAINING, CATEGORIES).label(FILING)
+    assert client.asked == [(EXPLAINING.system_text(CATEGORIES), "제목: 유상증자 결정",
+                             explained_answer_shape(CATEGORIES))]
+
+
+def test_an_explained_answer_becomes_a_label_with_the_category_and_the_whole_answer():
+    labeler = LlmLabeler(FakeClient(EXPLAINED), EXPLAINING, CATEGORIES)
+    assert labeler.label(FILING) == Label(FILING.doc_id, "llm:fake-model-7b:p2", "financing", 3,
+                                          evidence=EXPLAINED)
+
+
+def test_an_explained_answer_with_an_unknown_category_is_parse_fail():
+    answer = EXPLAINED.replace("financing", "dividend")
+    label = LlmLabeler(FakeClient(answer), EXPLAINING, CATEGORIES).label(FILING)
+    assert (label.category, label.evidence) == (PARSE_FAIL, answer)
+
+
+def test_an_explained_answer_is_kept_longer_than_a_plain_one():
+    assert MAX_EXPLAINED_ANSWER_CHARS > MAX_EVIDENCE_CHARS
+    long_answer = "가" * (MAX_EXPLAINED_ANSWER_CHARS + 50)
+    explained = LlmLabeler(FakeClient(long_answer), EXPLAINING, CATEGORIES).label(FILING)
+    plain = LlmLabeler(FakeClient(long_answer), PROMPT, CATEGORIES).label(FILING)
+    assert explained.evidence == "가" * MAX_EXPLAINED_ANSWER_CHARS
+    assert plain.evidence == "가" * MAX_EVIDENCE_CHARS                 # 1판은 그전과 같다
