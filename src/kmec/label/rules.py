@@ -12,6 +12,9 @@ from pathlib import Path
 from kmec.domain.categories import CategorySet
 
 
+RULE_LABELER_PREFIX = "rule:"   # 규칙이 붙인 라벨의 라벨러 이름은 이렇게 시작한다
+
+
 class InvalidRules(ValueError):
     """규칙 파일이 맞지 않는다."""
 
@@ -38,7 +41,7 @@ class RuleSet:
     @property
     def labeler(self) -> str:
         """이 규칙으로 붙인 라벨의 라벨러 이름. 규칙을 고쳐 version을 올리면 이름도 바뀐다."""
-        return f"rule:v{self.version}"
+        return f"{RULE_LABELER_PREFIX}v{self.version}"
 
     def match(self, title: str) -> RuleMatch:
         squeezed = remove_spaces(title)
