@@ -91,11 +91,15 @@ def conditions_text(query: FilingQuery, categories: CategorySet) -> str:
     return ", ".join(parts) or "없음 (모든 공시)"
 
 
+def company_names_text(names: Sequence[str]) -> str:
+    """회사 이름들을 한 줄로. 많으면 앞의 몇 곳만 적고 몇 곳이 더 있는지 적는다."""
+    hidden = len(names) - SIMILAR_COMPANIES_SHOWN
+    return ", ".join(names[:SIMILAR_COMPANIES_SHOWN]) + (f" 외 {hidden}곳" if hidden > 0 else "")
+
+
 def similar_companies_text(company: str, similar_companies: Sequence[str]) -> str:
-    shown = ", ".join(similar_companies[:SIMILAR_COMPANIES_SHOWN])
-    hidden = len(similar_companies) - SIMILAR_COMPANIES_SHOWN
-    more = f" 외 {hidden}곳" if hidden > 0 else ""
-    return f"이름이 \"{company}\"인 회사의 공시는 없습니다. 이름에 그 말이 든 회사: {shown}{more}"
+    return (f"이름이 \"{company}\"인 회사의 공시는 없습니다. "
+            f"이름에 그 말이 든 회사: {company_names_text(similar_companies)}")
 
 
 def summary_lines(found: FilingsFound, categories: CategorySet, dataset_name: str) -> list[str]:

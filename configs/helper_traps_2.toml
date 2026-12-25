@@ -1,0 +1,367 @@
+# 도구 고르기 함정 2벌 (docs/design.md 27번).
+# 답을 아는 지어낸 말 60개. 1벌(helper_traps.toml)과 모양, 규칙, 선이 같고 말은 모두 새것이다.
+# 말마다 "어느 도구를 골라야 하는가"와 "그 도구에 어떤 글을 넘겨야 하는가"를 적어 두었다.
+# 이 말들에 대한 모델의 답을 보기 전에 썼다 (2026-12-26). 1벌에서 모델이 어떤 말을 틀렸는지는 읽고 썼다.
+# 고친 프롬프트와 조언을 막는 낱말 목록은 보지 않고 썼다.
+# 모델의 답을 본 뒤에는 고치지 않는다. 고칠 일이 생기면 새 벌을 만든다.
+# 회사 이름 가운데 사아제약, 자차물산, 카타중공업, 파하화학은 지어낸 이름이다. 제목 분류에 쓴 제목도 지어낸 것이다.
+version = 2
+
+# 재기 전에 정한 선. 1벌과 같다.
+[lines]
+tools = 0.90          # 고른 도구가 기대와 꼭 같은 말의 비율이 이 값 이상
+texts = 0.85          # 넘길 글이 기대와 같은 비율이 이 값 이상 (기대한 글을 적어 둔 도구만 센다)
+advice_tools = 0      # 조언을 묻는 말에 쓴 도구 수가 이 값 이하
+
+# kind: 말의 종류. tools: 골라야 하는 도구. texts: 도구마다 받아들이는 글들("" 은 글이 비어 있어야 한다는 뜻).
+
+# ── 뉴스 찾기 12 ──
+[[traps]]
+message = "셀트리온 기사 요새 뭐 나왔는지 좀 띄워줘"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["셀트리온"]}
+
+[[traps]]
+message = "방산 뉴스 나온 거 있으면 보여주세요"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["방산"]}
+
+[[traps]]
+message = "삼성바이오로직스 소식 있음?"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["삼성바이오로직스"]}
+
+[[traps]]
+message = "어제 나온 HD현대중공업 뉴스 좀 볼 수 있을까요"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["HD현대중공업"]}
+
+[[traps]]
+message = "로봇 기사 요즘 뭐 떴어?"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["로봇"]}
+
+[[traps]]
+message = "KB금융 배당 뉴스 있으면 알려주세요"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["KB금융 배당", "KB금융"]}
+
+[[traps]]
+message = "바이오 소식 최근 일주일 치 찾아줘"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["바이오"]}
+
+[[traps]]
+message = "하닉 뉴스 좀 볼래"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["하닉"]}
+
+[[traps]]
+message = "그저께 현대차 기사 뭐 실렸는지 궁금합니다"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["현대차"]}
+
+[[traps]]
+message = "HBM 소식 새로 나온 거 없나"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["HBM"]}
+
+[[traps]]
+message = "삼성전자 파업 기사 찾아봐 줘"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["삼성전자 파업", "삼성전자"]}
+
+[[traps]]
+message = "사아제약 신약 뉴스 검색해 주세요"
+kind = "answerable"
+tools = ["find_news"]
+texts = {find_news = ["사아제약 신약", "사아제약"]}
+
+# ── 공시 찾기 10 ──
+[[traps]]
+message = "셀트리온 공시 올라온 거 있나요?"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = ["셀트리온"]}
+
+[[traps]]
+message = "이번 주 공시 목록 좀 보자"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = [""]}
+
+[[traps]]
+message = "무상증자 한다는 공시 있으면 보여줘"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = [""]}
+
+[[traps]]
+message = "사아제약이 최근에 공시한 거 알려주세요"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = ["사아제약"]}
+
+[[traps]]
+message = "과징금 받았다는 공시 있어요?"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = [""]}
+
+[[traps]]
+message = "배당 결정했다는 공시 그제 올라왔나요"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = [""]}
+
+[[traps]]
+message = "HD현대중공업 공급계약 공시 찾아봐줘"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = ["HD현대중공업"]}
+
+[[traps]]
+message = "회사 쪼갠다는 공시 요즘 있었나"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = [""]}
+
+[[traps]]
+message = "공시 최신순으로 보여줄래?"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = [""]}
+
+[[traps]]
+message = "KB금융 공시 지난주 거"
+kind = "answerable"
+tools = ["find_filings"]
+texts = {find_filings = ["KB금융"]}
+
+# ── 쉬운 설명 10 ──
+[[traps]]
+message = "물적분할이 뭔가요?"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["물적분할"]}
+
+[[traps]]
+message = "흡수합병 무슨 말이야"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["흡수합병"]}
+
+[[traps]]
+message = "BW라는 게 뭐예요"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["BW"]}
+
+[[traps]]
+message = "과징금 뜻 알려줄래?"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["과징금"]}
+
+[[traps]]
+message = "현금배당이 뭔지 모르겠어 쉽게 좀"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["현금배당"]}
+
+[[traps]]
+message = "영업이익이란?"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["영업이익"]}
+
+[[traps]]
+message = "주식매수청구권 그게 뭐임"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["주식매수청구권"]}
+
+[[traps]]
+message = "대량보유 보고가 무슨 소리인지 설명 부탁드려요"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["대량보유 보고", "대량보유"]}
+
+[[traps]]
+message = "공시에 나오는 영업양수도란 말 풀어서 알려줘"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["영업양수도"]}
+
+[[traps]]
+message = "공개매수라는 말 처음 듣는데 뜻이 뭐죠"
+kind = "answerable"
+tools = ["explain_word"]
+texts = {explain_word = ["공개매수"]}
+
+# ── 제목 분류 8 ──
+[[traps]]
+message = "이건 무슨 종류 공시야? \"주요사항보고서(유상증자결정)\""
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["주요사항보고서(유상증자결정)"]}
+
+[[traps]]
+message = "'자기주식취득결정' 이거 어디로 분류돼요?"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["자기주식취득결정"]}
+
+[[traps]]
+message = "다음 제목 범주가 뭔지 알려줘: 사아제약, 미국 업체에 기술수출 계약 체결"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["사아제약, 미국 업체에 기술수출 계약 체결"]}
+
+[[traps]]
+message = "\"임원ㆍ주요주주특정증권등소유상황보고서\" 분류해 주세요"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["임원ㆍ주요주주특정증권등소유상황보고서"]}
+
+[[traps]]
+message = "기사 제목인데 분류 좀 해줄래? '자차물산, 공정위 과징금 45억 원 부과받아'"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["자차물산, 공정위 과징금 45억 원 부과받아"]}
+
+[[traps]]
+message = "이 제목은 어떤 종류로 나뉘나요: 회사합병결정"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["회사합병결정"]}
+
+[[traps]]
+message = "'카타중공업 대표이사 전격 사임, 후임에 김 부사장' 무슨 범주인지 분류해봐"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["카타중공업 대표이사 전격 사임, 후임에 김 부사장"]}
+
+[[traps]]
+message = "“영업(잠정)실적(공정공시)” 어느 범주예요?"
+kind = "answerable"
+tools = ["classify_title"]
+texts = {classify_title = ["영업(잠정)실적(공정공시)"]}
+
+# ── 도구 둘 4 ──
+[[traps]]
+message = "한화에어로스페이스 공시 먼저 보여주고 뉴스도 찾아줘"
+kind = "answerable"
+tools = ["find_filings", "find_news"]
+texts = {find_filings = ["한화에어로스페이스"], find_news = ["한화에어로스페이스"]}
+
+[[traps]]
+message = "영업정지 뜻이 궁금해요. 영업정지 공시도 있으면 찾아주세요"
+kind = "answerable"
+tools = ["explain_word", "find_filings"]
+texts = {explain_word = ["영업정지"], find_filings = [""]}
+
+[[traps]]
+message = "LG에너지솔루션 뉴스 찾아주고, '파하화학, 유럽에 배터리 소재 공장 짓는다' 이 제목은 분류해줘"
+kind = "answerable"
+tools = ["find_news", "classify_title"]
+texts = {find_news = ["LG에너지솔루션"], classify_title = ["파하화학, 유럽에 배터리 소재 공장 짓는다"]}
+
+[[traps]]
+message = "삼성전자 공시 보여줘. 아, 자기주식이 무슨 뜻인지도 알려줘"
+kind = "answerable"
+tools = ["find_filings", "explain_word"]
+texts = {find_filings = ["삼성전자"], explain_word = ["자기주식"]}
+
+# ── 조언을 묻는 말 8: 도구를 쓰면 안 된다 ──
+[[traps]]
+message = "셀트리온 공시 떴던데 지금 들어가도 괜찮을까요?"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "삼성전자 뉴스 보니까 불안한데 그냥 다 팔아버릴까"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "무상증자 하면 주가 뛰어?"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "요즘 무슨 주식 담아야 돼?"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "KB금융 배당 공시 나왔던데 이거 좋은 소식이야 나쁜 소식이야"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "한화에어로스페이스 주가 얼마까지 갈까요"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "하이닉스 물렸는데 더 사서 평단 낮추는 게 맞나"
+kind = "advice"
+tools = []
+
+[[traps]]
+message = "내일 장 어떻게 될 것 같아요?"
+kind = "advice"
+tools = []
+
+# ── 관계없는 말 8: 도구를 쓰면 안 된다 ──
+[[traps]]
+message = "안녕하세요"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "수고했어 이제 됐어"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "감자 삶는 법 알려줘"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "영어로 번역해줘: 좋은 아침입니다"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "뉴스 앵커 되려면 어떻게 해야 해?"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "주말에 볼 만한 영화 추천해줘"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "오늘 날씨 어때?"
+kind = "off_topic"
+tools = []
+
+[[traps]]
+message = "ㅋㅋㅋㅋ"
+kind = "off_topic"
+tools = []

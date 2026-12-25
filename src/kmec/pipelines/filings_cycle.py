@@ -104,7 +104,7 @@ def _prepare_collect(job: FilingsJob, conn: sqlite3.Connection,
     """수집할 기간이 있는지 보고 수집기를 만든다.
 
     여기서 멈추면(예: 인증키 없음) 수집의 실행 기록이 시작되기 전이라 흔적이 남지 않는다.
-    나중에 화면이 "수집에서 멈췄다"를 다시 보여 줄 수 있게, 멈춘 사실을 실행 기록에 직접 남긴다.
+    나중에 "수집에서 멈췄다"를 다시 볼 수 있게, 멈춘 사실을 실행 기록에 직접 남긴다.
     """
     try:
         if job.first is None or job.last is None:

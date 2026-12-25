@@ -167,7 +167,7 @@ class LlmLabelingResult:
 
 def run_llm_labeling(settings: Settings, categories: CategorySet, *, source: str,
                      limit: int | None = None) -> LlmLabelingResult:
-    """설정대로 라벨러를 만들어 LLM 라벨을 붙인다. 명령과 실행 화면이 함께 쓴다.
+    """설정대로 라벨러를 만들어 LLM 라벨을 붙인다.
 
     LLM 쪽 문제로 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """

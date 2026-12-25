@@ -6,7 +6,7 @@
     python -m kmec.pipelines.theme_chat
 
 저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다. 실제 자료(data/)는 읽기만 하고,
-주고받은 말을 어디에도 적어 두지 않는다. 실행 화면의 "대화"도 이 파일을 쓴다.
+주고받은 말을 어디에도 적어 두지 않는다.
 
 말에서 알아듣는 것은 둘이다.
 - 찾는 종목: 종목 목록(configs/stocks.toml)의 이름이 말에 있는지 코드가 본다. LLM에 묻지 않는다.
@@ -262,14 +262,14 @@ def reply_with(listener: ThemeAsker, stocks: Sequence[Stock], settings: Settings
 
 @dataclass(frozen=True, slots=True)
 class ChatResult:
-    """실행 화면에 돌려주는 것."""
+    """말 한 번에 대한 결과. 답하지 못했으면 그 이유가 들어 있다."""
     model: str
     reply: ChatReply | None      # LLM 쪽 문제로 답하지 못했으면 None
     stop_reason: str | None      # 답하지 못한 이유. 답했으면 None
 
 
 def chat(settings: Settings, message: str, *, traps_number: int = DEFAULT_TRAPS) -> ChatResult:
-    """말 한 번에 답한다. 실행 화면이 쓴다.
+    """말 한 번에 답한다. 지운 옛 화면이 쓰던 것이고, 지금은 시험만 부른다 (명령은 run_theme_chat을 쓴다).
 
     LLM 쪽 문제로 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """

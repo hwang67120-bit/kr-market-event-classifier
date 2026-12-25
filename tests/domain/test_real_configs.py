@@ -132,3 +132,18 @@ def test_the_real_helper_request_limit_stays_far_below_the_free_quota():
     """새로 받아 찾기가 프로그램을 한 번 띄운 동안 쓰는 요청은 네이버 무료 한도(하루 25,000번)의 1% 아래다."""
     helper = load_settings(CONFIGS).helper
     assert helper.max_news_requests == 200 and helper.max_news_requests / 25000 < 0.01
+
+
+def test_the_real_helper_dart_limits_stay_far_below_the_daily_quota():
+    """공시를 새로 받아 찾기가 프로그램을 한 번 띄운 동안 쓰는 요청은 DART 하루 한도(20,000번)의 2%다."""
+    helper = load_settings(CONFIGS).helper
+    assert (helper.max_filing_requests, helper.max_filing_pages) == (400, 20)
+    assert helper.max_filing_requests / 20000 <= 0.02 and helper.max_filing_pages <= helper.max_filing_requests
+
+
+def test_the_real_helper_uses_the_second_prompt_and_its_files_are_there():
+    settings = load_settings(CONFIGS)
+    assert settings.helper.prompt_version == 2
+    for file in (settings.helper_prompt_file, settings.helper_advice_words_file, settings.helper_traps_file(1),
+                 settings.helper_traps_file(2)):
+        assert file.is_file(), file

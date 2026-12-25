@@ -59,6 +59,8 @@ max_output_tokens = 200
 max_tool_calls = 3
 rows_shown = 10
 max_news_requests = 200
+max_filing_pages = 20
+max_filing_requests = 400
 
 [tags]
 prompt_version = 1
@@ -463,15 +465,30 @@ def test_helper_settings_are_read_and_name_the_prompt_and_trap_files(tmp_path):
     settings = load_settings(make_configs(tmp_path, local="[helper]\nprompt_version = 2\nrows_shown = 5\n"))
     helper = settings.helper
     assert (helper.prompt_version, helper.max_output_tokens, helper.max_tool_calls, helper.rows_shown,
-            helper.max_news_requests) == (2, 200, 3, 5, 200)
+            helper.max_news_requests, helper.max_filing_pages, helper.max_filing_requests) == (
+        2, 200, 3, 5, 200, 20, 400)
     assert settings.helper_prompt_file == settings.config_dir / "prompts" / "helper_p2.toml"
-    assert settings.helper_traps_file == settings.config_dir / "helper_traps.toml"
+    assert settings.helper_advice_words_file == settings.config_dir / "helper_advice_words.toml"
+
+
+def test_each_set_of_helper_traps_has_its_own_file(tmp_path):
+    settings = load_settings(make_configs(tmp_path))
+    assert settings.helper_traps_file(1) == settings.config_dir / "helper_traps.toml"
+    assert settings.helper_traps_file(2) == settings.config_dir / "helper_traps_2.toml"
+    assert settings.helper_traps_file(3) == settings.config_dir / "helper_traps_3.toml"
+
+
+def test_the_corp_code_file_is_in_the_data_folder_and_the_demo_data_have_their_own(tmp_path):
+    settings = load_settings(make_configs(tmp_path))
+    assert settings.corp_codes_file == settings.data_dir / "dart_corp_codes.zip"
+    assert settings.for_demo().corp_codes_file == settings.data_dir / "demo" / "dart_corp_codes.zip"
 
 
 @pytest.mark.parametrize("line", [
     "prompt_version = 1", "prompt_version = 999", "max_output_tokens = 50", "max_output_tokens = 2000",
     "max_tool_calls = 1", "max_tool_calls = 5", "rows_shown = 1", "rows_shown = 100",
-    "max_news_requests = 1", "max_news_requests = 25000",
+    "max_news_requests = 1", "max_news_requests = 25000", "max_filing_requests = 1", "max_filing_requests = 20000",
+    "max_filing_pages = 1", "max_filing_pages = 100",
 ])
 def test_helper_values_at_the_edges_are_accepted(tmp_path, line):
     load_settings(make_configs(tmp_path, local=f"[helper]\n{line}\n"))
@@ -481,7 +498,8 @@ def test_helper_values_at_the_edges_are_accepted(tmp_path, line):
     "prompt_version = 0", "prompt_version = 1000", "max_output_tokens = 49", "max_output_tokens = 2001",
     "max_tool_calls = 0", "max_tool_calls = 6", "rows_shown = 0", "rows_shown = 101",
     "max_news_requests = 0", "max_news_requests = 25001", "rows_shown = 2.5", 'max_tool_calls = "3"',
-    "max_news_requests = true",
+    "max_news_requests = true", "max_filing_requests = 0", "max_filing_requests = 20001", "max_filing_pages = 0",
+    "max_filing_pages = 101", "max_filing_pages = 1.5",
 ])
 def test_out_of_range_helper_values_are_rejected(tmp_path, line):
     with pytest.raises(InvalidSettings, match="helper"):
@@ -490,7 +508,7 @@ def test_out_of_range_helper_values_are_rejected(tmp_path, line):
 
 @pytest.mark.parametrize("base", [
     BASE.replace("[helper]\nprompt_version = 1\nmax_output_tokens = 200\nmax_tool_calls = 3\nrows_shown = 10\n"
-                 "max_news_requests = 200\n", ""),                                  # [helper] 없음
+                 "max_news_requests = 200\nmax_filing_pages = 20\nmax_filing_requests = 400\n", ""),   # [helper] 없음
     BASE.replace("rows_shown = 10\n", ""),                                          # 항목 하나 빠짐
     BASE.replace("rows_shown = 10\n", "rows_shown = 10\nextra = 1\n"),            # 모르는 항목
 ])

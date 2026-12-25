@@ -9,7 +9,7 @@ import pytest
 
 from fake_dart import API_KEY, FakeDart, item
 from kmec.collect.dart import DartClient, DartLimitExceeded
-from kmec.collect.http import Throttle
+from kmec.collect.http import RequestBudget, RequestBudgetSpent, Throttle
 from kmec.domain.settings import MissingSecret, load_settings
 from kmec.pipelines import collect as collect_pipeline
 from kmec.pipelines.collect import RequestBudgetExceeded, collect_dart, days_between
@@ -245,3 +245,12 @@ def test_dart_client_is_built_from_the_settings(repo, settings, monkeypatch):
     client = collect_pipeline.make_dart_client(settings)
     assert intervals == [settings.dart.min_interval_seconds] == [1.0]
     assert (client._page_count, client._timeout, client._attempts) == (100, 30, 3)
+
+
+def test_a_dart_client_made_with_a_request_limit_keeps_it(settings, monkeypatch):
+    """상한을 주어 만든 수집기는 상한에 닿으면 요청을 보내지 않는다. 상한이 0이면 한 번도 나가지 않는다."""
+    monkeypatch.setenv("DART_API_KEY", API_KEY)
+    client = collect_pipeline.make_dart_client(settings, RequestBudget(0))
+    with pytest.raises(RequestBudgetSpent):
+        client.fetch_recent(date(2026, 1, 2), date(2026, 1, 2))
+    assert client.requests_made == 0

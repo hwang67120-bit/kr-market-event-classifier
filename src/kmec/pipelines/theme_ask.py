@@ -4,7 +4,7 @@
     python -m kmec.pipelines.theme_ask
 
 저장소 폴더에서 실행한다. Ollama가 켜져 있어야 한다. 실제 자료(data/)는 읽지도 쓰지도 않고,
-물은 것을 어디에도 적어 두지 않는다. 실행 화면의 "칸 묻기"도 이 파일을 쓴다.
+물은 것을 어디에도 적어 두지 않는다.
 
 - 제목을 명령 뒤에 적으면 그 제목들을 묻는다. 적지 않으면 한 줄에 하나씩 받아 묻고, 빈 줄에서 끝난다.
 - 칸은 테마 함정 파일에 적힌 묶음에서 읽는다 (--traps, 기본 1). 실제로 쓸 묶음은 아직 정하지 않았다.
@@ -165,7 +165,7 @@ class AskResult:
 
 def ask_titles(settings: Settings, titles: Sequence[str], *, target: str | None = None,
                compare: bool = False, traps_number: int = DEFAULT_TRAPS) -> AskResult:
-    """제목들을 차례로 묻는다. 실행 화면이 쓴다.
+    """제목들을 차례로 묻는다. 지운 옛 화면이 쓰던 것이고, 지금은 시험만 부른다 (명령은 run_theme_ask를 쓴다).
 
     LLM 쪽 문제로 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """

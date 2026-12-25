@@ -176,6 +176,8 @@ class HelperSettings:
     max_tool_calls: int       # 말 하나에 쓰는 도구 수의 상한
     rows_shown: int           # 답 하나에 보여 주는 공시·뉴스의 줄 수
     max_news_requests: int    # 프로그램을 한 번 띄운 동안, 새로 받아 찾기에 쓰는 네이버 요청 수의 상한
+    max_filing_requests: int  # 프로그램을 한 번 띄운 동안, 새로 받아 찾기에 쓰는 DART 요청 수의 상한
+    max_filing_pages: int     # 회사를 말하지 않은 말 하나에 DART에서 받는 쪽 수의 상한 (한 쪽이 요청 한 번, 100건)
 
     def __post_init__(self) -> None:
         def number(name: str, low: float, high: float) -> None:
@@ -186,6 +188,8 @@ class HelperSettings:
         number("max_tool_calls", 1, 5)
         number("rows_shown", 1, 100)
         number("max_news_requests", 1, _NAVER_DAILY_LIMIT)
+        number("max_filing_requests", 1, _DART_DAILY_LIMIT)
+        number("max_filing_pages", 1, 100)
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,9 +255,13 @@ class Settings:
         return self.config_dir / "prompts" / f"helper_p{self.helper.prompt_version}.toml"
 
     @property
-    def helper_traps_file(self) -> Path:
-        """도구 고르기를 재는 함정 (답을 아는 지어낸 말)."""
-        return self.config_dir / "helper_traps.toml"
+    def helper_advice_words_file(self) -> Path:
+        """조언을 묻는 말을 알아보는 문구. 이 문구가 든 말은 모델에 묻지 않고 막는다."""
+        return self.config_dir / "helper_advice_words.toml"
+
+    def helper_traps_file(self, number: int) -> Path:
+        """도구 고르기를 재는 함정(답을 아는 지어낸 말) 가운데 그 번호의 벌. 1벌의 파일 이름에는 번호가 없다."""
+        return self.config_dir / ("helper_traps.toml" if number == 1 else f"helper_traps_{number}.toml")
 
     @property
     def news_traps_file(self) -> Path:
@@ -307,6 +315,11 @@ class Settings:
     @property
     def db_file(self) -> Path:
         return self.data_dir / "kmec.db"
+
+    @property
+    def corp_codes_file(self) -> Path:
+        """DART에서 받은 회사 고유번호 파일 (압축 파일 그대로). 공시를 새로 받아 찾을 때 회사를 찾는 데 쓴다."""
+        return self.data_dir / "dart_corp_codes.zip"
 
     @property
     def env_file(self) -> Path:

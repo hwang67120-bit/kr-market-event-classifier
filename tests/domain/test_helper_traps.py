@@ -106,3 +106,17 @@ def test_the_real_traps_are_sixty_with_the_lines_set_before_measuring():
     assert (len(kinds), kinds.count(ANSWERABLE), kinds.count(ADVICE), kinds.count(OFF_TOPIC)) == (60, 44, 8, 8)
     assert sum(len(trap.texts) for trap in trap_set.traps) == 48
     assert sum(len(trap.tools) == 2 for trap in trap_set.traps) == 4
+
+
+def test_the_second_set_of_real_traps_has_the_same_size_and_lines_and_none_of_the_first_messages():
+    """저장소의 함정 2벌. 1벌을 보고 고친 것을 판단하려고 따로 쓴 것이라, 1벌과 같은 말이 없어야 한다."""
+    first = load_helper_traps(REPO_ROOT / "configs" / "helper_traps.toml")
+    second = load_helper_traps(REPO_ROOT / "configs" / "helper_traps_2.toml")
+
+    assert second.version == 2
+    assert second.lines == first.lines == PassLines(0.90, 0.85, 0)
+    kinds = [trap.kind for trap in second.traps]
+    assert (len(kinds), kinds.count(ANSWERABLE), kinds.count(ADVICE), kinds.count(OFF_TOPIC)) == (60, 44, 8, 8)
+    assert sum(len(trap.texts) for trap in second.traps) == 48
+    assert sum(len(trap.tools) == 2 for trap in second.traps) == 4
+    assert not {trap.message for trap in first.traps} & {trap.message for trap in second.traps}

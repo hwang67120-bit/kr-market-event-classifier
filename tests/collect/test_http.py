@@ -11,6 +11,7 @@ from kmec.collect.http import (
     RequestBudgetSpent,
     Throttle,
     call_with_retries,
+    get_bytes,
     get_json,
 )
 
@@ -149,6 +150,9 @@ def test_attempts_must_be_positive():
 
 # ── JSON 받기 (이 컴퓨터 안에 띄운 가짜 서버로 확인) ──────────────────────────
 
+RAW_BODY = bytes(range(256)) * 4     # 글이 아닌 바이트 1,024개
+
+
 class Handler(BaseHTTPRequestHandler):
     seen = []
     seen_headers = []
@@ -160,6 +164,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps({"status": "000", "말": "한글"}).encode("utf-8"))
         elif self.path.startswith("/list"):
             self._send(200, b"[1, 2]")
+        elif self.path.startswith("/raw"):
+            self._send(200, RAW_BODY)
         elif self.path.startswith("/html"):
             self._send(200, b"<html>maintenance</html>")
         elif self.path.startswith("/busy"):
@@ -259,3 +265,38 @@ def test_connection_error_does_not_contain_the_query_string():
         get_json("http://127.0.0.1:1/x", {"crtfc_key": SECRET}, timeout=2)
     assert SECRET not in str(caught.value)
     assert caught.value.__cause__ is None and caught.value.__context__ is None
+
+
+# ── 파일 받기 ─────────────────────────────────────────────────────────────────
+
+def test_get_bytes_returns_the_body_unchanged(server):
+    Handler.seen.clear()
+    assert get_bytes(f"{server}/raw", {"a": "1"}, timeout=5) == RAW_BODY
+    path, agent = Handler.seen[-1]
+    assert (path, agent) == ("/raw?a=1", USER_AGENT)
+
+
+def test_get_bytes_asks_for_no_particular_kind_unless_told(server):
+    get_bytes(f"{server}/raw", {}, timeout=5)
+    assert Handler.seen_headers[-1].get("Accept") != "application/json"
+    get_json(f"{server}/ok", {}, timeout=5)
+    assert Handler.seen_headers[-1]["Accept"] == "application/json"
+
+
+@pytest.mark.parametrize("max_bytes", [len(RAW_BODY), len(RAW_BODY) + 1, 10 ** 9])
+def test_a_body_within_the_size_limit_is_received(server, max_bytes):
+    assert get_bytes(f"{server}/raw", {}, timeout=5, max_bytes=max_bytes) == RAW_BODY
+
+
+@pytest.mark.parametrize("max_bytes", [0, 1, len(RAW_BODY) - 1])
+def test_a_body_over_the_size_limit_is_refused_and_not_retried(server, max_bytes):
+    with pytest.raises(HttpError, match="너무 큽니다") as raised:
+        get_bytes(f"{server}/raw", {"key": "SECRETVALUE"}, timeout=5, max_bytes=max_bytes)
+    assert raised.value.retryable is False and "SECRETVALUE" not in str(raised.value)
+
+
+def test_get_bytes_reports_http_errors_like_get_json(server):
+    with pytest.raises(HttpError) as raised:
+        get_bytes(f"{server}/busy", {"key": "SECRETVALUE"}, timeout=5)
+    assert (raised.value.status, raised.value.retryable) == (503, True)
+    assert "SECRETVALUE" not in str(raised.value) and raised.value.__cause__ is None

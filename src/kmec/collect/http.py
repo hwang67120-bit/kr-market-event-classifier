@@ -1,4 +1,4 @@
-"""바깥 API를 부를 때 함께 쓰는 것: 요청 간격, 요청 수 상한, 다시 시도, JSON 받기.
+"""바깥 API를 부를 때 함께 쓰는 것: 요청 간격, 요청 수 상한, 다시 시도, JSON 받기, 파일 받기.
 
 오류 글에는 주소의 물음표 뒤쪽과 요청 머리(헤더)를 넣지 않는다. 인증키가 거기에 들어 있기 때문이다.
 """
@@ -24,12 +24,12 @@ class HttpError(RuntimeError):
         self.retryable = retryable
 
 
-def get_json(url: str, params: dict[str, str], timeout: float,
-             headers: dict[str, str] | None = None) -> dict:
-    """GET으로 불러 JSON 묶음을 돌려준다. headers는 함께 보낼 요청 머리(인증 정보 등)다."""
+def get_bytes(url: str, params: dict[str, str], timeout: float,
+              headers: dict[str, str] | None = None, max_bytes: int | None = None) -> bytes:
+    """GET으로 불러 받은 것을 그대로(바이트로) 돌려준다. max_bytes를 주면 그보다 큰 응답은 받지 않고 오류를 낸다."""
     request = urllib.request.Request(
         url + "?" + urllib.parse.urlencode(params),
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})},
+        headers={"User-Agent": USER_AGENT, **(headers or {})},
     )
     # 원래 오류에는 인증키가 든 전체 주소가 들어 있다. 그 오류가 새 오류에 딸려 가지 않도록
     # except 안에서 올리지 않고, 필요한 것만 꺼내 밖에서 새로 올린다.
@@ -37,7 +37,7 @@ def get_json(url: str, params: dict[str, str], timeout: float,
     body = b""
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            body = response.read()
+            body = response.read() if max_bytes is None else response.read(max_bytes + 1)
     except urllib.error.HTTPError as error:
         failure = HttpError(f"{url} 응답 코드 {error.code}", status=error.code,
                             retryable=error.code >= 500 or error.code == 429)
@@ -45,6 +45,16 @@ def get_json(url: str, params: dict[str, str], timeout: float,
         failure = HttpError(f"{url} 연결 실패 ({type(error).__name__})", retryable=True)
     if failure is not None:
         raise failure
+    if max_bytes is not None and len(body) > max_bytes:
+        raise HttpError(f"{url} 응답이 너무 큽니다 ({max_bytes}바이트를 넘음)")
+    return body
+
+
+def get_json(url: str, params: dict[str, str], timeout: float,
+             headers: dict[str, str] | None = None) -> dict:
+    """GET으로 불러 JSON 묶음을 돌려준다. headers는 함께 보낼 요청 머리(인증 정보 등)다."""
+    body = get_bytes(url, params, timeout, {"Accept": "application/json", **(headers or {})})
+    failure: HttpError | None = None
     data = None
     try:
         data = json.loads(body.decode("utf-8"))

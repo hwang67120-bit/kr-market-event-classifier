@@ -90,7 +90,6 @@
 <header class="top">
   <span class="title">주식 공시·뉴스 도우미</span>
   <span class="soft">말로 물으면 찾아서, 무엇을 했는지와 함께 보여 줍니다</span>
-  <a class="soft right" href="/admin">관리 화면</a>
 </header>
 
 <div id="thread" aria-live="polite">
@@ -115,7 +114,7 @@
     <div class="statusline soft">
       <label for="where">찾는 곳</label>
       <select id="where">
-        <option value="fresh">새로 받기: 뉴스는 네이버에서 새로, 공시는 저장된 자료</option>
+        <option value="fresh">새로 받기: 뉴스는 네이버에서, 공시는 DART에서</option>
         <option value="stored">저장된 실제 자료</option>
         <option value="demo">견본 자료 (지어낸 공시)</option>
       </select>
@@ -167,8 +166,9 @@ function setBusy(busy) {
   for (const chip of document.querySelectorAll(".chip")) chip.disabled = busy;
 }
 
-function showQuota(requests) {
-  byId("quota").textContent = "네이버 요청 " + requests.used + "/" + requests.limit + "번 (이 프로그램을 띄운 동안)";
+function showQuota(news, filings) {
+  byId("quota").textContent = "네이버 요청 " + news.used + "/" + news.limit + "번 · DART 요청 "
+    + filings.used + "/" + filings.limit + "번 (이 프로그램을 띄운 동안)";
 }
 
 // ── 답 그리기 ─────────────────────────────────────────────────────────────────
@@ -315,7 +315,7 @@ async function send(message) {
   try {
     const answer = await ask("/api/helper", { message: message, where: byId("where").value });
     waiting.replaceWith(answerBlock(answer));
-    showQuota(answer.news_requests);
+    showQuota(answer.news_requests, answer.filing_requests);
   } catch (error) {
     waiting.replaceWith(element("p", "plain bad", "답하지 못했습니다: " + error.message));
   } finally {
@@ -355,12 +355,14 @@ for (const example of EXAMPLES) {
 ask("/api/helper").then((status) => {
   byId("model").textContent = "도구를 고르는 모델 " + status.model;
   byId("message").maxLength = status.max_message_chars;
-  showQuota(status.news_requests);
+  showQuota(status.news_requests, status.filing_requests);
+  const fresh = byId("where").querySelector('option[value="fresh"]');
   if (!status.can_fetch_fresh_news) {
-    const fresh = byId("where").querySelector('option[value="fresh"]');
     fresh.disabled = true;
     fresh.textContent += " (네이버 인증 정보가 없어 쓸 수 없음)";
     byId("where").value = "stored";
+  } else if (!status.can_fetch_fresh_filings) {
+    fresh.textContent = "새로 받기: 뉴스는 네이버에서 (공시는 받을 준비가 안 되어 저장된 자료에서)";
   }
 }).catch((error) => { byId("model").textContent = "상태를 읽지 못했습니다: " + error.message; });
 byId("message").focus();

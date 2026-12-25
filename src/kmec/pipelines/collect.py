@@ -98,8 +98,8 @@ def collect_dart(settings: Settings, conn: sqlite3.Connection, client: FilingLis
         return dict(counts)
 
 
-def make_dart_client(settings: Settings) -> DartClient:
-    """설정과 인증키로 DART 수집기를 만든다. 인증키가 없으면 MissingSecret."""
+def make_dart_client(settings: Settings, budget: RequestBudget | None = None) -> DartClient:
+    """설정과 인증키로 DART 수집기를 만든다. 인증키가 없으면 MissingSecret. budget은 요청 수 상한이다."""
     api_key = secret(DART_KEY_NAME, env_file=settings.env_file)
     return DartClient(
         api_key,
@@ -107,6 +107,7 @@ def make_dart_client(settings: Settings) -> DartClient:
         page_count=settings.dart.page_count,
         timeout=settings.dart.timeout_seconds,
         attempts=settings.dart.attempts,
+        budget=budget,
     )
 
 

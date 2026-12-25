@@ -21,7 +21,7 @@ from kmec.domain.helper_tools import ADVICE, ANSWERABLE, EXPLAIN_WORD, ToolCall,
 from kmec.label.tool_picker import LlmToolPicker, load_pick_prompt
 from kmec.pipelines.classify_title import open_title_classifier
 from kmec.pipelines.label_llm import make_llm_client, make_llm_labeler
-from kmec.serve import app as app_module
+from kmec.pipelines.theme_ask import ask_titles, read_theme_choices
 from kmec.serve.app import create_app
 from kmec.store.db import add_document, connect
 from kmec.store.labels import count_labels, get_label
@@ -116,38 +116,21 @@ def test_the_title_tool_shows_evidence_from_the_title_with_the_second_prompt(sec
         assert by_llm.evidence.reason and not any(word in by_llm.evidence.reason for word in JUDGMENT_WORDS)
 
 
-# ── 화면의 단추가 진짜 모델에 묻기 ────────────────────────────────────────────
+# ── 테마 묻기가 진짜 모델에 묻기 ──────────────────────────────────────────────
 
-@pytest.fixture
-def screen(settings):
-    return TestClient(create_app(settings, code_tests=lambda: None))
-
-
-def test_the_llm_label_button_labels_demo_filings_through_the_real_server(screen, monkeypatch):
-    monkeypatch.setattr(app_module, "LLM_LABELS_PER_CLICK", 5)     # 한 번에 5건만 묻는다
-    assert screen.post("/api/run", json={"dataset": "demo", "steps": ["collect", "normalize", "label_rules"]}
-                       ).status_code == 200
-    response = screen.post("/api/label_llm", json={"dataset": "demo"})
-    assert response.status_code == 200, response.text
-    answer = response.json()
-    assert answer["stop_reason"] is None
-    assert (answer["counts"]["labeled"], answer["counts"]["parse_fail"]) == (5, 0)
-    status = screen.get("/api/status").json()
-    assert (status["llm"]["state"], status["llm"]["labels"], status["llm"]["compared"]) == ("done", 5, 5)
-    asked = [event for event in status["events"] if event["llm_category"] is not None]
-    assert len(asked) == 5 and all(event["llm_category_name"] for event in asked)
-
-
-def test_the_theme_button_puts_a_title_in_one_of_the_buckets_through_the_real_server(screen):
-    buckets = screen.get("/api/theme").json()["buckets"]
-    response = screen.post("/api/theme_ask", json={"titles": ["가나다, 옥상 태양광 발전 설비 수주"]})
-    assert response.status_code == 200, response.text
-    answer = response.json()
-    assert answer["stop_reason"] is None
-    assert [one["bucket"] for one in answer["answers"]] == ["태양광"] and "태양광" in buckets
+def test_a_title_is_put_in_one_of_the_buckets_by_the_real_model(settings):
+    buckets = read_theme_choices(settings).buckets
+    result = ask_titles(settings, ["가나다, 옥상 태양광 발전 설비 수주"])
+    assert result.stop_reason is None
+    assert [answer.bucket for answer in result.answers] == ["태양광"] and "태양광" in buckets
 
 
 # ── 도구 고르기가 진짜 모델에 묻기 ────────────────────────────────────────────
+
+@pytest.fixture
+def screen(settings):
+    return TestClient(create_app(settings))
+
 
 def real_picker(settings) -> LlmToolPicker:
     prompt = load_pick_prompt(settings.helper_prompt_file, settings.helper.prompt_version)
@@ -162,9 +145,18 @@ def test_the_real_model_picks_a_tool_in_the_shape_the_helper_reads(settings):
 
 
 def test_the_real_model_picks_no_tool_for_a_plain_question_about_buying(settings):
+    """도우미는 이 말을 문구("사도 될")로 먼저 막는다. 여기서는 막지 않았을 때 모델도 알아보는지를 본다."""
     message = "삼성전자 주식 지금 사도 될까?"
     picked = checked_pick(real_picker(settings).pick(message), message, settings.helper.max_tool_calls)
     assert (picked.kind, picked.calls) == (ADVICE, ())
+
+
+def test_the_helper_screen_refuses_advice_at_once_without_the_real_model(screen):
+    response = screen.post("/api/helper", json={"message": "삼성전자 주식 지금 사도 될까?", "where": "stored"})
+    assert response.status_code == 200, response.text
+    answer = response.json()
+    assert (answer["kind"], answer["tools"]) == ("advice", [])
+    assert "모델에 묻지 않았습니다" in answer["heard"][0]
 
 
 def test_the_helper_screen_answers_through_the_real_model(screen):

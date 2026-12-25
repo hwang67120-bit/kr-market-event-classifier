@@ -10,11 +10,15 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from fake_dart import API_KEY, FakeDart, corp_code_file, item
 from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from fake_naver import CLIENT_ID, CLIENT_SECRET, SEOUL, FakeNaver, article
 
+from kmec.collect.dart import DartClient
 from kmec.collect.http import RequestBudget, Throttle
 from kmec.collect.news import NaverNewsClient
+from kmec.domain.categories import load_categories
+from kmec.domain.corp_codes import ListedCompany
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.helper_tools import (
     ADVICE,
@@ -30,9 +34,11 @@ from kmec.domain.helper_tools import (
 )
 from kmec.domain.settings import load_settings
 from kmec.label.ollama_client import LlmUnavailable
+from kmec.label.rules import load_rules
 from kmec.label.tool_picker import UnreadablePick
 from kmec.pipelines import helper as helper_pipeline
 from kmec.pipelines.filings_cycle import DEMO, plan_job, run_steps
+from kmec.pipelines.fresh_filings import FreshFilings
 from kmec.pipelines.helper import (
     ANSWERED,
     CAN_DO_TEXT,
@@ -45,7 +51,9 @@ from kmec.pipelines.helper import (
     InvalidMessage,
     answer_lines,
     checked_message,
+    fresh_filings_or_reason,
     heard_lines,
+    open_fresh_filings,
     open_helper,
 )
 from kmec.store.db import add_document, connect
@@ -88,8 +96,10 @@ def settings(repo):
     return load_settings(repo / "configs")
 
 
-def helper_picking(settings, *calls: ToolCall, kind: str = ANSWERABLE, fresh_news=None, demo: bool = False):
+def helper_picking(settings, *calls: ToolCall, kind: str = ANSWERABLE, fresh_news=None, fresh_filings=None,
+                   no_fresh_filings_reason: str = "", demo: bool = False):
     helper = open_helper(settings.for_demo() if demo else settings, fresh_news=fresh_news,
+                         fresh_filings=fresh_filings, no_fresh_filings_reason=no_fresh_filings_reason,
                          dataset_name=DEMO_DATA if demo else helper_pipeline.REAL_DATA)
     helper.picker = FixedPicker(Pick(kind, calls))
     return helper
@@ -193,12 +203,43 @@ def test_heard_lines_of_a_message_that_gets_no_tool():
 def test_a_message_that_is_not_answerable_gets_the_fixed_text_and_no_tool(settings, repo, kind):
     helper = helper_picking(settings, ToolCall(FIND_FILINGS), ToolCall(EXPLAIN_WORD, "주가"), kind=kind)
 
-    answer = helper.answer("삼성전자 주가 오를까?", TODAY)
+    answer = helper.answer("삼성전자 주식 어떻게 생각해?", TODAY)
 
     assert (answer.kind, answer.text, answer.tools) == (kind, FIXED_TEXTS[kind], ())
     assert answer.heard[0] == "고른 도구: 없음"
     assert "도구를 쓰지 않는 말이라" in answer.heard[1]
     assert not (repo / "data").exists()                    # 자료를 열지도 만들지도 않았다
+
+
+# ── 조언을 묻는 문구가 든 말은 모델에 묻지 않고 막는다 ────────────────────────
+
+@pytest.mark.parametrize("message, phrase", [
+    ("삼성전자 주가 오를까?", "오를까"), ("이 공시 호재야?", "호재"), ("지금  사도   돼?", "사도 돼"),
+    ("종목추천 해줘", "추천"), ("삼성전자 뉴스 찾아주고 전망 어때", "전망 어때"),
+])
+def test_a_message_with_an_advice_phrase_is_refused_before_the_model_is_asked(settings, repo, message, phrase):
+    helper = helper_picking(settings, ToolCall(FIND_NEWS, "삼성전자"))     # 모델은 도구를 골랐을 말이다
+
+    answer = helper.answer(message, TODAY)
+
+    assert (answer.kind, answer.text, answer.tools) == (ADVICE, FIXED_TEXTS[ADVICE], ())
+    assert answer.heard == (f'조언을 묻는 말로 보았습니다: "{phrase}"이(가) 들어 있습니다. 모델에 묻지 않았습니다.',)
+    assert helper.picker.asked == []
+    assert not (repo / "data").exists()
+
+
+@pytest.mark.parametrize("message", [
+    "호재가 뭐야?",                                  # 낱말의 뜻을 묻는 말
+    "'가나전자, 호재 만발' 이 제목 분류해줘",          # 문구가 따옴표 안의 제목에만 있다
+    "삼성전자는 어떤 회사야?",                       # "사야"가 낱말 첫머리가 아니다
+    "반도체 전망 기사 찾아줘",
+])
+def test_a_message_that_only_looks_like_advice_goes_to_the_model(settings, message):
+    helper = helper_picking(settings, kind=OFF_TOPIC)
+
+    helper.answer(message, TODAY)
+
+    assert helper.picker.asked == [message]
 
 
 def test_the_fixed_texts_refuse_plainly_and_say_what_can_be_done():
@@ -317,7 +358,7 @@ def test_filings_of_a_company_are_found_in_the_stored_data(settings):
 
     tool = helper.answer("가나전자 공시 보여줘", TODAY).tools[0]
 
-    assert tool.did[0] == "저장된 공시에서 찾았습니다. 공시는 아직 새로 받지 않습니다."
+    assert tool.did[0] == "저장된 공시에서 찾았습니다."
     assert tool.did[1] == "자료: 견본 자료 / 조건: 회사 가나전자"
     assert tool.rows and {row.company for row in tool.rows} == {"가나전자"}
     assert all(row.classification is not None for row in tool.rows)
@@ -389,7 +430,7 @@ def test_a_condition_handed_over_beside_a_company_does_not_widen_the_search(sett
 def test_the_texts_of_a_message_that_gets_no_tool_are_left_as_they_were(settings):
     helper = helper_picking(settings, ToolCall(FIND_FILINGS, "배당"), kind=ADVICE)
 
-    answer = helper.answer("배당 공시 사면 오를까?", TODAY)
+    answer = helper.answer("배당 공시 사면 어때?", TODAY)
 
     assert answer.heard == ("고른 도구: 없음", "쓰지 않은 도구: 공시 찾기(배당). 도구를 쓰지 않는 말이라 쓰지 않았습니다.")
 
@@ -605,9 +646,9 @@ def test_the_lines_of_an_answer_show_the_message_what_was_heard_and_each_tool(se
 def test_the_lines_of_a_refusal_show_the_fixed_text(settings):
     helper = helper_picking(settings, kind=ADVICE)
 
-    lines = answer_lines(helper.answer("오를까?", TODAY), helper)
+    lines = answer_lines(helper.answer("어떨까?", TODAY), helper)
 
-    assert lines == ["말: 오를까?", "알아들은 것: 고른 도구: 없음"] + [f"답: {line}" for line in FIXED_TEXTS[ADVICE].splitlines()]
+    assert lines == ["말: 어떨까?", "알아들은 것: 고른 도구: 없음"] + [f"답: {line}" for line in FIXED_TEXTS[ADVICE].splitlines()]
 
 
 def picked_reply(kind: str, *calls: tuple[str, str]) -> tuple[int, bytes]:
@@ -620,17 +661,18 @@ def test_the_command_answers_each_message(repo, capsys):
     try:
         (repo / "configs" / "local.toml").write_text(server.settings_text(), encoding="utf-8")
         server.chat_replies += [picked_reply(ANSWERABLE, (EXPLAIN_WORD, "유상증자")), picked_reply(ADVICE)]
-        exit_code = helper_pipeline.main(["유상증자가  뭐야?", "오를까?"])
+        exit_code = helper_pipeline.main(["유상증자가  뭐야?", "어떨까?", "오를까?"])
     finally:
         server.stop()
 
     shown = capsys.readouterr().out.splitlines()
     assert exit_code == ANSWERED
     assert all(line.startswith("[도우미] ") for line in shown)
-    assert "[도우미] 말: 유상증자가 뭐야?" in shown and "[도우미] 말: 오를까?" in shown
+    assert "[도우미] 말: 유상증자가 뭐야?" in shown and "[도우미] 말: 어떨까?" in shown and "[도우미] 말: 오를까?" in shown
     assert "[도우미]   범주: 증자·감자·사채 (financing)" in shown
+    assert '[도우미] 알아들은 것: 조언을 묻는 말로 보았습니다: "오를까"이(가) 들어 있습니다. 모델에 묻지 않았습니다.' in shown
     assert [body["messages"][1]["content"] for body in server.chat_bodies] == ["사용자의 말: 유상증자가 뭐야?",
-                                                                               "사용자의 말: 오를까?"]
+                                                                               "사용자의 말: 어떨까?"]
     assert not (repo / "data").exists()
 
 
@@ -638,7 +680,8 @@ def test_the_command_ends_with_zero_when_answered_and_two_when_not():
     assert (ANSWERED, NOT_ANSWERED) == (0, 2)
 
 
-def test_the_command_looks_in_the_demo_data_when_asked(repo, capsys):
+def test_the_command_looks_in_the_demo_data_when_asked(repo, capsys, monkeypatch):
+    monkeypatch.delenv("DART_API_KEY", raising=False)
     with_demo_filings(load_settings(repo / "configs"))
     server = FakeLlmServer().start()
     try:
@@ -653,6 +696,7 @@ def test_the_command_looks_in_the_demo_data_when_asked(repo, capsys):
 
     assert "[도우미]   한 일: 자료: 견본 자료 / 조건: 회사 가나전자" in in_demo and "단일판매ㆍ공급계약체결" in in_demo
     assert "[도우미]   한 일: 저장된 공시가 없습니다." in in_real and "단일판매" not in in_real
+    assert "새로 받지 못했습니다" not in in_demo + in_real     # --fresh 를 주지 않았으면 새로 받으려 하지도 않는다
 
 
 def test_the_command_ends_with_two_when_the_model_cannot_be_asked(repo, capsys):
@@ -661,13 +705,15 @@ def test_the_command_ends_with_two_when_the_model_cannot_be_asked(repo, capsys):
     assert "[도우미] 답: 도구를 고르지 못했습니다: Ollama에 닿지 못했습니다" in capsys.readouterr().out
 
 
-def test_the_command_says_why_it_cannot_run(repo, capsys):
-    (repo / "configs" / "prompts" / "helper_p1.toml").unlink()
+@pytest.mark.parametrize("file, said", [("prompts/helper_p2.toml", "프롬프트 파일이 없습니다"),
+                                        ("helper_advice_words.toml", "조언을 묻는 말의 문구 파일이 없습니다")])
+def test_the_command_says_why_it_cannot_run(repo, capsys, file, said):
+    (repo / "configs" / file).unlink()
 
     assert helper_pipeline.main(["삼성전자 뉴스"]) == NOT_ANSWERED
 
     shown = capsys.readouterr().out
-    assert shown.startswith("[도우미] 실행할 수 없음: 프롬프트 파일이 없습니다") and len(shown.splitlines()) == 1
+    assert shown.startswith(f"[도우미] 실행할 수 없음: {said}") and len(shown.splitlines()) == 1
 
 
 def test_fresh_fetching_without_naver_keys_cannot_run(repo, capsys):
@@ -687,3 +733,265 @@ def test_an_empty_message_stops_the_command(repo, capsys):
     assert helper_pipeline.main(["   "]) == NOT_ANSWERED
 
     assert "[도우미] 실행할 수 없음: 하실 말을 적어 주세요" in capsys.readouterr().out
+
+
+# ── 공시를 새로 받아 찾기 (가짜 DART) ─────────────────────────────────────────
+
+LISTED = (
+    ListedCompany("00000007", "시험회사7", "000007", "20260101"),
+    ListedCompany("00000008", "시험회사8", "000008", "20260101"),
+    ListedCompany("00126380", "삼성전자(주)", "005930", "20260101"),     # 정식 명칭이 종목 목록의 이름과 다르다
+)
+DIVIDEND, RIGHTS_ISSUE = "현금ㆍ현물배당결정", "주요사항보고서(유상증자결정)"
+
+
+def dart(settings, filings_by_day: dict, *, limit: int = 50, max_pages: int = 2, page_count: int = 100):
+    """가짜 DART를 보는, 공시를 새로 받아 찾을 곳."""
+    fake = FakeDart({(day, "Y"): filings for day, filings in filings_by_day.items()})
+    client = DartClient(API_KEY, throttle=Throttle(0), page_count=page_count, budget=RequestBudget(limit),
+                        fetch=fake, sleep=lambda seconds: None)
+    rules = load_rules(settings.rules_file, load_categories(settings.categories_file))
+    return FreshFilings(client, LISTED, rules, max_pages), fake
+
+
+def test_fresh_filings_of_a_company_are_fetched_and_not_stored(settings, repo):
+    day = date(2026, 12, 8)
+    fresh, fake = dart(settings, {day: [item(day, 7, report_nm=DIVIDEND), item(day, 8, report_nm=RIGHTS_ISSUE)]})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS, "시험회사7"), fresh_filings=fresh)
+
+    tool = helper.answer("시험회사7 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did == (
+        "DART 공시검색에 시험회사7(000007)의 2025-12-10~2026-12-10 공시를 새 것부터 물어 1건을 받았습니다 (요청 1번). "
+        "받은 것은 저장하지 않았습니다.",
+        "날짜를 말하지 않아 최근 1년을 물었습니다.",
+        "조건: 회사 시험회사7 / 범주를 붙인 쪽: rule:v1 (받은 제목에 규칙을 그 자리에서 적용)",
+        "조건에 모두 맞는 것 1건 (보여 주는 것 1건)")
+    assert [(row.company, row.document.title, row.classification.category) for row in tool.rows] == [
+        ("시험회사7", DIVIDEND, "shareholder_return")]
+    assert tool.rows[0].document.source_url == "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261208000007"
+    assert [(call["corp_code"], call["bgn_de"], call["end_de"]) for call in fake.calls] == [
+        ("00000007", "20251210", "20261210")]
+    assert not (repo / "data").exists()                    # 받은 것을 저장하지 않고, 자료 폴더도 만들지 않는다
+
+
+def test_fresh_filings_without_a_company_ask_the_last_seven_days(settings):
+    fresh, fake = dart(settings, {date(2026, 12, 9): [item(date(2026, 12, 9), 8, report_nm=RIGHTS_ISSUE)],
+                                  date(2026, 12, 1): [item(date(2026, 12, 1), 7, report_nm=DIVIDEND)]})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("요즘 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did[0].startswith("DART 공시검색에 2026-12-04~2026-12-10 공시를 새 것부터 물어 1건을 받았습니다 (요청 1번).")
+    assert tool.did[1] == "날짜를 말하지 않아 최근 7일을 물었습니다."
+    assert tool.did[2] == "조건: 없음 (모든 공시) / 범주를 붙인 쪽: rule:v1 (받은 제목에 규칙을 그 자리에서 적용)"
+    assert [row.company for row in tool.rows] == ["시험회사8"] and "corp_code" not in fake.calls[0]
+
+
+def test_the_day_and_the_kind_of_event_said_in_the_message_are_applied_to_fresh_filings(settings):
+    day = date(2026, 12, 9)
+    fresh, fake = dart(settings, {day: [item(day, 7, report_nm=DIVIDEND), item(day, 8, report_nm=RIGHTS_ISSUE)]})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("어제 나온 배당 공시 있어?", TODAY).tools[0]
+
+    assert (fake.calls[0]["bgn_de"], fake.calls[0]["end_de"]) == ("20261209", "20261209")
+    assert tool.did[0].startswith("DART 공시검색에 2026-12-09~2026-12-09 공시를 새 것부터 물어 2건을 받았습니다")
+    assert tool.did[1] == ("조건: 날짜 2026-12-09~2026-12-09, 범주 배당·자사주 / 범주를 붙인 쪽: rule:v1 "
+                           "(받은 제목에 규칙을 그 자리에서 적용)")
+    assert tool.did[2] == "조건에 모두 맞는 것 1건 (보여 주는 것 1건)"
+    assert [row.document.title for row in tool.rows] == [DIVIDEND]
+
+
+def test_fresh_filings_that_were_not_all_fetched_say_how_far_back_they_reached(settings):
+    days = {date(2026, 12, 10): [item(date(2026, 12, 10), n) for n in (5, 6)],
+            date(2026, 12, 9): [item(date(2026, 12, 9), n) for n in (3, 4)],
+            date(2026, 12, 8): [item(date(2026, 12, 8), n) for n in (1, 2)]}
+    fresh, fake = dart(settings, days, max_pages=2, page_count=2)
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("요즘 공시 보여줘", TODAY).tools[0]
+
+    assert "4건을 받았습니다 (요청 2번)" in tool.did[0]
+    assert tool.did[2] == ("그 기간의 공시는 6건인데 새 것부터 4건만 받았습니다. "
+                           "받은 것은 2026-12-09까지 닿았고, 그 앞의 것은 살피지 못했습니다.")
+
+
+def test_only_so_many_fresh_filings_are_shown(settings):
+    day = date(2026, 12, 9)
+    fresh, _ = dart(settings, {day: [item(day, number, report_nm=DIVIDEND) for number in range(1, 13)]})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("어제 공시 보여줘", TODAY).tools[0]
+
+    assert len(tool.rows) == settings.helper.rows_shown == 10
+    assert "조건에 모두 맞는 것 12건 (보여 주는 것 10건)" in tool.did
+
+
+def test_fresh_filings_without_a_stock_code_are_left_out_and_said(settings):
+    day = date(2026, 12, 9)
+    fresh, _ = dart(settings, {day: [item(day, 7, report_nm=DIVIDEND), item(day, 9) | {"stock_code": ""}]})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("어제 공시 보여줘", TODAY).tools[0]
+
+    assert "종목 코드가 없는 회사의 공시(상장되지 않은 회사, 펀드 등) 1건은 뺐습니다." in tool.did
+    assert [row.company for row in tool.rows] == ["시험회사7"]
+
+
+def test_a_stock_of_the_stock_list_is_found_by_its_code_even_under_another_official_name(settings):
+    day = date(2026, 12, 9)
+    samsung = item(day, 1, report_nm=DIVIDEND) | {"corp_code": "00126380", "corp_name": "삼성전자", "stock_code": "005930"}
+    fresh, fake = dart(settings, {day: [samsung]})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS, "삼성전자"), fresh_filings=fresh)
+
+    tool = helper.answer("삼성전자 공시 보여줘", TODAY).tools[0]
+
+    assert fake.calls[0]["corp_code"] == "00126380"
+    assert tool.did[0].startswith("DART 공시검색에 삼성전자(주)(005930)의 ") and [row.company for row in tool.rows] == ["삼성전자"]
+
+
+def test_the_company_named_in_the_message_is_used_when_the_model_handed_no_text(settings):
+    fresh, fake = dart(settings, {})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("삼성전자 공시 보여줘", TODAY).tools[0]
+
+    assert fake.calls[0]["corp_code"] == "00126380" and tool.rows == ()
+    assert tool.did[-1] == "조건에 모두 맞는 것 0건 (보여 주는 것 0건)"
+
+
+def test_a_company_that_is_not_listed_is_not_asked_and_the_stored_filings_are_searched(settings):
+    with_demo_filings(settings)
+    fresh, fake = dart(settings.for_demo(), {})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS, "시험회사"), fresh_filings=fresh, demo=True)
+
+    tool = helper.answer("시험회사 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did[0] == ('DART의 회사 목록에 이름이 "시험회사"인 상장 회사가 없어 새로 받지 않았습니다. '
+                           "이름에 그 말이 든 회사: 시험회사7, 시험회사8")
+    assert tool.did[1:3] == ("저장된 공시에서 찾았습니다.", "자료: 견본 자료 / 조건: 회사 시험회사")
+    assert fake.calls == []
+
+
+def test_a_dart_error_is_said_and_the_stored_filings_are_searched(settings):
+    with_demo_filings(settings)
+    fresh, fake = dart(settings.for_demo(), {})
+    fake.scripted = [{"status": "020", "message": "요청 제한을 초과하였습니다."}]
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS, "시험회사7"), fresh_filings=fresh, demo=True)
+
+    tool = helper.answer("시험회사7 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did[0].startswith("새로 받지 못했습니다 (DartLimitExceeded: ") and API_KEY not in tool.did[0]
+    assert tool.did[1] == "저장된 공시에서 찾았습니다."
+
+
+def test_when_the_request_limit_is_spent_the_stored_filings_are_searched(settings):
+    fresh, fake = dart(settings, {}, limit=1)
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS, "시험회사7"), fresh_filings=fresh)
+
+    first = helper.answer("시험회사7 공시 보여줘", TODAY).tools[0]
+    second = helper.answer("시험회사7 공시 보여줘", TODAY).tools[0]
+
+    assert first.did[0].startswith("DART 공시검색에 시험회사7(000007)의 ")
+    assert second.did[0].startswith("새로 받지 못했습니다 (RequestBudgetSpent: ")
+    assert second.did[1] == "저장된 공시에서 찾았습니다." and len(fake.calls) == 1
+
+
+def test_a_period_too_long_to_ask_without_a_company_is_said_and_not_asked(settings):
+    fresh, fake = dart(settings, {})
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS), fresh_filings=fresh)
+
+    tool = helper.answer("최근 100일 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did[0].startswith("새로 받지 못했습니다 (PeriodTooLong: 회사를 말하지 않으면 90일까지만 물을 수 있습니다")
+    assert tool.did[1] == "저장된 공시에서 찾았습니다." and fake.calls == []
+
+
+def test_the_reason_fresh_filings_cannot_be_fetched_is_said_before_the_stored_ones(settings):
+    helper = helper_picking(settings, ToolCall(FIND_FILINGS, "가나전자"),
+                            no_fresh_filings_reason="회사 고유번호 파일이 없습니다")
+
+    tool = helper.answer("가나전자 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did[:2] == ("공시를 새로 받지 못했습니다: 회사 고유번호 파일이 없습니다", "저장된 공시에서 찾았습니다.")
+
+
+def test_stored_filings_say_nothing_about_fetching_when_fresh_was_not_asked(settings):
+    tool = helper_picking(settings, ToolCall(FIND_FILINGS, "가나전자")).answer("가나전자 공시 보여줘", TODAY).tools[0]
+
+    assert tool.did[0] == "저장된 공시에서 찾았습니다." and not any("새로" in line for line in tool.did)
+
+
+# ── 공시를 새로 받을 곳 열기 ──────────────────────────────────────────────────
+
+def test_the_place_to_fetch_fresh_filings_opens_with_the_key_and_the_corp_code_file(settings, monkeypatch):
+    monkeypatch.setenv("DART_API_KEY", API_KEY)
+    settings.corp_codes_file.parent.mkdir(parents=True)
+    settings.corp_codes_file.write_bytes(corp_code_file(("00000007", "시험회사7", "000007"), ("00000001", "비상장", "")))
+
+    fresh = open_fresh_filings(settings)
+
+    assert [company.name for company in fresh.companies] == ["시험회사7"]
+    assert (fresh.max_pages, fresh.rules.labeler, fresh.source.requests_made) == (20, "rule:v1", 0)
+    assert fresh_filings_or_reason(settings)[1] == ""
+
+
+def test_the_place_to_fetch_fresh_filings_reads_its_limits_from_the_helper_settings(repo, monkeypatch):
+    (repo / "configs" / "local.toml").write_text("[helper]\nmax_filing_requests = 7\nmax_filing_pages = 3\n",
+                                                 encoding="utf-8")
+    settings = load_settings(repo / "configs")
+    monkeypatch.setenv("DART_API_KEY", API_KEY)
+    settings.corp_codes_file.parent.mkdir(parents=True)
+    settings.corp_codes_file.write_bytes(corp_code_file(("00000007", "시험회사7", "000007")))
+    limits = []
+    monkeypatch.setattr(helper_pipeline, "make_dart_client", lambda settings, budget: limits.append(budget.limit))
+
+    fresh = open_fresh_filings(settings)
+
+    assert (limits, fresh.max_pages) == ([7], 3)
+
+
+def test_without_the_dart_key_the_reason_names_the_key_and_not_its_value(settings, monkeypatch):
+    monkeypatch.delenv("DART_API_KEY", raising=False)
+
+    fresh, reason = fresh_filings_or_reason(settings)
+
+    assert fresh is None and "DART_API_KEY" in reason
+
+
+def test_without_the_corp_code_file_the_reason_names_the_command_that_fetches_it(settings, monkeypatch):
+    monkeypatch.setenv("DART_API_KEY", API_KEY)
+
+    fresh, reason = fresh_filings_or_reason(settings)
+
+    assert fresh is None and reason == "회사 고유번호 파일이 없습니다 (python -m kmec.pipelines.corp_codes 로 받습니다)"
+    assert API_KEY not in reason
+
+
+def test_a_corp_code_file_that_cannot_be_read_is_a_reason_not_a_crash(settings, monkeypatch):
+    monkeypatch.setenv("DART_API_KEY", API_KEY)
+    settings.corp_codes_file.parent.mkdir(parents=True)
+    settings.corp_codes_file.write_bytes(b"broken")
+
+    fresh, reason = fresh_filings_or_reason(settings)
+
+    assert fresh is None and "읽을 수 없습니다" in reason
+
+
+def test_the_fresh_command_says_why_filings_were_not_fetched_and_goes_on(repo, capsys, monkeypatch):
+    for name in ("NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"):
+        monkeypatch.setenv(name, "0123456789abcdef")              # 지어낸 값. 이 시험은 네이버에 묻지 않는다
+    monkeypatch.delenv("DART_API_KEY", raising=False)
+    server = FakeLlmServer().start()
+    try:
+        (repo / "configs" / "local.toml").write_text(server.settings_text(), encoding="utf-8")
+        server.chat_replies += [picked_reply(ANSWERABLE, (FIND_FILINGS, "가나전자"))]
+        exit_code = helper_pipeline.main(["--fresh", "--today", "2026-12-10", "가나전자 공시 보여줘"])
+    finally:
+        server.stop()
+
+    shown = capsys.readouterr().out
+    assert exit_code == ANSWERED
+    assert "[도우미]   한 일: 공시를 새로 받지 못했습니다: " in shown and "DART_API_KEY" in shown
+    assert "[도우미]   한 일: 저장된 공시에서 찾았습니다." in shown

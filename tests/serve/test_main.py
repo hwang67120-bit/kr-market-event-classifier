@@ -36,4 +36,4 @@ def test_lan_option_opens_the_screen_to_other_computers(started, capsys):
 def test_the_screen_app_is_what_gets_served(started):
     serve_command.main([])
     routes = {route.path for route in started[0]["app"].routes}
-    assert {"/", "/api/status", "/api/run", "/api/tests"} <= routes
+    assert {"/", "/api/helper"} <= routes and "/admin" not in routes

@@ -57,12 +57,20 @@ def test_the_fingerprint_changes_with_the_text():
     assert PROMPT.fingerprint != PickPrompt(1, PROMPT.system + " ", PROMPT.user).fingerprint
 
 
-def test_the_real_prompt_loads_and_names_every_tool_and_kind():
-    prompt = load_pick_prompt(REPO_ROOT / "configs" / "prompts" / "helper_p1.toml", 1)
+@pytest.mark.parametrize("version", [1, 2])
+def test_each_real_prompt_loads_and_names_every_tool_and_kind(version):
+    prompt = load_pick_prompt(REPO_ROOT / "configs" / "prompts" / f"helper_p{version}.toml", version)
 
-    assert prompt.version == 1
+    assert prompt.version == version
     for name in ("find_news", "find_filings", "classify_title", "explain_word", "answerable", "advice", "off_topic"):
         assert name in prompt.system
+
+
+def test_the_two_real_prompts_differ():
+    first, second = (load_pick_prompt(REPO_ROOT / "configs" / "prompts" / f"helper_p{version}.toml", version)
+                     for version in (1, 2))
+
+    assert first.fingerprint != second.fingerprint
 
 
 def test_a_prompt_file_of_another_version_is_refused():

@@ -6,7 +6,6 @@
     python -m kmec.pipelines.news_chat
 
 저장소 폴더에서 실행한다. 실제 자료(data/)는 읽기만 하고, 주고받은 말을 어디에도 적어 두지 않는다.
-실행 화면의 "대화"도 이 파일을 쓴다.
 
 알아듣는 조건은 넷이다: 찾는 종목, 날짜, 태그, 사건의 종류 (kmec.domain.news_query).
 - 먼저 말에 든 낱말로 알아듣는다. 여기까지는 LLM에 묻지 않는다.
@@ -238,7 +237,7 @@ def reply_with(listener: Listener, settings: Settings, message: str, today: date
 
 @dataclass(frozen=True, slots=True)
 class ChatResult:
-    """실행 화면에 돌려주는 것."""
+    """말 한 번에 대한 결과. 답하지 못했으면 그 이유가 들어 있다."""
     model: str
     reply: ChatReply | None      # LLM 쪽 문제로 답하지 못했으면 None
     stop_reason: str | None      # 답하지 못한 이유. 답했으면 None
@@ -249,7 +248,7 @@ def _today() -> date:
 
 
 def chat(settings: Settings, message: str, *, today: Callable[[], date] = _today) -> ChatResult:
-    """말 한 번에 답한다. 실행 화면이 쓴다.
+    """말 한 번에 답한다. 지운 옛 화면이 쓰던 것이고, 지금은 시험만 부른다 (명령은 run_news_chat을 쓴다).
 
     LLM 쪽 문제로 멈추면 오류를 올리지 않고, 멈춘 이유를 결과에 담아 돌려준다.
     """
