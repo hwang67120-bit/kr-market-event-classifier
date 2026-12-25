@@ -106,6 +106,7 @@ class LlmSettings:
     prompt_version: int
     num_ctx: int
     max_output_tokens: int
+    explained_max_output_tokens: int   # 근거와 이유도 받는 프롬프트의 답 최대 길이
     timeout_seconds: float
     attempts: int
     retry_wait_seconds: float
@@ -125,6 +126,7 @@ class LlmSettings:
         number("prompt_version", 1, 999, whole=True)
         number("num_ctx", 512, 32768, whole=True)
         number("max_output_tokens", 8, 512, whole=True)
+        number("explained_max_output_tokens", 8, 1024, whole=True)
         number("timeout_seconds", 1, 3600, whole=False)
         number("attempts", 1, 10, whole=True)
         number("retry_wait_seconds", 0, 3600, whole=False)

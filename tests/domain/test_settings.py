@@ -23,6 +23,7 @@ model = "qwen2.5:latest"
 prompt_version = 1
 num_ctx = 2048
 max_output_tokens = 40
+explained_max_output_tokens = 200
 timeout_seconds = 120
 attempts = 3
 retry_wait_seconds = 10
@@ -237,6 +238,7 @@ def test_llm_settings_are_read(tmp_path):
     llm = load_settings(make_configs(tmp_path)).llm
     assert (llm.base_url, llm.model, llm.prompt_version) == ("http://127.0.0.1:11434", "qwen2.5:latest", 1)
     assert (llm.num_ctx, llm.max_output_tokens, llm.timeout_seconds) == (2048, 40, 120)
+    assert llm.explained_max_output_tokens == 200
     assert (llm.attempts, llm.retry_wait_seconds, llm.keep_alive_seconds) == (3, 10, 60)
     assert llm.first_question == "첫 물음"
 
@@ -265,6 +267,9 @@ def test_another_computers_llm_address_goes_in_the_local_file(tmp_path):
     "num_ctx = 2048.0",
     "max_output_tokens = 4",
     "max_output_tokens = 1000",
+    "explained_max_output_tokens = 4",
+    "explained_max_output_tokens = 2000",
+    "explained_max_output_tokens = 200.0",
     "timeout_seconds = 0",
     "attempts = 0",
     "attempts = 11",

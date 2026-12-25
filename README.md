@@ -155,6 +155,9 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 
 # 견본 공시 20건에 LLM 라벨 붙이기 (LLM 서버가 켜져 있어야 함. 아래 설명 참고)
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20
+
+# 같은 일을 프롬프트 2판으로 (범주와 함께 근거와 이유도 받음. 1판의 라벨은 그대로 남음)
+.venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20 --prompt 2
 ```
 
 LLM 라벨은 로컬 LLM 서버(Ollama)를 부릅니다. 서버 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다). 모델은 `qwen3:8b`를 씁니다. LLM 서버가 있는 컴퓨터에서 `ollama pull qwen3:8b`로 받습니다(5.2GB). 테마 확인만은 다른 모델 `qwen2.5:latest`에 묻습니다(`[theme]`의 `confirm_model`). `ollama pull qwen2.5:latest`로 받습니다(4.7GB). 모델을 나눈 까닭은 [설계](docs/design.md) 22번에 있습니다.

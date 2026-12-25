@@ -1,7 +1,9 @@
+import json
 import os
 import shutil
 import subprocess
 import sys
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from kmec.domain.document import Document, news_doc_id
 from kmec.domain.label import Label
 from kmec.domain.settings import load_settings
 from kmec.label.llm import LlmLabeler, load_prompt
+from kmec.label.llm_evidence import llm_evidence
 from kmec.label.ollama_client import FixedStartClient, LlmRequestRejected, LlmUnavailable, OllamaClient
 from kmec.pipelines import label_llm as label_llm_pipeline
 from kmec.pipelines.filings_cycle import DEMO, plan_job, run_steps
@@ -20,7 +23,9 @@ from kmec.pipelines.label_llm import (
     RUN_KIND,
     LlmStopped,
     ModelNotOnServer,
+    answer_token_limit,
     label_documents_by_llm,
+    make_llm_client,
     make_llm_labeler,
     run_llm_labeling,
 )
@@ -400,3 +405,162 @@ def test_the_documented_command_line_really_starts():
                           cwd=REPO_ROOT, env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert done.returncode == 0, done.stderr[-500:]
     assert "--source" in done.stdout and "--demo" in done.stdout
+
+
+# ── 2판: 근거와 이유도 받는 프롬프트로 돌리기 ──────────────────────────────────
+
+LABELER_P2 = "llm:fake-model-1b:p2"
+
+
+def explained(category: str, evidence: str, reason: str = "제목에 그렇게 적혀 있습니다.") -> str:
+    """모델이 2판에 답했을 때의 답 원문."""
+    return json.dumps({"category": category, "evidence": evidence, "reason": reason}, ensure_ascii=False)
+
+
+def with_prompt(settings, version: int):
+    return replace(settings, llm=replace(settings.llm, prompt_version=version))
+
+
+def run_p2(settings, conn, categories, client, **options):
+    return run(with_prompt(settings, 2), conn, categories, client, **options)
+
+
+def test_an_explaining_prompt_gets_a_longer_answer_and_a_plain_one_does_not(settings):
+    llm = settings.llm
+    first, second = load_prompt(settings.prompt_file, 1), load_prompt(with_prompt(settings, 2).prompt_file, 2)
+    assert llm.explained_max_output_tokens > llm.max_output_tokens
+    assert answer_token_limit(llm, first) == llm.max_output_tokens
+    assert answer_token_limit(llm, second) == llm.explained_max_output_tokens
+
+
+def test_a_client_made_without_a_limit_uses_the_settings_and_a_given_limit_wins(settings):
+    llm = settings.llm                                    # 태그, 테마, 대화는 길이를 주지 않고 만든다
+    assert make_llm_client(llm).client.max_output_tokens == llm.max_output_tokens == 40
+    assert make_llm_client(llm, 77).client.max_output_tokens == 77
+
+
+def test_the_second_prompts_labeler_asks_with_the_longer_limit(repo, categories):
+    settings = with_prompt(load_settings(repo / "configs"), 2)
+    labeler = make_llm_labeler(settings, categories)
+    assert labeler.labeler == "llm:qwen3-8b:p2" and labeler.prompt.explains
+    assert labeler.client.client.max_output_tokens == settings.llm.explained_max_output_tokens
+
+
+def test_the_first_prompts_labeler_still_asks_with_the_short_limit(repo, categories):
+    settings = load_settings(repo / "configs")
+    labeler = make_llm_labeler(settings, categories)
+    assert settings.llm.prompt_version == 1 and not labeler.prompt.explains
+    assert labeler.client.client.max_output_tokens == settings.llm.max_output_tokens == 40
+
+
+def test_an_explained_answer_is_stored_whole_and_read_back_as_evidence(settings, conn, categories, filings):
+    answers = [explained("financing", "유상증자"), explained("contract", "없는 말"),
+               explained("legal", "소송", "회사에 악재입니다.")]
+    run_p2(settings, conn, categories, FakeClient(answers), limit=3)
+    stored = [get_label(conn, document.doc_id, LABELER_P2) for document in filings[:3]]
+    assert [label.evidence for label in stored] == answers                     # 답 원문이 그대로 남는다
+    read = [llm_evidence(document.title, label, categories) for document, label in zip(filings, stored)]
+    assert read[0].phrases == ("유상증자",) and read[0].notes == ()
+    assert read[1].phrases == () and "제목에 없어서 뺐습니다" in read[1].notes[0]   # 제목 "공급계약 체결"에 없는 말
+    assert read[2].phrases == ("소송",) and "악재" not in read[2].reason
+
+
+def test_an_answer_cut_off_by_the_length_limit_is_kept_as_parse_fail_and_nothing_is_made_up(
+        settings, conn, categories, filings):
+    cut_off = '{"category": "financing", "evidence": "유상증자", "reason": "회사가 새로 주식을'      # 닫히지 않은 답
+    counts = run_p2(settings, conn, categories, FakeClient([cut_off]), limit=1)
+    label = get_label(conn, filings[0].doc_id, LABELER_P2)
+    assert (counts["labeled"], counts["parse_fail"], label.category) == (1, 1, PARSE_FAIL)
+    read = llm_evidence(filings[0].title, label, categories)
+    assert read.phrases == () and "읽지 못해" in read.reason and "주식" not in read.reason
+
+
+def test_the_two_prompts_label_the_same_filings_side_by_side(settings, conn, categories, filings):
+    run(settings, conn, categories, FakeClient([said("other")] * 5))
+    before = [get_label(conn, document.doc_id, LABELER) for document in filings]
+    run_p2(settings, conn, categories, FakeClient([explained("financing", "유상증자")] * 5))
+    assert count_labels(conn, LABELER) == 5 and count_labels(conn, LABELER_P2) == 5
+    assert [get_label(conn, document.doc_id, LABELER) for document in filings] == before   # 1판 라벨은 그대로
+    assert get_label(conn, filings[0].doc_id, LABELER_P2).category == "financing"
+
+
+def test_the_run_of_the_second_prompt_records_its_own_conditions(settings, conn, categories, filings):
+    run_p2(settings, conn, categories, FakeClient([explained("other", "")] * 2), limit=2)
+    config = last_run(conn, RUN_KIND)["config"]
+    second = load_prompt(with_prompt(settings, 2).prompt_file, 2)
+    assert (config["labeler"], config["prompt_version"]) == (LABELER_P2, 2)
+    assert config["prompt_fingerprint"] == second.fingerprint
+    assert config["max_output_tokens"] == settings.llm.explained_max_output_tokens
+
+
+def test_main_with_prompt_2_asks_for_evidence_and_reason_and_leaves_the_settings_alone(
+        repo, server, conn, filings, capsys):
+    conn.close()
+    server.chat_replies += [chat_reply(explained("financing", "유상증자")), chat_reply(explained("contract", "공급계약"))]
+    assert label_llm_pipeline.main(["--source", "dart", "--limit", "2", "--prompt", "2"]) == 0
+    out = capsys.readouterr().out
+    assert f"라벨러 {LABELER_P2} (범주 1판), 출처 dart" in out
+    assert "프롬프트 2판, 답의 최대 길이 200토큰" in out
+    assert "이번에 붙인 것 2건, 그중 답을 읽지 못한 것 0건, 아직 안 붙인 것 3건" in out
+    body = server.chat_bodies[0]
+    assert list(body["format"]["properties"]) == ["category", "evidence", "reason"]
+    assert body["options"]["num_predict"] == 200
+    assert "- evidence:" in body["messages"][0]["content"]
+    assert load_settings(repo / "configs").llm.prompt_version == 1               # 설정 파일은 그대로다
+
+
+def test_main_without_prompt_uses_the_settings_and_says_which(repo, server, conn, filings, capsys):
+    conn.close()
+    server.chat_replies += [chat_reply(said("other"))]
+    assert label_llm_pipeline.main(["--source", "dart", "--limit", "1"]) == 0
+    assert "프롬프트 1판, 답의 최대 길이 40토큰" in capsys.readouterr().out
+    body = server.chat_bodies[0]
+    assert list(body["format"]["properties"]) == ["category"] and body["options"]["num_predict"] == 40
+
+
+def test_main_with_prompt_1_asks_exactly_as_the_settings_do(repo, server, conn, filings, capsys):
+    conn.close()
+    server.chat_replies += [chat_reply(said("other"))]
+    assert label_llm_pipeline.main(["--source", "dart", "--limit", "1", "--prompt", "1"]) == 0
+    assert f"라벨러 {LABELER} " in capsys.readouterr().out
+    body = server.chat_bodies[0]
+    assert list(body["format"]["properties"]) == ["category"]
+    assert (body["options"]["num_predict"], body["options"]["num_ctx"]) == (40, 2048)   # 판 말고는 아무것도 안 바뀐다
+
+
+def test_main_with_a_prompt_that_has_no_file_stops_before_asking(repo, server, conn, filings, capsys):
+    conn.close()
+    assert label_llm_pipeline.main(["--source", "dart", "--prompt", "9"]) == 2
+    assert "그 판의 프롬프트 파일이 없습니다: label_p9.toml" in capsys.readouterr().out
+    assert server.steps == []                                                   # 서버에 아무것도 묻지 않았다
+
+
+@pytest.mark.parametrize("prompt", ["0", "-1", "둘", "2.0"])
+def test_main_rejects_a_prompt_number_that_is_not_a_positive_whole_number(repo, prompt):
+    with pytest.raises(SystemExit):
+        label_llm_pipeline.main(["--source", "dart", "--prompt", prompt])
+
+
+def test_one_call_says_which_prompt_and_limit_it_used_even_when_it_stops(repo, server, conn, filings, categories):
+    conn.close()
+    settings = with_prompt(load_settings(repo / "configs"), 2)
+    server.chat_replies += [chat_reply(explained("legal", "소송"))]
+    done = run_llm_labeling(settings, categories, source="dart", limit=1)
+    assert (done.labeler, done.prompt_version, done.max_output_tokens, done.stop_reason) == (LABELER_P2, 2, 200, None)
+    server.stop()
+    stopped = run_llm_labeling(settings, categories, source="dart")
+    assert stopped.stop_reason is not None
+    assert (stopped.prompt_version, stopped.max_output_tokens) == (2, 200)
+
+
+def test_main_with_demo_and_prompt_2_labels_the_demo_data_with_the_second_prompt(repo, server, settings, capsys):
+    run_steps(plan_job(settings, DEMO), now=lambda: NOW)
+    server.chat_replies += [chat_reply(explained("other", ""))] * 2
+    assert label_llm_pipeline.main(["--source", "dart", "--demo", "--limit", "2", "--prompt", "2"]) == 0
+    assert "프롬프트 2판" in capsys.readouterr().out
+    demo = connect(settings.for_demo().db_file)
+    try:
+        assert (count_labels(demo, LABELER_P2), count_labels(demo, LABELER)) == (2, 0)
+    finally:
+        demo.close()
+    assert not settings.db_file.exists()
