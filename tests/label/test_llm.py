@@ -263,3 +263,20 @@ def test_an_explained_answer_is_kept_longer_than_a_plain_one():
     plain = LlmLabeler(FakeClient(long_answer), PROMPT, CATEGORIES).label(FILING)
     assert explained.evidence == "가" * MAX_EXPLAINED_ANSWER_CHARS
     assert plain.evidence == "가" * MAX_EVIDENCE_CHARS                 # 1판은 그전과 같다
+
+
+# ── 저장된 문서가 아닌 제목 ───────────────────────────────────────────────────
+
+def test_a_bare_title_is_asked_the_same_way_as_a_document():
+    as_document, as_title = FakeClient('{"category": "financing"}'), FakeClient('{"category": "financing"}')
+    from_document = LlmLabeler(as_document, PROMPT, CATEGORIES).label(FILING)
+    from_title = LlmLabeler(as_title, PROMPT, CATEGORIES).label_title(FILING.doc_id, FILING.title)
+    assert from_title == from_document
+    assert as_title.asked == as_document.asked
+
+
+def test_a_bare_title_label_carries_the_number_it_was_given():
+    labeler = LlmLabeler(FakeClient('{"category": "legal"}'), PROMPT, CATEGORIES)
+    made = labeler.label_title("typed-title", "손해배상청구 소송")
+    assert made == Label("typed-title", "llm:fake-model-7b:p1", "legal", 3, '{"category": "legal"}')
+    assert labeler.client.asked[0][1] == "제목: 손해배상청구 소송"

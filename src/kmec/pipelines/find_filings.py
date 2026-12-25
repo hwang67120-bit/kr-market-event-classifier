@@ -25,9 +25,9 @@ from kmec.domain.categories import CategorySet, InvalidCategories, NotACategory,
 from kmec.domain.document import Document
 from kmec.domain.filing_query import FilingQuery, InvalidFilingQuery, search_filings
 from kmec.domain.label import Label
-from kmec.domain.result_row import Classification, ResultRow
+from kmec.domain.result_row import ResultRow
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
-from kmec.label.rule_evidence import rule_evidence
+from kmec.label.classification import classification_of
 from kmec.label.rules import InvalidRules, load_rules
 from kmec.pipelines.row_text import row_lines
 from kmec.pipelines.text_streams import use_utf8_streams
@@ -56,8 +56,7 @@ class FilingsFound:
 def _row(document: Document, label: Label | None, categories: CategorySet) -> ResultRow:
     if label is None:
         return ResultRow(document)
-    return ResultRow(document, Classification(label.labeler, label.category, categories.get(label.category).name,
-                                              rule_evidence(document.title, label, categories)))
+    return ResultRow(document, classification_of(document.title, label, categories))
 
 
 def find_filings(settings: Settings, query: FilingQuery, max_rows: int = ROWS_SHOWN_BY_DEFAULT) -> FilingsFound:

@@ -4,7 +4,7 @@ from kmec.domain.document import Document
 from kmec.domain.evidence import Evidence
 from kmec.domain.result_row import Classification, ResultRow
 from kmec.domain.tags import Tag
-from kmec.pipelines.row_text import row_lines
+from kmec.pipelines.row_text import classification_lines, row_lines
 
 # 아래 값은 모두 시험용으로 지어낸 것이다.
 LINK = "https://news.example.invalid/1"
@@ -72,3 +72,30 @@ def test_evidence_without_words_or_phrases_has_only_the_reason():
     row = ResultRow(FILING, Classification("rule:v1", "other", "기타", Evidence("낱말이 없습니다.")))
     assert row_lines(row)[1:3] == ["  분류: 기타 (other), 붙인 쪽 rule:v1", "  이유: 낱말이 없습니다."]
     assert len(row_lines(row)) == 4
+
+
+# ── 분류 하나만 글로 ──────────────────────────────────────────────────────────
+
+def test_a_classification_alone_becomes_the_same_lines_as_in_a_row():
+    assert classification_lines(EVENT) == [
+        "  분류: 수주·공급계약 (contract), 붙인 쪽 llm:fake-model-1b:p2",
+        "  근거 문구: HBM 대량 수주",
+        "  이유: 수주했다는 제목입니다.",
+    ]
+    assert classification_lines(EVENT) == row_lines(ResultRow(FILING, EVENT))[1:-1]
+
+
+def test_no_classification_is_said_in_one_line():
+    assert classification_lines(None) == ["  분류: 아직 붙지 않음"]
+
+
+def test_terms_and_notes_of_a_classification_get_their_own_lines():
+    by_rule = Classification("rule:v1", "financing", "증자·감자·사채",
+                             Evidence("낱말 때문입니다.", terms=("유상증자", "사채"), notes=("첫째 말", "둘째 말")))
+    assert classification_lines(by_rule) == [
+        "  분류: 증자·감자·사채 (financing), 붙인 쪽 rule:v1",
+        "  근거 낱말: 유상증자, 사채",
+        "  이유: 낱말 때문입니다.",
+        "  덧붙이는 말: 첫째 말",
+        "  덧붙이는 말: 둘째 말",
+    ]

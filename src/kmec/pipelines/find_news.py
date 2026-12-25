@@ -25,26 +25,18 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from kmec.domain.categories import (
-    PARSE_FAIL,
-    PARSE_FAIL_NAME,
-    CategorySet,
-    InvalidCategories,
-    NotACategory,
-    category_key_of,
-    load_categories,
-)
+from kmec.domain.categories import CategorySet, InvalidCategories, NotACategory, category_key_of, load_categories
 from kmec.domain.document import Document
 from kmec.domain.label import Label
 from kmec.domain.news_query import InvalidDayRange, NewsQuery, days_between
 from kmec.domain.news_search import search
 from kmec.domain.relation import by_code, is_direct
-from kmec.domain.result_row import Classification, ResultRow
+from kmec.domain.result_row import ResultRow
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
 from kmec.domain.stocks import InvalidStocks, NotAListedStock, Stock, listed_stock, load_stocks
 from kmec.domain.tags import InvalidTags, Tag, TagSet, load_tags
+from kmec.label.classification import classification_of
 from kmec.label.llm import labeler_name
-from kmec.label.llm_evidence import llm_evidence
 from kmec.label.tag_llm import tagger_name
 from kmec.pipelines.row_text import NEWS_SOURCE, row_lines
 from kmec.pipelines.text_streams import use_utf8_streams
@@ -76,16 +68,9 @@ class NewsFound:
         return self.checked == 0 and bool(self.without_tags or self.without_event)
 
 
-def _classification(title: str, label: Label | None, categories: CategorySet) -> Classification | None:
-    if label is None:
-        return None
-    name = PARSE_FAIL_NAME if label.category == PARSE_FAIL else categories.get(label.category).name
-    return Classification(label.labeler, label.category, name, llm_evidence(title, label, categories))
-
-
 def _row(document: Document, label: Label | None, tags: frozenset[Tag] | None, listed: Mapping[str, Stock],
          categories: CategorySet) -> ResultRow:
-    return ResultRow(document, _classification(document.title, label, categories),
+    return ResultRow(document, None if label is None else classification_of(document.title, label, categories),
                      tags=None if tags is None else tuple(sorted(tags)),
                      is_company_named=is_direct(document, listed))
 

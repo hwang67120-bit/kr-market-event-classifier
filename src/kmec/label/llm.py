@@ -182,7 +182,10 @@ class LlmLabeler:
         self._kept_answer_chars = MAX_EXPLAINED_ANSWER_CHARS if prompt.explains else MAX_EVIDENCE_CHARS
 
     def label(self, document: Document) -> Label:
-        answer = self.client.answer(self._system, self.prompt.user_text(document.title),
-                                    self._answer_shape)
-        return Label(document.doc_id, self.labeler, read_answer(answer, self.categories),
+        return self.label_title(document.doc_id, document.title)
+
+    def label_title(self, doc_id: str, title: str) -> Label:
+        """제목 하나를 물어 라벨을 만든다. 저장된 문서가 아닌 제목도 물을 수 있게 문서 번호를 따로 받는다."""
+        answer = self.client.answer(self._system, self.prompt.user_text(title), self._answer_shape)
+        return Label(doc_id, self.labeler, read_answer(answer, self.categories),
                      self.categories.version, evidence=answer[:self._kept_answer_chars])

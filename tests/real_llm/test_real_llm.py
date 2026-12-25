@@ -17,6 +17,7 @@ from kmec.domain.document import Document
 from kmec.label.llm import EVIDENCE_FIELD, REASON_FIELD
 from kmec.label.llm_evidence import JUDGMENT_WORDS, llm_evidence
 from kmec.pipelines import label_llm as label_llm_pipeline
+from kmec.pipelines.classify_title import open_title_classifier
 from kmec.pipelines.label_llm import make_llm_labeler
 from kmec.serve import app as app_module
 from kmec.serve.app import create_app
@@ -89,6 +90,28 @@ def test_the_command_labels_filings_through_the_real_server(settings, filings, c
     finally:
         conn.close()
     assert all(label.category in categories.keys and label.category != PARSE_FAIL for label in stored)
+
+
+# ── 제목 분류 도구가 진짜 모델에 묻기 ─────────────────────────────────────────
+
+def test_the_title_tool_gets_the_same_category_from_the_rules_and_the_real_model(settings):
+    classifier = open_title_classifier(settings)
+    for title, expected in CLEAR_TITLES.items():
+        classified = classifier.classify(title)
+        assert classified.llm_stop_reason is None
+        assert (classified.by_rule.category, classified.by_llm.category) == (expected, expected), title
+        assert classified.sides_agree is True
+    assert not settings.db_file.exists()                    # 저장하지 않는다. 자료 파일도 만들지 않는다
+
+
+def test_the_title_tool_shows_evidence_from_the_title_with_the_second_prompt(second_prompt_settings):
+    classifier = open_title_classifier(second_prompt_settings)
+    for title, expected in CLEAR_TITLES.items():
+        by_llm = classifier.classify(title).by_llm
+        assert by_llm.category == expected, title
+        assert by_llm.labeler.endswith(":p2")
+        assert all(phrase in title for phrase in by_llm.evidence.phrases)
+        assert by_llm.evidence.reason and not any(word in by_llm.evidence.reason for word in JUDGMENT_WORDS)
 
 
 # ── 화면의 단추가 진짜 모델에 묻기 ────────────────────────────────────────────

@@ -14,7 +14,6 @@ from datetime import datetime, timezone
 
 from kmec.domain.categories import CategorySet, load_categories
 from kmec.domain.document import Document
-from kmec.domain.label import Label
 from kmec.domain.settings import Settings, find_config_dir, load_settings
 from kmec.label.rules import RuleSet, load_rules
 from kmec.pipelines.text_streams import use_utf8_streams
@@ -48,9 +47,7 @@ def _count_for_every_category(conn: sqlite3.Connection, labeler: str,
 def _label_one_filing(conn: sqlite3.Connection, document: Document, rules: RuleSet,
                       created_at: datetime, run_id: int) -> bool:
     """공시 한 건에 규칙 라벨을 붙인다. 새로 붙였으면 True, 같은 라벨이 이미 있었으면 False."""
-    match = rules.match(document.title)
-    label = Label(document.doc_id, rules.labeler, match.category, rules.category_version,
-                  evidence=match.keyword)
+    label = rules.label_title(document.doc_id, document.title)
     try:
         return add_label(conn, label, created_at, run_id)
     except Conflict as error:

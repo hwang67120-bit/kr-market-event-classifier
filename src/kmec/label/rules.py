@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kmec.domain.categories import CategorySet
+from kmec.domain.label import Label
 
 
 RULE_LABELER_PREFIX = "rule:"   # 규칙이 붙인 라벨의 라벨러 이름은 이렇게 시작한다
@@ -50,6 +51,11 @@ class RuleSet:
                 if keyword in squeezed:
                     return RuleMatch(rule.category, keyword)
         return RuleMatch(self.fallback, None)
+
+    def label_title(self, doc_id: str, title: str) -> Label:
+        """제목 하나에 붙는 규칙 라벨. 근거 자리에는 걸린 낱말을 적는다."""
+        match = self.match(title)
+        return Label(doc_id, self.labeler, match.category, self.category_version, evidence=match.keyword)
 
 
 def remove_spaces(text: str) -> str:

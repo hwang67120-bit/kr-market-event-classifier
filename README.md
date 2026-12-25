@@ -44,7 +44,7 @@ python -m venv .venv
 
 MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
-다음에 만들 것은 "말로 묻는 화면"입니다(2026-12-25에 방향을 고침). 말을 적으면 공시·뉴스 도우미가 찾기, 분류, 설명 가운데 할 일을 스스로 골라 하고, 한 일과 근거를 답에 보여 줍니다. **화면은 아직 만들지 않았습니다.** 도우미가 쓸 도구 넷 가운데 둘(공시 찾기, 뉴스 찾기)만 명령으로 돌려 볼 수 있습니다(아래 "실행"). 계획은 [docs/design.md](docs/design.md) 27번에 있습니다.
+다음에 만들 것은 "말로 묻는 화면"입니다(2026-12-25에 방향을 고침). 말을 적으면 공시·뉴스 도우미가 찾기, 분류, 설명 가운데 할 일을 스스로 골라 하고, 한 일과 근거를 답에 보여 줍니다. **화면은 아직 만들지 않았습니다.** 도우미가 쓸 도구 넷 가운데 셋(공시 찾기, 뉴스 찾기, 제목 분류)을 명령으로 돌려 볼 수 있습니다(아래 "실행"). 계획은 [docs/design.md](docs/design.md) 27번에 있습니다.
 
 결정한 것과 버린 것은 [docs/decisions.md](docs/decisions.md)에 날짜와 함께 적습니다.
 
@@ -172,6 +172,10 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 # 뉴스 찾기: 저장된 뉴스 제목에서 조건(종목, 날짜, 태그, 사건의 종류)에 모두 맞는 것을 보기 (자료는 읽기만 함. 뉴스를 받아 둔 DB가 있어야 함)
 .venv\Scripts\python.exe -m kmec.pipelines.find_news --stock 삼성전자 --limit 5
 .venv\Scripts\python.exe -m kmec.pipelines.find_news --tag 반도체/HBM --event 수주·공급계약
+
+# 제목 분류: 적어 넣은 제목에 규칙과 LLM이 각각 범주와 근거를 붙여 보여 줌 (저장하지 않음. --rule-only 면 Ollama 없이 돎)
+.venv\Scripts\python.exe -m kmec.pipelines.classify_title "주요사항보고서(유상증자결정)"
+.venv\Scripts\python.exe -m kmec.pipelines.classify_title --rule-only "단일판매ㆍ공급계약체결"
 
 # 견본 공시 20건에 LLM 라벨 붙이기 (Ollama가 켜져 있어야 함. 아래 설명 참고)
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20

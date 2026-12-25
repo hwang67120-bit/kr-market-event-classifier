@@ -1,6 +1,7 @@
 import pytest
 
 from kmec.domain.categories import Category, CategorySet
+from kmec.domain.label import Label
 from kmec.label.rules import InvalidRules, RuleMatch, load_rules, remove_spaces
 
 # 시험용으로 지어낸 작은 범주 목록과 규칙이다.
@@ -105,3 +106,20 @@ def test_a_file_without_rules_is_refused(tmp_path):
         load_rules(write_rules(tmp_path, "version = 1\ncategory_version = 3\n"), CATEGORIES)
     with pytest.raises(InvalidRules):
         load_rules(write_rules(tmp_path, 'version = 1\ncategory_version = 3\nrule = "x"\n'), CATEGORIES)
+
+
+# ── 제목 하나의 라벨 ──────────────────────────────────────────────────────────
+
+def test_a_title_gets_a_label_with_the_matched_keyword_as_its_evidence(rules):
+    assert rules.label_title("dart:1", "제3자배정 유상증자 결정") == Label("dart:1", "rule:v2", "financing", 3, "유상증자")
+    assert rules.label_title("typed", "손해배상청구 소송 제기") == Label("typed", "rule:v2", "legal", 3, "소송")
+
+
+def test_a_title_without_any_keyword_gets_the_fallback_and_no_evidence(rules):
+    assert rules.label_title("dart:2", "기업설명회 개최") == Label("dart:2", "rule:v2", "other", 3, None)
+
+
+def test_the_label_of_a_title_is_what_match_finds(rules):
+    for title in ["전환사채 발행 뒤 소송", "유 상 증 자", "아무 낱말도 없음"]:
+        match, made = rules.match(title), rules.label_title("dart:3", title)
+        assert (made.category, made.evidence) == (match.category, match.keyword)
