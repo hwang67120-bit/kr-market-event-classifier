@@ -12,6 +12,8 @@ from kmec.domain.explanations import (
     NOT_CHECKED,
     NOT_NEEDED,
     PARTIAL,
+    SOURCE_CHECK_NAMES,
+    SOURCE_CHECKS,
     Explanation,
     InvalidExplanations,
     Source,
@@ -203,3 +205,16 @@ def test_a_file_of_the_wrong_shape_is_rejected(tmp_path, old, new):
 def test_a_file_without_explanations_is_rejected(tmp_path):
     with pytest.raises(InvalidExplanations, match="하나 이상"):
         load(tmp_path, "version = 1\ncategory_version = 3\nsources_read_on = 2026-12-23\n")
+
+
+def test_every_source_check_has_its_own_words_for_people():
+    assert set(SOURCE_CHECK_NAMES) == set(SOURCE_CHECKS)
+    assert len(set(SOURCE_CHECK_NAMES.values())) == len(SOURCE_CHECKS)
+    assert all(name.strip() for name in SOURCE_CHECK_NAMES.values())
+
+
+def test_the_words_for_each_source_check_say_what_was_read_and_what_was_not():
+    assert SOURCE_CHECK_NAMES[FULL] == "설명의 내용을 모두 공식 출처에서 읽음"
+    assert SOURCE_CHECK_NAMES[PARTIAL] == "일부만 공식 출처에서 읽음"
+    assert SOURCE_CHECK_NAMES[NOT_CHECKED] == "공식 출처에서 확인하지 못함"
+    assert SOURCE_CHECK_NAMES[NOT_NEEDED] == "이 프로젝트가 정한 범주라 공식 정의가 없음"

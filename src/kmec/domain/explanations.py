@@ -25,6 +25,12 @@ PARTIAL = "partial"          # 일부만 공식 출처에서 읽었다. 무엇�
 NOT_CHECKED = "none"         # 공식 출처에서 확인하지 못했다
 NOT_NEEDED = "not_needed"    # 이 프로젝트가 정한 범주라 공식 정의가 없다
 SOURCE_CHECKS = (FULL, PARTIAL, NOT_CHECKED, NOT_NEEDED)
+SOURCE_CHECK_NAMES = {       # 사람에게 보여 줄 말
+    FULL: "설명의 내용을 모두 공식 출처에서 읽음",
+    PARTIAL: "일부만 공식 출처에서 읽음",
+    NOT_CHECKED: "공식 출처에서 확인하지 못함",
+    NOT_NEEDED: "이 프로젝트가 정한 범주라 공식 정의가 없음",
+}
 
 # 설명에 쓰지 않는 낱말. 설명은 뜻만 풀고, 사라거나 팔라거나 값이 어떻게 된다는 말은 하지 않는다.
 # "주가"는 넣지 않았다. "주요주주가"처럼 다른 말 안에 들어 있어서 멀쩡한 설명이 막힌다.
