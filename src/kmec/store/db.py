@@ -162,6 +162,25 @@ def connect(db_file: Path) -> sqlite3.Connection:
     return conn
 
 
+def open_for_reading(db_file: Path) -> sqlite3.Connection:
+    """DB를 읽기만 하려고 연다. 파일을 만들지 않고, 표 구성도 새 판으로 올리지 않는다. 쓰려 하면 오류가 난다.
+
+    옛 판의 파일도 그대로 연다. 표 구성을 바꿀 때 있던 표는 고치지 않으므로, 옛 판에 있는 표는 지금 코드로 읽을 수 있다.
+    옛 판에 없는 표를 읽으려 하면 sqlite3.OperationalError 가 난다.
+    파일이 없으면 FileNotFoundError, 표가 없는 파일이거나 이 코드보다 새 판이면 SchemaMismatch.
+    """
+    db_file = Path(db_file)
+    if not db_file.is_file():
+        raise FileNotFoundError(f"DB 파일이 없습니다: {db_file}")
+    conn = sqlite3.connect(f"{db_file.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if not 1 <= version <= SCHEMA_VERSION:
+        conn.close()
+        raise SchemaMismatch(f"DB의 표 구성 판이 {version}인데 이 코드는 1~{SCHEMA_VERSION}판을 읽습니다")
+    return conn
+
+
 def _init_schema(conn: sqlite3.Connection) -> None:
     """표 구성을 지금 판으로 맞춘다. 빈 파일이면 모든 판의 표를, 옛 판이면 그 뒤 판의 표만 만든다."""
     version = conn.execute("PRAGMA user_version").fetchone()[0]

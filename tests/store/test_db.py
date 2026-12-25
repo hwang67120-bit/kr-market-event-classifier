@@ -24,6 +24,7 @@ from kmec.store.db import (
     get_document,
     iter_documents,
     latest_documents,
+    open_for_reading,
     release_excluded,
     transaction,
 )
@@ -503,3 +504,78 @@ def test_each_document_gets_its_own_address(conn):
         first_article.doc_id: first_link,
         second_article.doc_id: second_link,
     }
+
+
+# ── 읽기만 하려고 열기 ────────────────────────────────────────────────────────
+
+def file_bytes(path) -> bytes:
+    return path.read_bytes()
+
+
+def test_open_for_reading_reads_what_was_stored(tmp_path):
+    writer = connect(tmp_path / "kmec.db")
+    add_document(writer, DART, "20260102000001")
+    writer.close()
+    reader = open_for_reading(tmp_path / "kmec.db")
+    assert get_document(reader, DART.doc_id) == DART
+    reader.close()
+
+
+def test_open_for_reading_does_not_make_a_missing_file(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        open_for_reading(tmp_path / "없는 폴더" / "kmec.db")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_open_for_reading_refuses_to_write(tmp_path):
+    connect(tmp_path / "kmec.db").close()
+    reader = open_for_reading(tmp_path / "kmec.db")
+    with pytest.raises(sqlite3.OperationalError):
+        add_document(reader, DART, "20260102000001")
+    reader.close()
+
+
+@pytest.mark.parametrize("version", range(1, SCHEMA_VERSION))
+def test_open_for_reading_leaves_an_older_file_at_its_version(tmp_path, version):
+    """connect는 옛 판의 파일을 새 판으로 올린다. 읽기만 하려고 열 때는 올리지 않는다."""
+    path = tmp_path / "kmec.db"
+    make_file_of_version(path, version)
+    before = file_bytes(path)
+    reader = open_for_reading(path)
+    assert reader.execute("PRAGMA user_version").fetchone()[0] == version
+    assert list(iter_documents(reader)) == []
+    reader.close()
+    assert file_bytes(path) == before
+
+
+def test_open_for_reading_opens_a_file_of_the_current_version(tmp_path):
+    connect(tmp_path / "kmec.db").close()
+    reader = open_for_reading(tmp_path / "kmec.db")
+    assert reader.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    reader.close()
+
+
+@pytest.mark.parametrize("version", [0, SCHEMA_VERSION + 1])
+def test_open_for_reading_refuses_an_empty_or_newer_file(tmp_path, version):
+    path = tmp_path / "kmec.db"
+    other = sqlite3.connect(path)
+    other.execute("CREATE TABLE something (x)")
+    other.execute(f"PRAGMA user_version = {version}")
+    other.close()
+    with pytest.raises(SchemaMismatch):
+        open_for_reading(path)
+
+
+def test_open_for_reading_works_in_a_folder_with_spaces_and_korean(tmp_path):
+    folder = tmp_path / "자료 폴더 100%"
+    connect(folder / "kmec.db").close()
+    open_for_reading(folder / "kmec.db").close()
+
+
+def test_open_for_reading_gives_rows_by_column_name(tmp_path):
+    writer = connect(tmp_path / "kmec.db")
+    add_document(writer, DART, "20260102000001")
+    writer.close()
+    reader = open_for_reading(tmp_path / "kmec.db")
+    assert reader.execute("SELECT * FROM document").fetchone()["title"] == DART.title
+    reader.close()

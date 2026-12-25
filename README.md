@@ -44,7 +44,7 @@ python -m venv .venv
 
 MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
-다음에 만들 것은 "말로 묻는 화면"입니다(2026-12-25에 방향을 고침). 말을 적으면 공시·뉴스 도우미가 찾기, 분류, 설명 가운데 할 일을 스스로 골라 하고, 한 일과 근거를 답에 보여 줍니다. **아직 만들지 않았습니다.** 계획은 [docs/design.md](docs/design.md) 27번에 있습니다.
+다음에 만들 것은 "말로 묻는 화면"입니다(2026-12-25에 방향을 고침). 말을 적으면 공시·뉴스 도우미가 찾기, 분류, 설명 가운데 할 일을 스스로 골라 하고, 한 일과 근거를 답에 보여 줍니다. **화면은 아직 만들지 않았습니다.** 도우미가 쓸 도구 넷 가운데 첫째(공시 찾기)만 명령으로 돌려 볼 수 있습니다(아래 "실행"). 계획은 [docs/design.md](docs/design.md) 27번에 있습니다.
 
 결정한 것과 버린 것은 [docs/decisions.md](docs/decisions.md)에 날짜와 함께 적습니다.
 
@@ -164,6 +164,10 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 
 # 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
 .venv\Scripts\python.exe -m kmec.pipelines.label_rules
+
+# 공시 찾기: 저장된 공시에서 조건(회사, 날짜, 범주)에 모두 맞는 것을 분류 근거, 원문 주소와 함께 보기 (자료는 읽기만 함)
+.venv\Scripts\python.exe -m kmec.pipelines.find_filings --demo --company 가나전자
+.venv\Scripts\python.exe -m kmec.pipelines.find_filings --demo --category 배당·자사주 --from 2026-12-08 --to 2026-12-11
 
 # 견본 공시 20건에 LLM 라벨 붙이기 (Ollama가 켜져 있어야 함. 아래 설명 참고)
 .venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20

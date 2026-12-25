@@ -13,6 +13,7 @@ from kmec.store.labels import (
     count_agreement,
     count_documents_without_label,
     count_labels_by_category,
+    documents_with_label,
     documents_without_label,
     get_label,
     labels_by_document,
@@ -256,3 +257,50 @@ def test_latest_labeled_documents_carry_the_source_address(conn, documents):
     add_label(conn, label_for(documents[1], "financing", "유상증자"), NOW)
     (found,) = latest_labeled_documents(conn, RULE, "dart", 10)
     assert found.document.source_url == "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260102000002"
+
+
+# ── 문서와 라벨을 함께 읽기 ───────────────────────────────────────────────────
+
+def test_documents_with_label_gives_every_document_and_none_where_there_is_no_label(conn, documents):
+    labeled = label_for(documents[0], "financing", "유상증자")
+    add_label(conn, labeled, NOW)
+    found = documents_with_label(conn, RULE, "dart")
+    assert len(found) == len(documents)
+    assert dict((document.doc_id, label) for document, label in found) == {
+        documents[0].doc_id: labeled, documents[1].doc_id: None, documents[2].doc_id: None,
+        documents[3].doc_id: None, documents[4].doc_id: None}
+
+
+def test_documents_with_label_takes_only_that_labelers_label(conn, documents):
+    add_label(conn, label_for(documents[0], "financing", "유상증자"), NOW)
+    add_label(conn, label_for(documents[0], "other", labeler=LLM), NOW)
+    add_label(conn, label_for(documents[1], "contract", labeler=LLM), NOW)
+    by_rule = dict((document.doc_id, label) for document, label in documents_with_label(conn, RULE, "dart"))
+    by_llm = dict((document.doc_id, label) for document, label in documents_with_label(conn, LLM, "dart"))
+    assert by_rule[documents[0].doc_id].category == "financing" and by_rule[documents[1].doc_id] is None
+    assert by_llm[documents[0].doc_id].category == "other" and by_llm[documents[1].doc_id].category == "contract"
+    assert len(by_rule) == len(by_llm) == len(documents)       # 라벨이 여럿이어도 문서는 한 번씩만 나온다
+
+
+def test_documents_with_label_takes_only_that_source(conn, documents):
+    link = "https://news.example.com/1"
+    article = Document(news_doc_id("000001", link), "news", "000001", "가나다전자", "가나다전자 새 소식",
+                       date(2026, 1, 3))
+    add_document(conn, article, f"000001:{link}")
+    assert [document.doc_id for document, _ in documents_with_label(conn, RULE, "news")] == [article.doc_id]
+    assert article.doc_id not in [document.doc_id for document, _ in documents_with_label(conn, RULE, "dart")]
+
+
+def test_documents_with_label_come_newest_first(conn):
+    days = [date(2026, 1, 5), date(2026, 1, 7), date(2026, 1, 6)]
+    for number, day in enumerate(days, 1):
+        add_document(conn, replace(filing(number, "사업보고서"), pub_date=day), f"2026010200000{number}")
+    add_document(conn, replace(filing(9, "분기보고서"), pub_date=date(2026, 1, 7)), "20260102000009")
+    found = documents_with_label(conn, RULE, "dart")
+    assert [(document.pub_date.day, document.doc_id[-1]) for document, _ in found] == [
+        (7, "9"), (7, "2"), (6, "3"), (5, "1")]    # 같은 날이면 문서 번호가 큰 것부터
+
+
+def test_documents_with_label_carry_the_source_address(conn, documents):
+    found = dict((document.doc_id, document) for document, _ in documents_with_label(conn, RULE, "dart"))
+    assert found[documents[1].doc_id].source_url == "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260102000002"

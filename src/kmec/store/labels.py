@@ -96,6 +96,19 @@ def latest_labeled_documents(conn: sqlite3.Connection, labeler: str, source: str
     return [LabeledDocument(document_from_row(row), _to_label(row)) for row in rows]
 
 
+def documents_with_label(conn: sqlite3.Connection, labeler: str,
+                         source: str) -> list[tuple[Document, Label | None]]:
+    """그 출처의 문서를 새 것부터, 그 라벨러가 붙인 라벨과 함께 돌려준다. 라벨이 없는 문서는 라벨 자리가 None이다."""
+    rows = conn.execute(
+        "SELECT document.*, label.labeler, label.category, label.category_version, label.evidence"
+        " FROM document LEFT JOIN label ON label.doc_id = document.doc_id AND label.labeler = ?"
+        " WHERE document.source = ?"
+        " ORDER BY document.pub_date DESC, document.pub_time DESC, document.doc_id DESC",
+        (labeler, source),
+    )
+    return [(document_from_row(row), _to_label(row) if row["labeler"] is not None else None) for row in rows]
+
+
 _WITHOUT_LABEL = (" FROM document WHERE source = ? AND NOT EXISTS"
                   " (SELECT 1 FROM label WHERE label.doc_id = document.doc_id AND label.labeler = ?)")
 
