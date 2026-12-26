@@ -110,7 +110,7 @@ def _share(value: float | None) -> str:
     return "없음" if value is None else f"{value:.2f}"
 
 
-def _counts_text(counts: Counts) -> str:
+def counts_text(counts: Counts) -> str:
     return (f"정밀도 {_share(counts.precision)}, 재현율 {_share(counts.recall)}, F1 {_share(counts.f1)} "
             f"(맞음 {counts.hit}, 놓침 {counts.missed}, 틀림 {counts.wrong})")
 
@@ -121,8 +121,8 @@ def _print_method(runs: Sequence[MethodRun]) -> None:
     print(f"{TAG} 방식 {first.method} ({METHOD_NAMES[first.method]})")
     for number, run in enumerate(runs, start=1):
         score = run.score
-        print(f"{TAG}   {number}번째: 상위 태그 {_counts_text(score.upper)}")
-        print(f"{TAG}           세부 태그 {_counts_text(score.detail)}")
+        print(f"{TAG}   {number}번째: 상위 태그 {counts_text(score.upper)}")
+        print(f"{TAG}           세부 태그 {counts_text(score.detail)}")
         print(f"{TAG}           찾아야 할 제목 {score.titles_to_find}개 중 놓친 제목 {score.titles_missed}개, "
               f"잘못 끌어온 제목 {score.titles_wrong}개 (전체 {titles}개)")
         print(f"{TAG}           제목당 {run.seconds / titles:.2f}초, 물은 횟수 {run.questions / titles:.2f}번, "
@@ -132,7 +132,7 @@ def _print_method(runs: Sequence[MethodRun]) -> None:
         print(f"{TAG}   두 번 잰 결과가 같은 제목: {same:.1%}")
 
 
-def _counts_record(counts: Counts) -> dict:
+def counts_record(counts: Counts) -> dict:
     return {"hit": counts.hit, "missed": counts.missed, "wrong": counts.wrong,
             "precision": counts.precision, "recall": counts.recall, "f1": counts.f1}
 
@@ -142,7 +142,7 @@ def _run_record(run: MethodRun) -> dict:
     return {
         "method": run.method, "seconds": round(run.seconds, 2), "questions": run.questions,
         "unread_answers": run.unread_answers,
-        "upper": _counts_record(score.upper), "detail": _counts_record(score.detail),
+        "upper": counts_record(score.upper), "detail": counts_record(score.detail),
         "titles": score.titles, "titles_to_find": score.titles_to_find,
         "titles_missed": score.titles_missed, "titles_wrong": score.titles_wrong,
         "tags": {doc_id: sorted(str(tag) for tag in tags) for doc_id, tags in run.tags_by_doc.items()},
@@ -184,12 +184,12 @@ def _print_events(run: EventRun, categories: CategorySet, titles: int) -> None:
         counts = run.by_category.get(key)
         if counts is not None:
             name = categories.get(key).name if key in categories else "답을 읽지 못함"
-            print(f"{TAG}   {name}: {_counts_text(counts)}")
+            print(f"{TAG}   {name}: {counts_text(counts)}")
 
 
 def _event_record(run: EventRun) -> dict:
     return {"labeler": run.labeler, "right": run.right,
-            "by_category": {key: _counts_record(counts) for key, counts in run.by_category.items()},
+            "by_category": {key: counts_record(counts) for key, counts in run.by_category.items()},
             "categories": run.category_by_doc}
 
 

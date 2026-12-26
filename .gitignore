@@ -24,6 +24,7 @@ artifacts/
 
 # 파이썬
 .venv/
+.venv-train/     # 미세 조정에만 쓰는 실행 환경 (docs/design.md 29번)
 __pycache__/
 *.pyc
 .pytest_cache/
