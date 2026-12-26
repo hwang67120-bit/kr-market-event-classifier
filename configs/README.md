@@ -18,5 +18,6 @@
 - 견본 공시(`demo_filings.toml`)도 여기에 둡니다. 인증키 없이 한 바퀴를 돌려 볼 때 쓰는, 지어낸 공시 목록입니다.
 - 프롬프트(LLM에게 주는 지시문)는 `prompts/`에 판 번호를 붙여 둡니다. 고칠 때는 새 판의 파일을 만들고 `base.toml`의 `prompt_version`을 올립니다. 테마 가르기의 프롬프트(`theme_bucket_p1.toml`, `theme_yes_no_p1.toml`)는 `base.toml`의 `[theme]`에 있는 판 번호를 올립니다. 태그 붙이기의 프롬프트(`tag_p1.toml`)는 `[tags]`의 판 번호를 올립니다. 이 파일 하나에 물음 셋(하나 고르기, 모두 고르기, 예/아니오)의 글이 들어 있습니다. 도구 고르기의 프롬프트(`helper_p1.toml`, `helper_p2.toml`)는 `[helper]`의 판 번호를 올립니다. 지금은 2판을 씁니다.
 - `base.toml`의 `[helper]`에는 공시·뉴스 도우미의 값이 있습니다: 프롬프트 판, 말 하나에 쓰는 도구 수, 보여 주는 줄 수, 프로그램을 한 번 띄운 동안의 네이버 요청 수 상한(`max_news_requests`)과 DART 요청 수 상한(`max_filing_requests`), 회사를 말하지 않고 공시를 물을 때 받는 쪽 수(`max_filing_pages`).
+- `base.toml`의 `[market_index]`에는 지수 보기의 값이 있습니다: 요청 간격, 시간 제한, 시도 횟수, 볼 수 있는 지수의 이름(자료의 지수 이름과 글자가 같아야 함), 프로그램을 한 번 띄운 동안의 요청 수 상한. 지수 이름은 진짜 답을 받아 보기 전에 적은 것입니다.
 - 올리지 않는 것: 컴퓨터마다 다른 값은 `configs/local.toml`에 둡니다 (`.gitignore`에 있음).
 - 비밀 값은 여기에 두지 않고 환경 변수로만 씁니다 (`.env.example` 참고).

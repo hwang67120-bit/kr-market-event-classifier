@@ -11,17 +11,22 @@ from collections.abc import Callable
 from typing import TypeVar
 
 USER_AGENT = "kmec-collector"
+MAX_ERROR_BODY_BYTES = 4000
 
 T = TypeVar("T")
 
 
 class HttpError(RuntimeError):
-    """요청이 실패했다. retryable이면 잠시 뒤 다시 해 볼 만한 실패다."""
+    """요청이 실패했다. retryable이면 잠시 뒤 다시 해 볼 만한 실패다.
 
-    def __init__(self, message: str, *, status: int | None = None, retryable: bool = False):
+    body는 오류 응답에 딸려 온 글의 앞부분이다 (없으면 빈 것). 오류 코드를 읽는 데만 쓰고, 오류 글에는 넣지 않는다.
+    """
+
+    def __init__(self, message: str, *, status: int | None = None, retryable: bool = False, body: bytes = b""):
         super().__init__(message)
         self.status = status
         self.retryable = retryable
+        self.body = body
 
 
 def get_bytes(url: str, params: dict[str, str], timeout: float,
@@ -40,7 +45,7 @@ def get_bytes(url: str, params: dict[str, str], timeout: float,
             body = response.read() if max_bytes is None else response.read(max_bytes + 1)
     except urllib.error.HTTPError as error:
         failure = HttpError(f"{url} 응답 코드 {error.code}", status=error.code,
-                            retryable=error.code >= 500 or error.code == 429)
+                            retryable=error.code >= 500 or error.code == 429, body=_error_body(error))
     except (urllib.error.URLError, TimeoutError, OSError) as error:
         failure = HttpError(f"{url} 연결 실패 ({type(error).__name__})", retryable=True)
     if failure is not None:
@@ -48,6 +53,14 @@ def get_bytes(url: str, params: dict[str, str], timeout: float,
     if max_bytes is not None and len(body) > max_bytes:
         raise HttpError(f"{url} 응답이 너무 큽니다 ({max_bytes}바이트를 넘음)")
     return body
+
+
+def _error_body(error: urllib.error.HTTPError) -> bytes:
+    """오류 응답에 딸려 온 글의 앞부분. 읽지 못하면 빈 것."""
+    try:
+        return error.read(MAX_ERROR_BODY_BYTES)
+    except (OSError, ValueError):
+        return b""
 
 
 def get_json(url: str, params: dict[str, str], timeout: float,

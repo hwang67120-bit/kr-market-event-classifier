@@ -65,6 +65,13 @@ max_filing_requests = 400
 [tags]
 prompt_version = 1
 method = "C"
+
+[market_index]
+min_interval_seconds = 1.0
+timeout_seconds = 30
+attempts = 3
+names = ["코스피", "코스닥"]
+max_requests = 100
 """
 
 
@@ -515,4 +522,58 @@ def test_out_of_range_helper_values_are_rejected(tmp_path, line):
 def test_the_helper_table_must_be_complete_and_exact(tmp_path, base):
     assert base != BASE
     with pytest.raises(InvalidSettings, match="helper"):
+        load_settings(make_configs(tmp_path, base=base))
+
+
+# ── 지수 ──────────────────────────────────────────────────────────────────────
+
+MARKET_INDEX_TABLE = """[market_index]
+min_interval_seconds = 1.0
+timeout_seconds = 30
+attempts = 3
+names = ["코스피", "코스닥"]
+max_requests = 100
+"""
+
+
+def test_market_index_settings_are_read(tmp_path):
+    assert MARKET_INDEX_TABLE in BASE
+    market_index = load_settings(make_configs(tmp_path)).market_index
+    assert (market_index.min_interval_seconds, market_index.timeout_seconds, market_index.attempts) == (1.0, 30, 3)
+    assert (market_index.names, market_index.max_requests) == (("코스피", "코스닥"), 100)
+
+
+def test_the_local_file_can_change_one_market_index_value(tmp_path):
+    settings = load_settings(make_configs(tmp_path, local='[market_index]\nnames = ["코스피 200"]\n'))
+    assert settings.market_index.names == ("코스피 200",) and settings.market_index.max_requests == 100
+
+
+@pytest.mark.parametrize("line", [
+    "min_interval_seconds = 0.5", "min_interval_seconds = 3600", "timeout_seconds = 1", "timeout_seconds = 600",
+    "attempts = 1", "attempts = 10", "max_requests = 1", "max_requests = 1000", 'names = ["코스피"]',
+])
+def test_market_index_values_at_the_edges_are_accepted(tmp_path, line):
+    load_settings(make_configs(tmp_path, local=f"[market_index]\n{line}\n"))
+
+
+@pytest.mark.parametrize("line", [
+    "min_interval_seconds = 0.49", "min_interval_seconds = 3601", 'min_interval_seconds = "1"',
+    "timeout_seconds = 0.9", "timeout_seconds = 601", "attempts = 0", "attempts = 11", "attempts = 1.5",
+    "max_requests = 0", "max_requests = 1001", "max_requests = true", "max_requests = 2.5",
+    "names = []", 'names = ["코스피", "코스피"]', 'names = [""]', 'names = [" 코스피"]', 'names = ["코스피 "]',
+    'names = "코스피"', "names = [1]",
+])
+def test_out_of_range_market_index_values_are_rejected(tmp_path, line):
+    with pytest.raises(InvalidSettings, match="market_index"):
+        load_settings(make_configs(tmp_path, local=f"[market_index]\n{line}\n"))
+
+
+@pytest.mark.parametrize("base", [
+    BASE.replace(MARKET_INDEX_TABLE, ""),                                          # [market_index] 없음
+    BASE.replace("max_requests = 100\n", ""),                                      # 항목 하나 빠짐
+    BASE.replace("max_requests = 100\n", "max_requests = 100\nextra = 1\n"),      # 모르는 항목
+])
+def test_the_market_index_table_must_be_complete_and_exact(tmp_path, base):
+    assert base != BASE
+    with pytest.raises(InvalidSettings, match="market_index"):
         load_settings(make_configs(tmp_path, base=base))

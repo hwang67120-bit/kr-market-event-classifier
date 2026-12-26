@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from kmec.collect.http import (
+    MAX_ERROR_BODY_BYTES,
     USER_AGENT,
     HttpError,
     RequestBudget,
@@ -151,6 +152,7 @@ def test_attempts_must_be_positive():
 # ── JSON 받기 (이 컴퓨터 안에 띄운 가짜 서버로 확인) ──────────────────────────
 
 RAW_BODY = bytes(range(256)) * 4     # 글이 아닌 바이트 1,024개
+REFUSAL_BODY = '{"까닭": "지어낸 거절", "returnReasonCode": "30"}'.encode("utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -170,6 +172,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, b"<html>maintenance</html>")
         elif self.path.startswith("/busy"):
             self._send(503, b"busy")
+        elif self.path.startswith("/refused"):
+            self._send(403, REFUSAL_BODY)
+        elif self.path.startswith("/longerror"):
+            self._send(400, b"x" * (MAX_ERROR_BODY_BYTES + 500))
         elif self.path.startswith("/toomany"):
             self._send(429, b"slow down")
         else:
@@ -300,3 +306,26 @@ def test_get_bytes_reports_http_errors_like_get_json(server):
         get_bytes(f"{server}/busy", {"key": "SECRETVALUE"}, timeout=5)
     assert (raised.value.status, raised.value.retryable) == (503, True)
     assert "SECRETVALUE" not in str(raised.value) and raised.value.__cause__ is None
+
+
+# ── 오류 응답에 딸려 온 글 ────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("get", [get_json, get_bytes])
+def test_an_http_error_carries_the_body_that_came_with_it_but_not_in_its_words(server, get):
+    with pytest.raises(HttpError) as caught:
+        get(f"{server}/refused", {"key": "SECRETVALUE"}, timeout=5)
+    assert caught.value.status == 403 and caught.value.body == REFUSAL_BODY
+    assert "returnReasonCode" not in str(caught.value) and "지어낸" not in str(caught.value)
+
+
+def test_only_the_start_of_a_long_error_body_is_kept(server):
+    with pytest.raises(HttpError) as caught:
+        get_bytes(f"{server}/longerror", {}, timeout=5)
+    assert caught.value.body == b"x" * MAX_ERROR_BODY_BYTES and MAX_ERROR_BODY_BYTES == 4000
+
+
+def test_an_error_that_is_not_an_http_error_has_an_empty_body():
+    assert HttpError("연결 실패").body == b""
+    with pytest.raises(HttpError) as caught:
+        get_bytes("http://127.0.0.1:9/none", {}, timeout=2)
+    assert caught.value.body == b""

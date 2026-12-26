@@ -193,6 +193,29 @@ class HelperSettings:
 
 
 @dataclass(frozen=True, slots=True)
+class MarketIndexSettings:
+    """지수(코스피, 코스닥)의 하루 값을 받을 때 쓰는 값 (docs/design.md 28번). 받은 값은 저장하지 않는다."""
+    min_interval_seconds: float
+    timeout_seconds: float
+    attempts: int
+    names: tuple[str, ...]    # 볼 수 있는 지수의 이름. 자료의 지수 이름과 글자가 같아야 한다
+    max_requests: int         # 프로그램을 한 번 띄운 동안 보낼 수 있는 요청 수의 상한
+
+    def __post_init__(self) -> None:
+        def number(name: str, low: float, high: float, whole: bool) -> None:
+            _require_number(self, "market_index", name, low, high, whole=whole)
+
+        number("min_interval_seconds", 0.5, 3600, whole=False)
+        number("timeout_seconds", 1, 600, whole=False)
+        number("attempts", 1, 10, whole=True)
+        number("max_requests", 1, 1000, whole=True)
+        names = self.names
+        if not names or len(set(names)) != len(names) or not all(name.strip() == name and name for name in names):
+            raise InvalidSettings(
+                f"market_index.names는 비어 있지 않은 이름을 겹치지 않게 적습니다: {names!r}")
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     config_dir: Path
     data_dir: Path
@@ -202,6 +225,7 @@ class Settings:
     theme: ThemeSettings
     tags: TagSettings
     helper: HelperSettings
+    market_index: MarketIndexSettings
 
     @property
     def repo_dir(self) -> Path:
@@ -384,6 +408,14 @@ def _helper_settings(table: object) -> HelperSettings:
     return HelperSettings(**_require_exact_names(table, HelperSettings, "helper"))
 
 
+def _market_index_settings(table: object) -> MarketIndexSettings:
+    table = _require_exact_names(table, MarketIndexSettings, "market_index")
+    names = table["names"]
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        raise InvalidSettings(f"market_index.names는 글자의 목록이어야 합니다: {names!r}")
+    return MarketIndexSettings(**{**table, "names": tuple(names)})
+
+
 def _naver_settings(table: object) -> NaverSettings:
     return NaverSettings(**_require_exact_names(table, NaverSettings, "naver"))
 
@@ -402,7 +434,7 @@ def load_settings(config_dir: Path) -> Settings:
     local_file = config_dir / "local.toml"
     if local_file.is_file():
         _merge_local(merged, _read(local_file))
-    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme", "tags", "helper"}
+    unknown = set(merged) - {"paths", "dart", "naver", "llm", "theme", "tags", "helper", "market_index"}
     if unknown:
         raise InvalidSettings(f"모르는 표가 있습니다: {sorted(unknown)}")
     try:
@@ -413,6 +445,7 @@ def load_settings(config_dir: Path) -> Settings:
         theme_table = merged["theme"]
         tags_table = merged["tags"]
         helper_table = merged["helper"]
+        market_index_table = merged["market_index"]
     except (KeyError, TypeError) as error:
         raise InvalidSettings(f"설정에 빠진 항목이 있습니다: {error}") from None
     if not isinstance(data_dir, str) or not data_dir.strip():
@@ -424,7 +457,8 @@ def load_settings(config_dir: Path) -> Settings:
     return Settings(config_dir=config_dir, data_dir=data_path.resolve(),
                     dart=_dart_settings(dart_table), naver=_naver_settings(naver_table),
                     llm=_llm_settings(llm_table), theme=_theme_settings(theme_table),
-                    tags=_tag_settings(tags_table), helper=_helper_settings(helper_table))
+                    tags=_tag_settings(tags_table), helper=_helper_settings(helper_table),
+                    market_index=_market_index_settings(market_index_table))
 
 
 # ── 비밀 값 ───────────────────────────────────────────────────────────────────

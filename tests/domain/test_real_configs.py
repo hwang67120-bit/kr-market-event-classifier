@@ -147,3 +147,10 @@ def test_the_real_helper_uses_the_second_prompt_and_its_files_are_there():
     for file in (settings.helper_prompt_file, settings.helper_advice_words_file, settings.helper_traps_file(1),
                  settings.helper_traps_file(2)):
         assert file.is_file(), file
+
+
+def test_the_real_market_index_settings_name_the_two_indexes_and_keep_requests_few():
+    """지수는 물을 때 받는다. 지수 하나에 요청 한 번이라, 프로그램을 한 번 띄운 동안 100번이면 넉넉하다."""
+    market_index = load_settings(CONFIGS).market_index
+    assert market_index.names == ("코스피", "코스닥")
+    assert market_index.max_requests == 100 and market_index.min_interval_seconds >= 1.0
