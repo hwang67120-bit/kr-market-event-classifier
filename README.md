@@ -6,6 +6,8 @@
 
 지수 보기(2026-12-27): 지수(코스피, 코스닥)의 하루 값을 받아 지난 날들과 견준 숫자를 보여 주는 명령을 만들었습니다. 가짜 자료로 하는 시험은 통과하지만 **진짜 지수 자료로는 아직 확인하지 못했습니다**(공공데이터포털에서 이 자료의 활용신청을 해야 합니다).
 
+태그 미세 조정(2026-12-27): 작은 모델(Qwen2.5-1.5B-Instruct)을 태그 정답 1벌로 미세 조정(이미 만들어진 모델을 내 자료로 조금 더 학습시키는 것)해 보았습니다. 학습에 쓰지 않은 태그 정답 2벌로 한 번 재니 상위 태그 정밀도 0.95, 재현율 0.73이었고, **재기 전에 정한 선(재현율 0.90 이상)을 넘지 못했습니다.** 그래서 쓰지 않습니다. 태그는 그전의 방식(정밀도 0.95, 재현율 0.91)으로 붙입니다. 미세 조정하지 않은 같은 모델은 0.60 / 0.26이었습니다. 자세한 것은 [docs/design.md](docs/design.md) 29번에 있습니다.
+
 ## 바로 해 보기 (인증키 없이)
 
 저장소 폴더에서 화면을 띄우고, 브라우저에서 `http://127.0.0.1:8000`을 엽니다. 아래 명령은 윈도우의 터미널(PowerShell)에 칩니다. 탐색기에서 `scripts\ui.bat`을 두 번 눌러도 됩니다.
@@ -234,6 +236,33 @@ base_url = "http://<LLM이 있는 컴퓨터의 주소>:11434"
 테마 함정 검사는 찾는 테마(지금은 태양광)의 제목만 남기는지를 잽니다. 제목 하나를 로컬 LLM에 주고 테마 칸(태양광, 풍력, 수력 등과 "관계없음") 가운데 하나를 고르게 한 뒤, 답을 아는 제목 47개 가운데 몇 개를 맞게 가렸는지 보여 줍니다. 함정은 두 벌이고 `--traps 1`, `--traps 2`로 고릅니다. 2026-12-18에 잰 값은 첫째 함정 47개, 둘째 함정 46개입니다. 틀린 제목 하나는 물을 때마다 답이 바뀌어서, 다시 재면 1쯤 달라질 수 있습니다. 이 검사는 실제 자료를 읽지도 쓰지도 않습니다. 함정과 프롬프트를 같은 사람이 썼고 실제 기사로는 재지 않았습니다. 숫자와 한계는 [docs/design.md](docs/design.md) 18번에, 제목별 결과는 `results/2026-12-18-theme-traps/`에 있습니다.
 
 칸 묻기는 제목을 직접 넣어 보는 명령입니다. 제목마다 LLM이 고른 칸과, 찾는 테마(기본은 태양광)로 남는지 걸러지는지를 한 줄로 보여 줍니다. `--target 풍력`처럼 찾는 테마를 바꿀 수 있고, `--compare`를 붙이면 LLM 예/아니오의 답도 함께 나옵니다. 물은 제목과 답은 어디에도 적어 두지 않습니다. 실행 화면의 "테마 칸 묻기"로도 같은 것을 할 수 있습니다.
+
+## 미세 조정
+
+작은 모델을 태그 정답으로 미세 조정하고 재는 명령입니다. 잰 결과는 선을 넘지 못해 쓰지 않습니다([docs/design.md](docs/design.md) 29번). 다시 해 보려면 아래가 있어야 합니다.
+
+- NVIDIA 그래픽카드. RTX 4060 8GB에서 학습할 때 메모리를 3.1GB 썼습니다.
+- 학습용 실행 환경 `.venv-train`. 학습 라이브러리(4.5GB쯤)는 여기에만 깝니다. 시험과 다른 명령이 쓰는 실행 환경(`.venv`)과 따로입니다.
+- 바탕이 되는 모델(2.9GB, 라이선스 apache-2.0). Hugging Face에서 받아 `artifacts/`에 둡니다.
+- 태그 정답의 제목이 모두 든 DB. 하나라도 없으면 명령이 "할 수 없음"으로 멈춥니다. 태그 정답은 제목에 회사 이름이 없는 뉴스까지 정제한 자료에서 뽑았습니다.
+
+```powershell
+# 학습용 실행 환경 만들기 (한 번만)
+py -3.14 -m venv .venv-train
+.venv-train\Scripts\python.exe -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+.venv-train\Scripts\python.exe -m pip install transformers peft bitsandbytes accelerate
+.venv-train\Scripts\python.exe -m pip install --no-deps -e .
+
+# 바탕이 되는 모델 받기 (한 번만)
+.venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags fetch
+# 태그 정답 1벌로 학습한다 (15분쯤). 에폭(학습 자료를 한 번 다 보는 것)마다 떼어 둔 제목으로 재고 결과를 남긴다
+.venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags train
+# 태그 정답 2벌로 잰다: 고른 에폭의 것으로, 그리고 미세 조정하지 않은 모델로
+.venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags measure --epoch 5
+.venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags measure --untuned
+```
+
+쓴 판은 파이썬 3.14, torch 2.14.1+cu126, transformers 5.27.1, peft 0.22.0, bitsandbytes 0.51.0입니다. 위의 설치 명령은 판을 정해 두지 않았습니다. 학습하는 동안에는 Ollama가 모델을 올려 두지 않게 합니다(그래픽카드 메모리를 나눠 쓰게 됩니다).
 
 ## 자료 출처
 

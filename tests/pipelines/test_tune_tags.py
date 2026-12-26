@@ -209,6 +209,21 @@ def test_the_best_epoch_is_the_one_that_scored_highest_on_the_held_out_titles(re
     assert record(repo, "train")["best_epoch"] == 2
 
 
+def test_the_best_epoch_is_chosen_by_f1_not_by_precision_alone(repo):
+    """1에폭은 하나만 맞히고 틀린 것이 없다(정밀도 1.00). 2에폭은 모두 맞히고 하나를 잘못 붙인다. F1은 2에폭이 높다."""
+    examples = training_split()[0] + training_split()[1]
+    held_out = split_examples(examples, 7)[1]
+    tagged = [example for example in held_out if example.uppers]
+    untagged = [example for example in held_out if not example.uppers]
+    assert len(tagged) >= 3 and untagged
+    right = {example.title: ", ".join(sorted(example.uppers)) for example in tagged}
+    model = FakeModel({1: {tagged[0].title: right[tagged[0].title]}, 2: right | {untagged[0].title: "금융"}})
+    train(repo, model, held_out_count=7)
+    epochs = record(repo, "train")["epochs"]
+    assert epochs[0]["held_out"]["upper"]["precision"] > epochs[1]["held_out"]["upper"]["precision"]
+    assert record(repo, "train")["best_epoch"] == 2
+
+
 def test_each_epoch_is_printed_with_its_loss_and_held_out_score(repo, capsys):
     train(repo, FakeModel(all_right_at(2)))
     printed = capsys.readouterr().out
@@ -222,6 +237,9 @@ def test_the_training_record_says_what_was_done_and_carries_no_title(repo):
     saved = record(repo, "train")
     training, held_out = training_split()
     assert (saved["training_titles"], saved["held_out_titles"]) == (len(training), HELD_OUT)
+    assert saved["training_titles_tagged"] == sum(bool(example.uppers) for example in training)
+    assert saved["held_out_titles_tagged"] == sum(bool(example.uppers) for example in held_out)
+    assert saved["training_titles_tagged"] + saved["held_out_titles_tagged"] == 5      # 태그가 있는 제목은 다섯
     assert saved["held_out_docs"] == sorted(example.doc_id for example in held_out)
     assert [epoch["epoch"] for epoch in saved["epochs"]] == [1, 2, 3]
     assert [epoch["loss"] for epoch in saved["epochs"]] == [1.0, 0.5, 0.3333]
@@ -304,11 +322,12 @@ def test_a_tag_that_is_allowed_is_neither_right_nor_wrong(repo):
 
 
 def test_a_tag_the_model_made_up_is_dropped_and_counted(repo, capsys):
-    measure(repo, FakeModel({0: RIGHT_ANSWERS | {SNACK.title: "식품", CHIP.title: "반도체, 전자"}}), 1)
+    made_up = {SNACK.title: "식품", CHIP.title: "반도체, 전자", SHIP.title: "조선, 배"}
+    measure(repo, FakeModel({0: RIGHT_ANSWERS | made_up}), 1)
     saved = record(repo, "epoch-1")
-    assert (saved["upper"]["wrong"], saved["unclean_answers"]) == (0, 2)
+    assert (saved["upper"]["wrong"], saved["unclean_answers"]) == (0, 3)      # 네 제목 가운데 셋
     assert saved["tags"][CHIP.doc_id] == ["반도체"] and saved["tags"][SNACK.doc_id] == []
-    assert "버린 말이 있던 답 2개" in capsys.readouterr().out
+    assert "버린 말이 있던 답 3개" in capsys.readouterr().out
 
 
 def test_the_first_title_is_asked_once_more_before_the_clock_starts(repo):
@@ -333,7 +352,7 @@ def test_nothing_is_written_to_the_database(repo):
 
 @pytest.mark.parametrize("counts, passed", [
     (Counts(hit=9, missed=1, wrong=2), True),        # 재현율 0.90, 정밀도 0.82
-    (Counts(hit=90, missed=10, wrong=22), True),     # 재현율 0.90, 정밀도 0.80 (선에 꼭 닿음)
+    (Counts(hit=36, missed=4, wrong=9), True),       # 재현율 0.90, 정밀도 0.80 (두 선에 꼭 닿음)
     (Counts(hit=89, missed=11, wrong=0), False),     # 재현율 0.89
     (Counts(hit=90, missed=10, wrong=23), False),    # 정밀도 0.796
     (Counts(hit=0, missed=5, wrong=0), False),       # 붙인 것이 없어 정밀도를 낼 수 없음
@@ -352,6 +371,7 @@ def test_the_train_command_trains_with_the_fixed_plan(repo, monkeypatch, capsys)
     assert tune_tags.main(["train", "--no-save"]) == DONE
     assert [plan for plan, _, _, _ in opener.opened_with] == [PLAN]
     assert f"학습에 쓸 제목 {len(TRAINING) - HELD_OUT}개" in capsys.readouterr().out
+    assert not (repo / "results").exists()                          # --no-save
 
 
 def test_the_train_command_cannot_hold_out_more_titles_than_there_are(repo, monkeypatch, capsys):
@@ -367,6 +387,7 @@ def test_the_measure_command_measures_with_the_adapter_of_that_epoch(repo, monke
     assert tune_tags.main(["measure", "--epoch", "3", "--no-save"]) == DONE
     assert [adapter for _, _, _, adapter in opener.opened_with] == [adapter_folder(settings_of(repo), PLAN, 3)]
     assert "3에폭의 어댑터" in capsys.readouterr().out
+    assert not (repo / "results").exists()                          # --no-save
 
 
 def test_the_measure_command_can_measure_the_untuned_model(repo, monkeypatch, capsys):
@@ -417,6 +438,47 @@ def test_a_missing_database_is_reported_not_raised(repo, capsys):
     settings_of(repo).db_file.unlink()
     assert tune_tags.main(["measure", "--untuned"]) == NOT_DONE
     assert "할 수 없음: DB가 없습니다" in capsys.readouterr().out
+
+
+def forget_one_title(repo, document) -> None:
+    """DB에서 문서 하나를 지운다. 정답은 그대로 둔다."""
+    conn = connect(settings_of(repo).db_file)
+    conn.execute("DELETE FROM document WHERE doc_id = ?", (document.doc_id,))
+    conn.commit()
+    conn.close()
+
+
+def test_training_stops_when_one_answer_has_no_title_in_the_database(repo, monkeypatch, capsys):
+    """있는 제목만으로 학습하면 미리 정한 것보다 적은 제목으로 학습하게 된다. 조용히 넘어가지 않고 멈춘다."""
+    forget_one_title(repo, TRAINING[0][0])
+    opener = Opener(FakeModel(all_right_at(1)))
+    monkeypatch.setattr(tune_tags, "open_small_model", opener)
+    monkeypatch.setattr(tune_tags, "HELD_OUT_COUNT", HELD_OUT)
+    assert tune_tags.main(["train"]) == NOT_DONE
+    said = capsys.readouterr().out
+    assert f"할 수 없음: 정답 tag_answers_1.toml의 {len(TRAINING)}개 가운데 1개는 제목이 이 DB에 없습니다" in said
+    assert opener.opened_with == [] and not (repo / "results").exists() and not (repo / "artifacts").exists()
+
+
+def test_measuring_stops_when_one_answer_has_no_title_in_the_database(repo, monkeypatch, capsys):
+    """있는 제목만으로 재면 다른 방식의 점수와 견줄 수 없는 숫자가 나온다."""
+    forget_one_title(repo, SNACK)
+    opener = Opener(FakeModel({0: RIGHT_ANSWERS}))
+    monkeypatch.setattr(tune_tags, "open_small_model", opener)
+    assert tune_tags.main(["measure", "--untuned"]) == NOT_DONE
+    assert f"정답 tag_answers_2.toml의 {len(MEASURING)}개 가운데 1개는 제목이 이 DB에 없습니다" in capsys.readouterr().out
+    assert opener.opened_with == [] and not (repo / "results").exists()
+
+
+def test_a_title_missing_from_the_other_answers_does_not_stop_the_command(repo):
+    """학습은 재는 정답의 제목이 없어도 되고, 재기는 학습에 쓰는 정답의 제목이 없어도 된다."""
+    forget_one_title(repo, SNACK)
+    assert train(repo, FakeModel(all_right_at(1)))[0] == DONE
+    forget_one_title(repo, TRAINING[0][0])
+    conn = connect(settings_of(repo).db_file)
+    add_document(conn, SNACK, raw_key=SNACK.doc_id)
+    conn.close()
+    assert measure(repo, FakeModel({0: RIGHT_ANSWERS}), None)[0] == DONE
 
 
 # ── 학습용 라이브러리가 없는 실행 환경 ────────────────────────────────────────

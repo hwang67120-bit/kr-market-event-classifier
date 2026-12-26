@@ -6,7 +6,8 @@
     python -m kmec.pipelines.tune_tags measure --untuned    # 미세 조정하지 않은 같은 모델로 태그 정답 2벌을 잰다
 
 학습용 실행 환경(.venv-train)의 파이썬으로, 저장소 폴더에서 실행한다 (README의 "미세 조정").
-그래픽카드가 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 있어야 한다. DB에는 아무것도 적지 않는다.
+그래픽카드가 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 모두 있어야 한다. 하나라도 없으면 멈춘다: 일부만으로
+학습하거나 재면 미리 정한 것과 다른 숫자가 나온다. DB에는 아무것도 적지 않는다.
 Ollama가 모델을 올려 두고 있으면 그래픽카드 메모리를 나눠 쓰게 되어 느려지거나 멈출 수 있다.
 
 - 미세 조정: 이미 만들어진 모델을 내 자료로 조금 더 학습시키는 것. 어댑터: 그때 학습되는, 모델에 덧붙인 작은 부분.
@@ -109,19 +110,24 @@ def result_file(settings: Settings, day: str, plan: TuningPlan, what: str) -> Pa
 
 @dataclass(frozen=True, slots=True)
 class LoadedAnswers:
-    """태그 정답 한 벌과, DB에서 찾은 그 제목들."""
+    """태그 정답 한 벌과, DB에서 찾은 그 제목들. 정답마다 제목이 있다."""
     file: Path
     tag_set: TagSet
     titled: list[TitledAnswer]
-    not_in_db: int             # DB에 없어 뺀 정답 수
 
 
 def load_titled_answers(settings: Settings, answers_number: int) -> LoadedAnswers:
+    """정답 한 벌과 그 제목을 읽는다. 제목이 DB에 없는 정답이 하나라도 있으면 멈춘다."""
     tag_set = load_tags(settings.tags_file)
     answers_file = settings.tag_answers_file(answers_number)
     answers = load_tag_answers(answers_file, tag_set, load_categories(settings.categories_file)).answers
     titled = titled_answers(settings.db_file, answers)
-    return LoadedAnswers(answers_file, tag_set, titled, len(answers) - len(titled))
+    if len(titled) < len(answers):
+        raise TitlesNotStored(
+            f"정답 {answers_file.name}의 {len(answers)}개 가운데 {len(answers) - len(titled)}개는 제목이 이 DB에 없습니다. "
+            "있는 것만으로 하면 미리 정한 것과 다른 숫자가 나오므로 하지 않습니다 "
+            "(정답을 뽑은 자료가 든 DB에서 실행합니다. docs/design.md 29번)")
+    return LoadedAnswers(answers_file, tag_set, titled)
 
 
 # ── 재기 ──────────────────────────────────────────────────────────────────────
@@ -180,7 +186,7 @@ def _conditions(settings: Settings, plan: TuningPlan, loaded: LoadedAnswers, now
     instruction = instruction_for(loaded.tag_set)
     return {
         "measured_at": utc_stamp(now), "code_commit": current_commit(settings.repo_dir),
-        "answers_file": loaded.file.name, "titles": len(loaded.titled), "documents_not_in_db": loaded.not_in_db,
+        "answers_file": loaded.file.name, "titles": len(loaded.titled),
         "plan": asdict(plan), "libraries": _library_versions(),
         "tag_set": {"version": loaded.tag_set.version, "fingerprint": loaded.tag_set.fingerprint},
         "instruction_fingerprint": hashlib.sha256(instruction.encode("utf-8")).hexdigest()[:12],
@@ -215,7 +221,7 @@ def run_training(settings: Settings, plan: TuningPlan, open_model: OpenModel, *,
         raise TooFewTitles(str(error)) from None
     held_out_ids = {example.doc_id for example in held_out}
     held_out_titled = [item for item in loaded.titled if item.answer.doc_id in held_out_ids]
-    print(f"{TAG} 정답 {loaded.file.name}: 제목 {len(examples)}개 (DB에 없어 뺀 것 {loaded.not_in_db}개), 모델 {plan.base_model}")
+    print(f"{TAG} 정답 {loaded.file.name}: 제목 {len(examples)}개, 모델 {plan.base_model}")
     print(f"{TAG} 학습에 쓸 제목 {len(training)}개 (태그가 있는 것 {_tagged(training)}개), "
           f"떼어 둔 제목 {len(held_out)}개 (태그가 있는 것 {_tagged(held_out)}개)")
 
@@ -257,8 +263,7 @@ def run_measurement(settings: Settings, plan: TuningPlan, open_model: OpenModel,
     """정답 2벌을 잰다. epoch이 None이면 미세 조정하지 않은 모델로 잰다. 끝나는 값을 돌려준다."""
     loaded = load_titled_answers(settings, MEASURING_ANSWERS)
     name = "미세 조정하지 않은 모델" if epoch is None else f"{epoch}에폭의 어댑터"
-    print(f"{TAG} 정답 {loaded.file.name}: 제목 {len(loaded.titled)}개 (DB에 없어 뺀 것 {loaded.not_in_db}개), "
-          f"모델 {plan.base_model}, {name}")
+    print(f"{TAG} 정답 {loaded.file.name}: 제목 {len(loaded.titled)}개, 모델 {plan.base_model}, {name}")
     model = open_model(plan, loaded.tag_set, model_cache(settings),
                        None if epoch is None else adapter_folder(settings, plan, epoch))
     model.answer(loaded.titled[0].document.title)   # 처음 한 번은 느리다. 걸린 시간에 넣지 않으려고 먼저 묻는다
