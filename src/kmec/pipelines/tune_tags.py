@@ -1,9 +1,9 @@
 """작은 모델을 태그 정답으로 미세 조정하고, 학습에 쓰지 않은 정답으로 잰다 (docs/design.md 29번).
 
     python -m kmec.pipelines.tune_tags fetch                # 바탕이 되는 모델을 받는다 (약 2.9GB, 한 번만)
-    python -m kmec.pipelines.tune_tags train                # 태그 정답 1벌로 학습한다
-    python -m kmec.pipelines.tune_tags measure --epoch 3    # 그 에폭의 어댑터로 태그 정답 2벌을 잰다
-    python -m kmec.pipelines.tune_tags measure --untuned    # 미세 조정하지 않은 같은 모델로 태그 정답 2벌을 잰다
+    python -m kmec.pipelines.tune_tags train                # 태그 정답 1벌과 2벌로 학습한다
+    python -m kmec.pipelines.tune_tags measure --epoch 3    # 그 에폭의 어댑터로 태그 정답 3벌을 잰다
+    python -m kmec.pipelines.tune_tags measure --untuned    # 미세 조정하지 않은 같은 모델로 태그 정답 3벌을 잰다
 
 학습용 실행 환경(.venv-train)의 파이썬으로, 저장소 폴더에서 실행한다 (README의 "미세 조정").
 그래픽카드가 있어야 하고, 정답의 문서가 이 컴퓨터의 DB에 모두 있어야 한다. 하나라도 없으면 멈춘다: 일부만으로
@@ -11,12 +11,14 @@
 Ollama가 모델을 올려 두고 있으면 그래픽카드 메모리를 나눠 쓰게 되어 느려지거나 멈출 수 있다.
 
 - 미세 조정: 이미 만들어진 모델을 내 자료로 조금 더 학습시키는 것. 어댑터: 그때 학습되는, 모델에 덧붙인 작은 부분.
-- train: 정답 1벌의 제목 가운데 일부를 떼어 두고 나머지로 학습한다. 에폭(학습 자료를 한 번 다 보는 것)이 끝날 때마다
-  떼어 둔 제목으로 재고, 그때의 어댑터를 artifacts/tag_tuning/ 에 남긴다. 떼어 둔 제목의 점수가 가장 좋은 에폭을
-  알려 준다. 정답 2벌은 보지 않는다.
-- measure: 고른 에폭의 어댑터로 정답 2벌을 잰다. 재는 것과 선(합격선)은 태그 방식 견주기(compare_tag_methods)와 같다:
+- train: 정답 1벌과 2벌의 제목 가운데 일부를 떼어 두고 나머지로 학습한다. 에폭(학습 자료를 한 번 다 보는 것)이
+  끝날 때마다 떼어 둔 제목으로 재고, 그때의 어댑터를 artifacts/tag_tuning/ 에 남긴다. 떼어 둔 제목의 점수가
+  가장 좋은 에폭을 알려 준다. 정답 3벌은 보지 않는다.
+- measure: 고른 에폭의 어댑터로 정답 3벌을 잰다. 재는 것과 선(합격선)은 태그 방식 견주기(compare_tag_methods)와 같다:
   상위 태그의 재현율 0.90 이상이고 정밀도 0.80 이상.
 - 결과는 results/<날짜>-tag-tuning/ 에 적는다. 제목은 적지 않고 문서 번호와 붙인 태그만 적는다.
+- 이것은 둘째 재기다 (docs/design.md 30번). 첫째(29번)는 1벌로 학습해 2벌로 쟀다. 결과 파일과 어댑터 폴더의 이름에
+  몇째인지가 들어가, 첫째의 것을 덮어쓰지 않는다.
 
 끝나는 값: 0 = 했음, 2 = 하지 못했음.
 """
@@ -58,8 +60,9 @@ from kmec.train.tag_tuner import (
 
 TAG = "[태그 미세 조정]"
 RESULT_FOLDER = "tag-tuning"                    # results/<날짜>-tag-tuning/ 에 적는다
-TRAINING_ANSWERS, MEASURING_ANSWERS = 1, 2      # 학습에 쓰는 태그 정답의 번호, 재는 데만 쓰는 태그 정답의 번호
-HELD_OUT_COUNT = 100                            # 학습에 쓰지 않고 떼어 두는 제목 수 (정답 1벌에서)
+ROUND = 2                                       # 몇째 재기인가. 결과 파일과 어댑터 폴더의 이름에 들어간다
+TRAINING_ANSWERS, MEASURING_ANSWERS = (1, 2), (3,)   # 학습에 쓰는 태그 정답의 번호들, 재는 데만 쓰는 태그 정답의 번호
+HELD_OUT_COUNT = 100                            # 학습에 쓰지 않고 떼어 두는 제목 수 (학습에 쓰는 정답에서)
 RECALL_LINE, PRECISION_LINE = 0.90, 0.80        # 선: 상위 태그의 재현율과 정밀도 (docs/design.md 23번과 같음)
 DONE, NOT_DONE = 0, 2
 LIBRARIES = ("torch", "transformers", "peft", "bitsandbytes")   # 결과에 판을 적어 두는 라이브러리
@@ -98,36 +101,49 @@ def model_cache(settings: Settings) -> Path:
 
 def adapter_folder(settings: Settings, plan: TuningPlan, epoch: int) -> Path:
     """그 에폭의 어댑터를 두는 곳. 저장소에 올라가지 않는다."""
-    return settings.repo_dir / "artifacts" / "tag_tuning" / model_for_file_name(plan.base_model) / f"epoch-{epoch}"
+    return (settings.repo_dir / "artifacts" / "tag_tuning" / model_for_file_name(plan.base_model)
+            / f"round-{ROUND}" / f"epoch-{epoch}")
 
 
 def result_file(settings: Settings, day: str, plan: TuningPlan, what: str) -> Path:
     """결과를 적는 곳. what은 "train", "epoch-3", "untuned" 가운데 하나."""
-    return settings.results_dir / f"{day}-{RESULT_FOLDER}" / f"{model_for_file_name(plan.base_model)}-{what}.json"
+    name = f"{model_for_file_name(plan.base_model)}-round{ROUND}-{what}.json"
+    return settings.results_dir / f"{day}-{RESULT_FOLDER}" / name
 
 
 # ── 정답과 제목 ───────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
 class LoadedAnswers:
-    """태그 정답 한 벌과, DB에서 찾은 그 제목들. 정답마다 제목이 있다."""
-    file: Path
+    """태그 정답 한 벌이나 여러 벌과, DB에서 찾은 그 제목들. 정답마다 제목이 있다."""
+    files: tuple[Path, ...]
     tag_set: TagSet
     titled: list[TitledAnswer]
 
+    @property
+    def file_names(self) -> list[str]:
+        return [file.name for file in self.files]
 
-def load_titled_answers(settings: Settings, answers_number: int) -> LoadedAnswers:
-    """정답 한 벌과 그 제목을 읽는다. 제목이 DB에 없는 정답이 하나라도 있으면 멈춘다."""
+
+def load_titled_answers(settings: Settings, answers_numbers: Sequence[int]) -> LoadedAnswers:
+    """그 번호들의 정답과 제목을 읽어 한데 모은다. 제목이 DB에 없는 정답이 하나라도 있으면 멈춘다."""
     tag_set = load_tags(settings.tags_file)
-    answers_file = settings.tag_answers_file(answers_number)
-    answers = load_tag_answers(answers_file, tag_set, load_categories(settings.categories_file)).answers
-    titled = titled_answers(settings.db_file, answers)
-    if len(titled) < len(answers):
-        raise TitlesNotStored(
-            f"정답 {answers_file.name}의 {len(answers)}개 가운데 {len(answers) - len(titled)}개는 제목이 이 DB에 없습니다. "
-            "있는 것만으로 하면 미리 정한 것과 다른 숫자가 나오므로 하지 않습니다 "
-            "(정답을 뽑은 자료가 든 DB에서 실행합니다. docs/design.md 29번)")
-    return LoadedAnswers(answers_file, tag_set, titled)
+    categories = load_categories(settings.categories_file)
+    files = tuple(settings.tag_answers_file(number) for number in answers_numbers)
+    titled: list[TitledAnswer] = []
+    for answers_file in files:
+        answers = load_tag_answers(answers_file, tag_set, categories).answers
+        found = titled_answers(settings.db_file, answers)
+        if len(found) < len(answers):
+            raise TitlesNotStored(
+                f"정답 {answers_file.name}의 {len(answers)}개 가운데 {len(answers) - len(found)}개는 제목이 이 DB에 "
+                "없습니다. 있는 것만으로 하면 미리 정한 것과 다른 숫자가 나오므로 하지 않습니다 "
+                "(정답을 뽑은 자료가 든 DB에서 실행합니다. docs/design.md 29번)")
+        titled += found
+    doc_ids = [item.answer.doc_id for item in titled]
+    if len(set(doc_ids)) < len(doc_ids):
+        raise InvalidTagAnswers(f"같은 문서가 정답 두 벌에 들어 있습니다: {', '.join(file.name for file in files)}")
+    return LoadedAnswers(files, tag_set, titled)
 
 
 # ── 재기 ──────────────────────────────────────────────────────────────────────
@@ -186,7 +202,7 @@ def _conditions(settings: Settings, plan: TuningPlan, loaded: LoadedAnswers, now
     instruction = instruction_for(loaded.tag_set)
     return {
         "measured_at": utc_stamp(now), "code_commit": current_commit(settings.repo_dir),
-        "answers_file": loaded.file.name, "titles": len(loaded.titled),
+        "round": ROUND, "answers_files": loaded.file_names, "titles": len(loaded.titled),
         "plan": asdict(plan), "libraries": _library_versions(),
         "tag_set": {"version": loaded.tag_set.version, "fingerprint": loaded.tag_set.fingerprint},
         "instruction_fingerprint": hashlib.sha256(instruction.encode("utf-8")).hexdigest()[:12],
@@ -211,7 +227,7 @@ def _tagged(examples: Sequence[TuningExample]) -> int:
 def run_training(settings: Settings, plan: TuningPlan, open_model: OpenModel, *, held_out_count: int,
                  save: bool = True,
                  now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> int:
-    """정답 1벌로 학습하고, 에폭마다 떼어 둔 제목으로 잰다. 끝나는 값을 돌려준다."""
+    """학습에 쓰는 정답으로 학습하고, 에폭마다 떼어 둔 제목으로 잰다. 끝나는 값을 돌려준다."""
     loaded = load_titled_answers(settings, TRAINING_ANSWERS)
     examples = [TuningExample(item.answer.doc_id, item.document.title, item.answer.required_uppers)
                 for item in loaded.titled]
@@ -221,7 +237,7 @@ def run_training(settings: Settings, plan: TuningPlan, open_model: OpenModel, *,
         raise TooFewTitles(str(error)) from None
     held_out_ids = {example.doc_id for example in held_out}
     held_out_titled = [item for item in loaded.titled if item.answer.doc_id in held_out_ids]
-    print(f"{TAG} 정답 {loaded.file.name}: 제목 {len(examples)}개, 모델 {plan.base_model}")
+    print(f"{TAG} 정답 {' + '.join(loaded.file_names)}: 제목 {len(examples)}개, 모델 {plan.base_model}")
     print(f"{TAG} 학습에 쓸 제목 {len(training)}개 (태그가 있는 것 {_tagged(training)}개), "
           f"떼어 둔 제목 {len(held_out)}개 (태그가 있는 것 {_tagged(held_out)}개)")
 
@@ -255,15 +271,15 @@ def run_training(settings: Settings, plan: TuningPlan, open_model: OpenModel, *,
     return DONE
 
 
-# ── 정답 2벌로 재기 ───────────────────────────────────────────────────────────
+# ── 재는 정답으로 재기 ───────────────────────────────────────────────────────────
 
 def run_measurement(settings: Settings, plan: TuningPlan, open_model: OpenModel, *, epoch: int | None,
                     save: bool = True,
                     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> int:
-    """정답 2벌을 잰다. epoch이 None이면 미세 조정하지 않은 모델로 잰다. 끝나는 값을 돌려준다."""
+    """재는 정답을 잰다. epoch이 None이면 미세 조정하지 않은 모델로 잰다. 끝나는 값을 돌려준다."""
     loaded = load_titled_answers(settings, MEASURING_ANSWERS)
     name = "미세 조정하지 않은 모델" if epoch is None else f"{epoch}에폭의 어댑터"
-    print(f"{TAG} 정답 {loaded.file.name}: 제목 {len(loaded.titled)}개, 모델 {plan.base_model}, {name}")
+    print(f"{TAG} 정답 {' + '.join(loaded.file_names)}: 제목 {len(loaded.titled)}개, 모델 {plan.base_model}, {name}")
     model = open_model(plan, loaded.tag_set, model_cache(settings),
                        None if epoch is None else adapter_folder(settings, plan, epoch))
     model.answer(loaded.titled[0].document.title)   # 처음 한 번은 느리다. 걸린 시간에 넣지 않으려고 먼저 묻는다
@@ -290,13 +306,18 @@ def run_measurement(settings: Settings, plan: TuningPlan, open_model: OpenModel,
 
 # ── 명령 ──────────────────────────────────────────────────────────────────────
 
+def _sets(answers_numbers: Sequence[int]) -> str:
+    """정답의 번호들을 사람이 읽는 말로. (1, 2) → "1벌과 2벌"."""
+    return "과 ".join(f"{number}벌" for number in answers_numbers)
+
+
 def _read_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="python -m kmec.pipelines.tune_tags",
                                      description="작은 모델을 태그 정답으로 미세 조정하고, 학습에 쓰지 않은 정답으로 잽니다.")
     steps = parser.add_subparsers(dest="step", required=True, metavar="할 일")
     steps.add_parser("fetch", help=f"바탕이 되는 모델({PLAN.base_model})을 받는다")
-    train = steps.add_parser("train", help=f"태그 정답 {TRAINING_ANSWERS}벌로 학습한다")
-    measure = steps.add_parser("measure", help=f"태그 정답 {MEASURING_ANSWERS}벌을 잰다")
+    train = steps.add_parser("train", help=f"태그 정답 {_sets(TRAINING_ANSWERS)}로 학습한다")
+    measure = steps.add_parser("measure", help=f"태그 정답 {_sets(MEASURING_ANSWERS)}을 잰다")
     which = measure.add_mutually_exclusive_group(required=True)
     which.add_argument("--epoch", type=int, metavar="에폭", help="이 에폭의 어댑터로 잰다")
     which.add_argument("--untuned", action="store_true", help="미세 조정하지 않은 모델로 잰다")

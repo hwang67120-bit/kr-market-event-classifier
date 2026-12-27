@@ -41,7 +41,8 @@ def news(number: int, title: str) -> Document:
                     title, date(2026, 1, 2))
 
 
-# 학습에 쓰는 정답(1벌)의 제목과 꼭 붙어야 하는 태그, 붙어도 되는 태그
+FIRST_ANSWERS = 5      # 학습에 쓰는 정답 여덟 개 가운데 1벌에 넣는 수. 나머지는 2벌에 넣는다
+# 학습에 쓰는 정답(1벌과 2벌)의 제목과 꼭 붙어야 하는 태그, 붙어도 되는 태그
 TRAINING = [
     (news(1, "가나다전자, 새 반도체 공장 착공"), ["반도체"], []),
     (news(2, "가나다, 신제품 과자 출시"), [], []),
@@ -52,7 +53,7 @@ TRAINING = [
     (news(7, "차카제약, 신약 임상 3상 시작"), ["바이오/신약"], []),
     (news(8, "오늘의 증시 마감"), [], []),
 ]
-# 재는 데만 쓰는 정답(2벌)
+# 재는 데만 쓰는 정답(3벌)
 CHIP, SNACK, SHIP, ROCKET = (news(11, "타파전자, 메모리 반도체 증산"), news(12, "하하식품, 라면 값 인상"),
                              news(13, "거너조선, LNG선 2척 수주"), news(14, "더러항공, 발사체 시험 성공"))
 MEASURING = [(CHIP, ["반도체"], []), (SNACK, [], []), (SHIP, ["조선"], ["에너지"]), (ROCKET, ["우주항공"], [])]
@@ -69,12 +70,12 @@ def answers_text(fingerprint: str, answers: list) -> str:
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    """실제 설정 파일을 복사해 만든 임시 저장소. 태그 정답 1벌과 2벌을 시험용으로 바꾸고 그 문서를 DB에 넣는다."""
+    """실제 설정 파일을 복사해 만든 임시 저장소. 태그 정답 세 벌을 시험용으로 바꾸고 그 문서를 DB에 넣는다."""
     configs = tmp_path / "repo" / "configs"
     shutil.copytree(REPO_ROOT / "configs", configs, ignore=shutil.ignore_patterns("local.toml"))
     fingerprint = load_tags(configs / "tags.toml").fingerprint
-    (configs / "tag_answers_1.toml").write_text(answers_text(fingerprint, TRAINING), encoding="utf-8")
-    (configs / "tag_answers_2.toml").write_text(answers_text(fingerprint, MEASURING), encoding="utf-8")
+    for number, answers in ((1, TRAINING[:FIRST_ANSWERS]), (2, TRAINING[FIRST_ANSWERS:]), (3, MEASURING)):
+        (configs / f"tag_answers_{number}.toml").write_text(answers_text(fingerprint, answers), encoding="utf-8")
     monkeypatch.chdir(tmp_path / "repo")
     monkeypatch.delenv("KMEC_CONFIG_DIR", raising=False)
     conn = connect(load_settings(configs).db_file)
@@ -152,9 +153,12 @@ def measure(repo, model: FakeModel, epoch, **options):
     return done, opener
 
 
+def record_file(repo, what: str) -> Path:
+    return repo / "results" / "2026-12-27-tag-tuning" / f"{MODEL_NAME}-round2-{what}.json"
+
+
 def record(repo, what: str) -> dict:
-    path = repo / "results" / "2026-12-27-tag-tuning" / f"{MODEL_NAME}-{what}.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(record_file(repo, what).read_text(encoding="utf-8"))
 
 
 # ── 학습 ──────────────────────────────────────────────────────────────────────
@@ -190,7 +194,7 @@ def test_only_the_held_out_titles_are_asked_after_each_epoch(repo):
 
 def test_the_adapter_of_every_epoch_is_kept_where_the_repository_does_not_upload(repo):
     train(repo, FakeModel(all_right_at(1, 2, 3)))
-    folder = repo / "artifacts" / "tag_tuning" / MODEL_NAME
+    folder = repo / "artifacts" / "tag_tuning" / MODEL_NAME / "round-2"       # 첫째 재기의 어댑터와 섞이지 않는다
     assert [(folder / f"epoch-{epoch}" / "saved_at_epoch.txt").read_text(encoding="utf-8") for epoch in (1, 2, 3)] \
         == ["1", "2", "3"]
     assert adapter_folder(settings_of(repo), PLAN, 2) == folder / "epoch-2"
@@ -246,11 +250,11 @@ def test_the_training_record_says_what_was_done_and_carries_no_title(repo):
     assert saved["epochs"][1]["held_out"]["upper"]["recall"] == 1.0
     assert saved["peak_memory_megabytes"] == 3069
     conditions = saved["conditions"]
-    assert conditions["answers_file"] == "tag_answers_1.toml"
+    assert conditions["answers_files"] == ["tag_answers_1.toml", "tag_answers_2.toml"] and conditions["round"] == 2
     assert conditions["plan"]["base_model"] == PLAN.base_model and conditions["plan"]["rank"] == PLAN.rank
     assert conditions["lines"] == {"recall": 0.90, "precision": 0.80}
     assert set(conditions["libraries"]) == {"torch", "transformers", "peft", "bitsandbytes"}
-    text = (repo / "results" / "2026-12-27-tag-tuning" / f"{MODEL_NAME}-train.json").read_text(encoding="utf-8")
+    text = record_file(repo, "train").read_text(encoding="utf-8")
     assert not any(document.title in text for document, _, _ in TRAINING)
 
 
@@ -260,7 +264,7 @@ def test_no_record_is_written_when_told_not_to_save(repo):
 
 
 def test_training_never_reads_the_answers_kept_for_measuring(repo):
-    (repo / "configs" / "tag_answers_2.toml").unlink()
+    (repo / "configs" / "tag_answers_3.toml").unlink()
     done, _ = train(repo, FakeModel(all_right_at(1)))
     assert done == DONE
 
@@ -300,9 +304,9 @@ def test_every_title_of_the_second_answers_is_scored_and_the_record_carries_tags
     assert (saved["titles"], saved["titles_to_find"], saved["titles_missed"], saved["titles_wrong"]) == (4, 3, 0, 1)
     assert saved["tags"] == {CHIP.doc_id: ["반도체"], SNACK.doc_id: ["금융"], SHIP.doc_id: ["조선"],
                              ROCKET.doc_id: ["우주항공"]}
-    assert (saved["tuned_epoch"], saved["passes_line"], saved["conditions"]["answers_file"]) \
-        == (2, False, "tag_answers_2.toml")
-    text = (repo / "results" / "2026-12-27-tag-tuning" / f"{MODEL_NAME}-epoch-2.json").read_text(encoding="utf-8")
+    assert (saved["tuned_epoch"], saved["passes_line"], saved["conditions"]["answers_files"]) \
+        == (2, False, ["tag_answers_3.toml"])
+    text = record_file(repo, "epoch-2").read_text(encoding="utf-8")
     assert not any(document.title in text for document, _, _ in MEASURING)
     printed = capsys.readouterr().out
     assert "상위 태그 정밀도 0.75, 재현율 1.00, F1 0.86 (맞음 3, 놓침 0, 틀림 1)" in printed
@@ -338,6 +342,7 @@ def test_the_first_title_is_asked_once_more_before_the_clock_starts(repo):
 
 def test_measuring_never_reads_the_answers_used_for_training(repo):
     (repo / "configs" / "tag_answers_1.toml").unlink()
+    (repo / "configs" / "tag_answers_2.toml").unlink()
     done, _ = measure(repo, FakeModel({0: RIGHT_ANSWERS}), 1)
     assert done == DONE
 
@@ -456,7 +461,7 @@ def test_training_stops_when_one_answer_has_no_title_in_the_database(repo, monke
     monkeypatch.setattr(tune_tags, "HELD_OUT_COUNT", HELD_OUT)
     assert tune_tags.main(["train"]) == NOT_DONE
     said = capsys.readouterr().out
-    assert f"할 수 없음: 정답 tag_answers_1.toml의 {len(TRAINING)}개 가운데 1개는 제목이 이 DB에 없습니다" in said
+    assert f"할 수 없음: 정답 tag_answers_1.toml의 {FIRST_ANSWERS}개 가운데 1개는 제목이 이 DB에 없습니다" in said
     assert opener.opened_with == [] and not (repo / "results").exists() and not (repo / "artifacts").exists()
 
 
@@ -466,8 +471,45 @@ def test_measuring_stops_when_one_answer_has_no_title_in_the_database(repo, monk
     opener = Opener(FakeModel({0: RIGHT_ANSWERS}))
     monkeypatch.setattr(tune_tags, "open_small_model", opener)
     assert tune_tags.main(["measure", "--untuned"]) == NOT_DONE
-    assert f"정답 tag_answers_2.toml의 {len(MEASURING)}개 가운데 1개는 제목이 이 DB에 없습니다" in capsys.readouterr().out
+    assert f"정답 tag_answers_3.toml의 {len(MEASURING)}개 가운데 1개는 제목이 이 DB에 없습니다" in capsys.readouterr().out
     assert opener.opened_with == [] and not (repo / "results").exists()
+
+
+def test_training_stops_when_a_title_of_the_second_answers_is_missing_too(repo, monkeypatch, capsys):
+    """학습에 쓰는 정답은 두 벌이다. 둘째 벌의 제목이 없어도 멈추고, 어느 벌인지 말한다."""
+    forget_one_title(repo, TRAINING[-1][0])
+    monkeypatch.setattr(tune_tags, "open_small_model", Opener(FakeModel(all_right_at(1))))
+    monkeypatch.setattr(tune_tags, "HELD_OUT_COUNT", HELD_OUT)
+    assert tune_tags.main(["train"]) == NOT_DONE
+    assert (f"정답 tag_answers_2.toml의 {len(TRAINING) - FIRST_ANSWERS}개 가운데 1개는 제목이 이 DB에 없습니다"
+            in capsys.readouterr().out)
+
+
+def test_the_same_document_in_two_answers_is_refused(repo, monkeypatch, capsys):
+    """같은 제목이 학습에 두 번 들어가거나, 떼어 둔 쪽과 학습 쪽에 함께 들어가는 것을 막는다."""
+    configs = repo / "configs"
+    fingerprint = load_tags(configs / "tags.toml").fingerprint
+    overlapping = answers_text(fingerprint, TRAINING[FIRST_ANSWERS - 1:])      # 1벌의 마지막 문서가 2벌에도 있다
+    (configs / "tag_answers_2.toml").write_text(overlapping, encoding="utf-8")
+    opener = Opener(FakeModel(all_right_at(1)))
+    monkeypatch.setattr(tune_tags, "open_small_model", opener)
+    assert tune_tags.main(["train"]) == NOT_DONE
+    assert "할 수 없음: 같은 문서가 정답 두 벌에 들어 있습니다: tag_answers_1.toml, tag_answers_2.toml" \
+        in capsys.readouterr().out
+    assert opener.opened_with == []
+
+
+def test_both_training_answers_are_learned_from(repo):
+    """1벌의 제목과 2벌의 제목이 모두 학습이나 떼어 둔 쪽에 들어간다."""
+    model = FakeModel(all_right_at(1))
+    train(repo, model)
+    used = {example.title for example in model.tuned_with} | set(model.asked)
+    assert used == {document.title for document, _, _ in TRAINING}
+
+
+def test_the_second_round_learns_from_two_answers_and_measures_a_third():
+    assert (tune_tags.ROUND, tune_tags.TRAINING_ANSWERS, tune_tags.MEASURING_ANSWERS) == (2, (1, 2), (3,))
+    assert (tune_tags._sets((1, 2)), tune_tags._sets((3,))) == ("1벌과 2벌", "3벌")
 
 
 def test_a_title_missing_from_the_other_answers_does_not_stop_the_command(repo):

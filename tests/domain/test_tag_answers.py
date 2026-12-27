@@ -81,9 +81,20 @@ def test_the_real_answers_match_the_real_tags():
     assert all(answer.doc_id.startswith("news:") for answer in answers)
 
 
-def test_the_real_answers_file_holds_no_titles():
+@pytest.mark.parametrize("number", [1, 2, 3])
+def test_the_real_answers_file_holds_no_titles(number):
     """저장소에는 문서 번호와 정답만 둔다. 받은 뉴스 제목은 옮겨 적지 않는다."""
-    text = (REPO_ROOT / "configs" / "tag_answers_1.toml").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "configs" / f"tag_answers_{number}.toml").read_text(encoding="utf-8")
     body = [line for line in text.splitlines() if line and not line.startswith("#")]
     assert all(line.split(" = ")[0] in {"version", "tag_set", "[[answers]]", "doc", "required", "allowed", "events"}
                for line in body)
+
+
+def test_the_three_real_answers_share_no_document():
+    """1벌과 2벌로 학습하고 3벌로 잰다 (docs/design.md 30번). 같은 문서가 두 벌에 있으면 학습한 제목으로 재게 된다."""
+    tag_set = load_tags(REPO_ROOT / "configs" / "tags.toml")
+    docs = [{answer.doc_id for answer in
+             load_tag_answers(REPO_ROOT / "configs" / f"tag_answers_{number}.toml", tag_set, CATEGORIES).answers}
+            for number in (1, 2, 3)]
+    assert [len(one) for one in docs] == [580, 454, 391]
+    assert len(docs[0] | docs[1] | docs[2]) == 580 + 454 + 391

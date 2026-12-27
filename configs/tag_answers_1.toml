@@ -11,6 +11,9 @@
 #   · 업종 이름만 든 주가·시황 제목도 allowed에 적었다.
 #   · 제목에 세부 주제가 뚜렷하면 세부 태그까지 required에, 미루어 알 수 있는 정도면 allowed에 적었다.
 # - events: 맞다고 보는 사건의 종류(범주 키). 첫째가 대표이고, 나머지는 그렇게 답해도 맞다고 보는 것이다.
+# - 고침(2026-12-27): 군이 쓰는 배를 다루면서 상선이나 조선(배를 만드는 산업)을 함께 말하는 제목 9개의 조선을
+#   allowed에서 required로 옮겼다. 2벌과 3벌이 매긴 방식에 맞춘 것이다 (docs/design.md 30번).
+#   그전에 이 파일로 잰 숫자(23번, 25번)는 고치기 전의 정답으로 잰 것이다. 이 파일은 이제 학습에만 쓴다.
 
 version = 1
 tag_set = "4cfe5b8bef88"
@@ -1889,8 +1892,8 @@ events = ["contract"]
 
 [[answers]]
 doc = "news:329180:da8bdcdea5c199f8"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -1901,8 +1904,8 @@ events = ["other", "contract"]
 
 [[answers]]
 doc = "news:329180:2d8161ae1acb31e9"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -1961,8 +1964,8 @@ events = ["other", "contract"]
 
 [[answers]]
 doc = "news:329180:236bfac71af40b03"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -1985,8 +1988,8 @@ events = ["other", "contract"]
 
 [[answers]]
 doc = "news:329180:4583be15f85f0721"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -2009,8 +2012,8 @@ events = ["other", "contract"]
 
 [[answers]]
 doc = "news:329180:b09465ad0e19439f"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -2027,8 +2030,8 @@ events = ["other", "contract"]
 
 [[answers]]
 doc = "news:329180:368765e8cec00d83"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -2069,14 +2072,14 @@ events = ["other"]
 
 [[answers]]
 doc = "news:329180:c2f2812d09efba39"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
 doc = "news:329180:1b3578e15344cf5e"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]
@@ -2111,8 +2114,8 @@ events = ["other"]
 
 [[answers]]
 doc = "news:329180:f4aac45b03278a0e"
-required = ["방산/군함"]
-allowed = ["조선", "방산/방산 수출"]
+required = ["방산/군함", "조선"]
+allowed = ["방산/방산 수출"]
 events = ["other"]
 
 [[answers]]

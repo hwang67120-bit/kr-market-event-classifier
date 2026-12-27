@@ -255,9 +255,9 @@ py -3.14 -m venv .venv-train
 
 # 바탕이 되는 모델 받기 (한 번만)
 .venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags fetch
-# 태그 정답 1벌로 학습한다 (15분쯤). 에폭(학습 자료를 한 번 다 보는 것)마다 떼어 둔 제목으로 재고 결과를 남긴다
+# 태그 정답 1벌과 2벌로 학습한다. 에폭(학습 자료를 한 번 다 보는 것)마다 떼어 둔 제목으로 재고 결과를 남긴다
 .venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags train
-# 태그 정답 2벌로 잰다: 고른 에폭의 것으로, 그리고 미세 조정하지 않은 모델로
+# 태그 정답 3벌로 잰다: 고른 에폭의 것으로, 그리고 미세 조정하지 않은 모델로
 .venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags measure --epoch 5
 .venv-train\Scripts\python.exe -m kmec.pipelines.tune_tags measure --untuned
 ```

@@ -1,0 +1,2373 @@
+# 태그 정답 3벌: 실제 뉴스 제목 391개에 매긴 태그와 사건의 종류 (docs/design.md 30번).
+# 읽는 코드는 src/kmec/domain/tag_answers.py
+#
+# - 1벌, 2벌과 다른 주의 뉴스다. 1벌과 2벌은 2026-12-16 ~ 12-19, 3벌은 2026-12-23 ~ 12-27에 나온 제목이다.
+#   미세 조정한 모델을 1벌과 2벌로 학습한 뒤, 학습에 쓰지 않은 다른 주의 제목으로 재려고 만들었다.
+# - 방식의 답을 보기 전에 매겼다 (2026-12-27). 낱말로 뽑히는 후보도 다 매기기 전에는 계산하지 않았다.
+#   한 사람이 혼자 제목만 보고 매긴 것이라, 다시 보면 달라질 수 있다. 1벌, 2벌을 매긴 사람과 같은 사람이다.
+# - 뽑은 방법: 종목마다 제목에 회사 이름이 있는 것(직접 관련) 30개까지, 없는 것(종목 미확인) 15개까지.
+#   같은 제목은 한 번만 뽑았다. 문서 번호의 지문(sha256) 순서로 앞에서부터 뽑았다.
+#   1벌이나 2벌의 제목과 글자가 똑같은 제목은 빼기로 했는데, 그런 제목은 없었다.
+# - 받은 뉴스 제목은 여기에 옮겨 적지 않는다. 문서 번호로 DB에서 찾는다.
+#   이 제목들은 실제 자료(data/kmec.db)에 없다. 확인용 폴더에 받은 것이다 (docs/design.md 30번).
+# - 매긴 기준은 1벌, 2벌과 같다:
+#   · 제목이 그 산업이나 주제의 일을 다루면 required(꼭 붙어야 하는 태그)에 적었다.
+#     제목에 그 산업의 이름이 없어도, 다루는 일이 그 산업의 일이면 required에 적었다.
+#   · 회사가 그 업종일 뿐이고 제목은 다른 일(인사, 조직, 주가, 기부, 소송 등)을 다루면 allowed(붙어도 되는 태그)에 적었다.
+#   · 업종 이름만 든 주가·시황 제목, 펀드와 ETF를 다룬 제목도 allowed에 적었다.
+#   · 제목에 세부 주제가 뚜렷하면 세부 태그까지 required에, 미루어 알 수 있는 정도면 allowed에 적었다.
+#   · 태그 묶음에 없는 산업(가전, 건설 등)은 가장 가까운 태그를 allowed에 적거나 비워 두었다.
+#   · 어느 쪽인지 내가 가리지 못한 것은 allowed에 적었다.
+# - 군이 쓰는 배(잠수함, 함정)를 다룬 제목: 방산은 required. 제목이 상선이나 조선(배를 만드는 산업)을 함께 말하면
+#   조선도 required, 군이 쓰는 배만 말하면 조선은 allowed. 2벌이 매긴 방식이고, 3벌을 매기기 전에 글로 적어 두었다.
+# - events: 맞다고 보는 사건의 종류(범주 키). 첫째가 대표이고, 나머지는 그렇게 답해도 맞다고 보는 것이다.
+#   3벌의 events는 아직 어떤 재기에도 쓰지 않았다.
+
+version = 3
+tag_set = "4cfe5b8bef88"
+
+[[answers]]
+doc = "news:005930:6077a55324447c0a"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:21ef7ded528a64ec"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:3d41a267d105e307"
+required = ["반도체"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:9dc9896df137b663"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:71ea4b691084ac7b"
+required = []
+allowed = ["반도체", "로봇"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:e005a96fa3f9a9fe"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:3185a7041625267e"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:015497ef340b6d0a"
+required = []
+allowed = ["반도체", "AI·데이터센터", "로봇"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:154577c06f4471df"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:b1044fb91c7dce94"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:21dd2c17ce0790f4"
+required = []
+allowed = ["반도체"]
+events = ["other", "legal"]
+
+[[answers]]
+doc = "news:005930:bbe4b9bdc24bbb39"
+required = []
+allowed = ["반도체"]
+events = ["other", "legal"]
+
+[[answers]]
+doc = "news:005930:721e5e0609b3afbf"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:7b0eb82f5244dad4"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:1dcc7ff16bb56121"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:355d06ac8cc56d93"
+required = []
+allowed = ["반도체"]
+events = ["other", "legal"]
+
+[[answers]]
+doc = "news:005930:73136ab1a6a0c032"
+required = []
+allowed = ["반도체"]
+events = ["shareholder_return", "other"]
+
+[[answers]]
+doc = "news:005930:662414c8e932ffc5"
+required = []
+allowed = ["반도체"]
+events = ["other", "shareholder_return"]
+
+[[answers]]
+doc = "news:005930:28b65ac09f5c8689"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:50a3fc844feb5dc7"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:58d8a140230bd761"
+required = []
+allowed = ["반도체"]
+events = ["other", "legal"]
+
+[[answers]]
+doc = "news:005930:09f3a13437db4d5e"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:361321b10d00481a"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:d7ad307636f113b0"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:dfb37b50a4f00362"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:b4904e5f983b346e"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:039021a882d97f44"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:7e8e9a5e8dc74655"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:d7c84b45cb1edbc9"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:29f6bbf0c7cd2828"
+required = []
+allowed = ["반도체", "AI·데이터센터", "로봇"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:6a95cd945208e127"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:69ba81a0e7cd956b"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:c00d551c6d88382a"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:6a41b6307fb659d7"
+required = []
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:7b374be4ff7c4c35"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:ec2cd1a509e7ef62"
+required = ["AI·데이터센터/데이터센터"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:d435b09f20c4ed56"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:63cfdca5ca2e245f"
+required = []
+allowed = ["AI·데이터센터", "로봇"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:34ff2d80a73e6e07"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:b1981a48340abd24"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:59c2c70285005b18"
+required = []
+allowed = ["반도체"]
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:005930:4e651a69edc193c5"
+required = []
+allowed = ["반도체", "로봇"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:beeee79813cb0558"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:1c61a725a7b7159c"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005930:611b020e722065f0"
+required = []
+allowed = ["AI·데이터센터"]
+events = ["mna", "other"]
+
+[[answers]]
+doc = "news:000660:286d26a3ce9dfebf"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:3da4238bc915828d"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:d07cb717258eb5c7"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:0d61436a56f9a894"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:8eee9c4620f6078e"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:2ffd0bbf889ac0a1"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:fb7e6799d750fa03"
+required = ["반도체"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:582eab6868734fd1"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:8c82209b39b9036c"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:131d62000d94c819"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:a760676c550c7687"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:7f3ab19e517c8b42"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other", "contract"]
+
+[[answers]]
+doc = "news:000660:bddbd81afd162dc1"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:b37fd6463422655b"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:950efb7313625ba6"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:e2720b8c30f1307f"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:59a8db21ce906362"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:d7d0344779bb2cc8"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:c2916db29537a644"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:68f214fe11c29ee6"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:0d5ccaaac6dd2c5e"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:aa6db12a7229623b"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:ee5ca0b893b1ee25"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:409d8103f2cc7e8d"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:30bdf8cb3d2c4508"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:17161a50b06cab3a"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:5d4cd5247d9ef29e"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:166f46929cb17025"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:8ad14f448c3e5edd"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:561d3e935a6e052b"
+required = ["반도체/HBM"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:f88b1fcb359a9d4e"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:229d66d602fbbdbe"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:0496ea6747d3de34"
+required = []
+allowed = ["금융"]
+events = ["other", "shareholder_return"]
+
+[[answers]]
+doc = "news:000660:7f978f7e0a4ff6c5"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:ed487f877abaef6e"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:f740a9bccaea6fb5"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:69c7320f5c09fb5a"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:78b033f5c0f78b5c"
+required = ["반도체"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:acbcfe8bdde6fcac"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:eedf8779d7777cb0"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:66162a7e95ca6cf6"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:860f3bb228da168a"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:9125c1aa7a95f5d1"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:6271099368c99ada"
+required = ["반도체/HBM"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:000660:9e6286caf55dbf34"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:1d652cfd322e73e4"
+required = []
+allowed = ["2차전지"]
+events = ["legal"]
+
+[[answers]]
+doc = "news:373220:cafe473f5a0145b7"
+required = []
+allowed = ["2차전지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:014b8b537cabced0"
+required = []
+allowed = ["2차전지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:a5a27779fe91c57b"
+required = ["철강·소재/리튬"]
+allowed = ["2차전지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:b53ef8ec9e25e687"
+required = ["2차전지"]
+allowed = ["우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:715e47c6fb1b5555"
+required = ["2차전지/ESS"]
+allowed = ["2차전지/전기차 배터리", "AI·데이터센터", "에너지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:13d32fb9fba28a5e"
+required = ["2차전지/ESS"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:a52c516eb7765e3c"
+required = ["2차전지"]
+allowed = ["2차전지/ESS", "에너지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:ab7e21b14984a76c"
+required = ["2차전지"]
+allowed = []
+events = ["other", "contract"]
+
+[[answers]]
+doc = "news:373220:dd507628f33b16a2"
+required = []
+allowed = ["자동차", "2차전지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:414a7082975c6d98"
+required = ["2차전지/ESS"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:7a21fbf7535dd37d"
+required = ["2차전지"]
+allowed = []
+events = ["legal"]
+
+[[answers]]
+doc = "news:373220:8b671d7da32ebe56"
+required = ["철강·소재/리튬"]
+allowed = ["2차전지"]
+events = ["contract"]
+
+[[answers]]
+doc = "news:373220:3386d978a4a6123a"
+required = ["2차전지"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:373220:9c608c231000b298"
+required = ["2차전지"]
+allowed = []
+events = ["legal"]
+
+[[answers]]
+doc = "news:373220:ff3b815e6c5463af"
+required = ["2차전지/ESS"]
+allowed = ["에너지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:6f6e7a8e62b5e4df"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:857d3650f0a0e1c0"
+required = []
+allowed = ["2차전지"]
+events = ["financing", "other"]
+
+[[answers]]
+doc = "news:373220:40f387e0d03a8d56"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:9c66cd162257afab"
+required = ["2차전지"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:ccd86696f0fa7c89"
+required = []
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:b24edaf841fb86f2"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:c8cec40748c1d7e3"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:4bac1c26a0f10f21"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:3454def2ef07dc4f"
+required = ["2차전지"]
+allowed = ["자동차", "자동차/전기차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:fcd8ac5adc34f9a6"
+required = ["우주항공"]
+allowed = ["우주항공/위성"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:d24d03f6f0db9c0c"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:b35397cb6f75dfeb"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:33276c2eeaad7908"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:b620c62a55bb94d8"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:373220:aabd138bcc22b0ae"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:03a1175703d419cc"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:a134ff01e1cd9fc3"
+required = []
+allowed = ["바이오"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:a8e9ba9f3fe77f95"
+required = ["바이오"]
+allowed = ["바이오/CDMO"]
+events = ["contract", "other"]
+
+[[answers]]
+doc = "news:207940:a2e5c8a2eceeb2fb"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract", "other"]
+
+[[answers]]
+doc = "news:207940:f63b3509a3319323"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:3aafd109d68ff055"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:80bc520644b21216"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:822305fcfafd93da"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:0eceb5319e5f7eef"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:da4b0ac90aaa5d23"
+required = ["바이오"]
+allowed = ["바이오/CDMO"]
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:3f37117bd6ee0bbd"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:dd2de2a9431fd6bc"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["other", "contract", "mna"]
+
+[[answers]]
+doc = "news:207940:d46042264845d7b4"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:0ee5fe8b25e51cbb"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:7f8643d7926610c3"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:fccfa0abbefe3e1c"
+required = []
+allowed = ["바이오"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:b0f436042858e56f"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:b7683e35fe0d42bd"
+required = ["바이오/CDMO"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:207940:3888b01928451deb"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:f16908939159f79a"
+required = []
+allowed = ["바이오"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:db7ca150f23e2b73"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:91665e413dfca589"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:fe5ae90836e81273"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other", "earnings"]
+
+[[answers]]
+doc = "news:207940:33ac068cf20162b5"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:9d3002e2c6527a4c"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:27d78aa85e0f6e2e"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:9cba7199360058aa"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:20780bd58ddf8ebd"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:de1bc8631b96b798"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:261f866276a7e6b9"
+required = []
+allowed = ["금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:79482247c6d091f4"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:dd5043307cf95bc9"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:207940:e54f672aeecc9556"
+required = ["바이오/신약"]
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:965d3fdae6db0985"
+required = ["자동차/자율주행"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:c85348d34d43628f"
+required = ["자동차"]
+allowed = ["자동차/자율주행", "로봇", "로봇/휴머노이드"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:b06e4bbd85d52015"
+required = ["자동차"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:3ef329e20ca15d9e"
+required = ["AI·데이터센터/데이터센터"]
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:aacbc3adaa728c31"
+required = ["자동차"]
+allowed = ["자동차/전기차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:c7140ca26590b9d0"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:d9bb5d7593ce41c8"
+required = ["금융/은행"]
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:3e10a51c34dacc27"
+required = ["자동차"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:552a67d9ae3c7b50"
+required = ["로봇"]
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:f83f963dc192873a"
+required = []
+allowed = ["자동차", "금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:89d41992fbc25f93"
+required = ["로봇/휴머노이드"]
+allowed = ["자동차", "반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:f6c28621413d4f46"
+required = ["자동차/신차"]
+allowed = ["자동차/하이브리드"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:67948cc72217c556"
+required = []
+allowed = ["자동차", "로봇", "반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:91112622b2c9e1ab"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:08ecd9c5422ffb33"
+required = ["자동차/자율주행"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:821328157d83489a"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:51bfdc380940393b"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:bccf929e9d77c1ad"
+required = ["자동차"]
+allowed = ["자동차/전기차", "자동차/충전", "에너지/수소"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:09287615ee29684d"
+required = []
+allowed = ["자동차", "로봇", "AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:bd1ba1bd92a14be0"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:025a0e268eaa6794"
+required = []
+allowed = ["자동차", "반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:a49b9c9dd7c0e32b"
+required = []
+allowed = ["자동차", "반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:8c392f3cc9e99fea"
+required = ["자동차/자율주행"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:654ab75223aeb413"
+required = ["자동차/자율주행"]
+allowed = ["자동차/전기차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:412d59029a85a4aa"
+required = ["자동차/전기차"]
+allowed = ["자동차/신차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:ccaf92bf3cb7ea51"
+required = ["자동차"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:9581d5321f2f5856"
+required = []
+allowed = ["자동차", "반도체", "AI·데이터센터", "로봇"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:bc22bd92704e21d4"
+required = []
+allowed = ["자동차", "방산"]
+events = ["mna", "other"]
+
+[[answers]]
+doc = "news:005380:61159aaebd15dd2f"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:8c987529c9ce8066"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:1f841cc496c7ba29"
+required = ["로봇"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:393bce59431dcf9f"
+required = ["자동차"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:968acc50ab2b51e0"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:b7f97843043d034c"
+required = []
+allowed = ["AI·데이터센터", "자동차", "조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:100981b172d168ee"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:4bfc99a1ef937fe6"
+required = ["자동차/자율주행"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:cb5e03841c7c4419"
+required = ["자동차"]
+allowed = ["자동차/전기차"]
+events = ["other", "legal"]
+
+[[answers]]
+doc = "news:005380:0f0336df553a8d5e"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:8acd8bcf5cb1699a"
+required = []
+allowed = ["자동차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:52d58abf149e80d9"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:3240614836467c83"
+required = ["자동차"]
+allowed = ["자동차/전기차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:7cf1be86990ab901"
+required = ["자동차"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:cc3088433a22e29a"
+required = ["로봇"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:ca7080bd927276a9"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005380:1b1a937a38c02c6e"
+required = ["자동차/신차"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:6ec1a860015434c0"
+required = []
+allowed = ["바이오", "반도체", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:188de1c9ead3b202"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:e18c57145f6d34fb"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:5e0621f4807b7a7a"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:2a68bd2b95a6b222"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:2adcd1a3637ef1dc"
+required = ["바이오/바이오시밀러"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:2e114b2f66a55a6d"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:046581e5a288cf90"
+required = ["바이오/신약"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:d04d79bd2656b52c"
+required = ["바이오"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:cd659e64933b9aa0"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:cab4546c07a1f1b5"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:c467437ad0ec69cf"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:9a55bed2838c5e9a"
+required = ["바이오/신약", "바이오/임상"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:af942e7679df123e"
+required = ["바이오"]
+allowed = []
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:068270:15517ed3cab049e4"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:c3a32ab65998d094"
+required = []
+allowed = ["바이오"]
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:068270:b51b7fd33a2f1b59"
+required = ["바이오"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:32e0e3784056c101"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:0b92809fe3319051"
+required = []
+allowed = ["바이오", "금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:a1024408898d8d98"
+required = ["바이오/신약"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:42c7fd0781be4fa7"
+required = ["바이오"]
+allowed = []
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:068270:e27f5ebdf8650cb2"
+required = ["바이오"]
+allowed = []
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:068270:7479293e3399200f"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:2657b239d05364e0"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:f46063c486f8d4ba"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:c104ead0bda7393c"
+required = ["바이오"]
+allowed = ["바이오/신약"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:62a0694222cf33c9"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:9d120fd865156fc5"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:2902175fc15bc77d"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:cad64ecc77ba7a9f"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:0af488a4f503faab"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:0f7a4c130de3fade"
+required = []
+allowed = ["반도체", "2차전지", "바이오"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:503da6e008d83805"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:627e86c2f4346d4d"
+required = ["바이오"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:375522cc65c26867"
+required = []
+allowed = ["반도체"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:e86d06635f0f6f52"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:3b71700ce8599a83"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:a8bcce187e24efa2"
+required = ["바이오/신약"]
+allowed = []
+events = ["mna", "other"]
+
+[[answers]]
+doc = "news:068270:f622f75f7d91f224"
+required = ["바이오"]
+allowed = ["바이오/신약", "AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:bbe1c2ccae937e1d"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:3197801e1c41a162"
+required = ["바이오"]
+allowed = []
+events = ["mna"]
+
+[[answers]]
+doc = "news:068270:4ccd747b5fe340bb"
+required = ["바이오/임상"]
+allowed = ["바이오/신약"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:b2fbc3359d614680"
+required = ["바이오"]
+allowed = ["바이오/바이오시밀러"]
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:2c61f311d087e024"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:068270:aedf30234ccd0e88"
+required = []
+allowed = ["반도체", "2차전지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:2c6906f9f507d3a5"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:451145f29d4102d4"
+required = []
+allowed = ["금융", "AI·데이터센터"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:b921a5a274e04d74"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:835e49aa0b0ef5c3"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:010d9825797cb9a3"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:2d9045be2bb5c6a8"
+required = []
+allowed = ["금융", "금융/은행"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:19b973709169edfc"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:d7654f475af389bd"
+required = []
+allowed = ["금융"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:1098a16b3ac22350"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:1cbb825a8ea163f0"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:76fcec5513aaa9c7"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:2c506e34c55fbfc6"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:fdb8dc739bcf4d5d"
+required = []
+allowed = ["금융"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:a789dd4aa2fc5f3f"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:cc2b6fa3ed3b4f1d"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:1dd1df28437e7478"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:39ccebe72b312348"
+required = []
+allowed = ["금융"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:d52d6efc09916e38"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:aa7f9431a6bdb913"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:119f3af639fab4b8"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:ddf719bffaebeb3d"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:896ed04eb01fd806"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:94d309d31a1307e6"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:78a9e5551930b377"
+required = []
+allowed = ["금융"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:b3c350ea7cbc2283"
+required = []
+allowed = ["금융", "금융/은행"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:30bc98728357e71f"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:c33b0319e988e852"
+required = []
+allowed = ["금융"]
+events = ["management", "other"]
+
+[[answers]]
+doc = "news:105560:0c6483335b0f4f4a"
+required = []
+allowed = ["금융", "금융/은행", "AI·데이터센터"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:6b99236c1cb6a556"
+required = []
+allowed = ["금융", "AI·데이터센터"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:4d13bc7d544bcbe9"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:588f1dbb7b5cfa9a"
+required = []
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:80fecdb3dd56947b"
+required = []
+allowed = ["금융", "금융/은행", "금융/증권", "AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:52f493f05d047358"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:a18e830d7ff7e092"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:acf809d3a8fba2ad"
+required = []
+allowed = ["금융", "AI·데이터센터"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:f8ce3e22680cf00d"
+required = []
+allowed = ["금융", "금융/은행"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:96cc4a4030cb0844"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:16c0ecaeb1a44884"
+required = ["금융/은행"]
+allowed = ["AI·데이터센터"]
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:105560:c95fb0215d62aea7"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:0730b082b11b6ab3"
+required = []
+allowed = ["AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:105560:b993fdd1629ae4f2"
+required = []
+allowed = ["금융", "AI·데이터센터"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:8dd2ab0cdb2759bd"
+required = []
+allowed = ["금융", "금융/은행", "금융/증권"]
+events = ["other", "earnings"]
+
+[[answers]]
+doc = "news:105560:4683e1fe7c5751da"
+required = []
+allowed = ["금융", "AI·데이터센터"]
+events = ["other", "management"]
+
+[[answers]]
+doc = "news:105560:c708624abba5e22f"
+required = []
+allowed = ["금융"]
+events = ["management"]
+
+[[answers]]
+doc = "news:105560:9054f6c2cf9492ff"
+required = ["금융"]
+allowed = ["금융/대출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:d54a54874f67b898"
+required = ["철강·소재/리튬"]
+allowed = []
+events = ["other", "ownership", "mna"]
+
+[[answers]]
+doc = "news:005490:ec3437e38e97c7a2"
+required = ["철강·소재/리튬"]
+allowed = ["2차전지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:b6f4c17ff4f5c3c2"
+required = []
+allowed = ["철강·소재"]
+events = ["management"]
+
+[[answers]]
+doc = "news:005490:9292f0b92afc7539"
+required = []
+allowed = ["철강·소재"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:645ee35e687b210f"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:e986d9ea9e0a5231"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:6ce0450c58579a19"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:26f57bd918a53893"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:52a45e3cfd8bc974"
+required = ["2차전지/양극재"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:5c2df0bd261e3e86"
+required = ["철강·소재/희토류"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:fdbad098e0fcd42b"
+required = []
+allowed = ["철강·소재"]
+events = ["other", "mna"]
+
+[[answers]]
+doc = "news:005490:8147bcd2ddda2d35"
+required = []
+allowed = ["반도체", "AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:f2c928c0dcc9030f"
+required = ["철강·소재/철강"]
+allowed = ["에너지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:adc0d620dc357b81"
+required = []
+allowed = ["반도체", "철강·소재", "금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:62fc38d7b55002a8"
+required = []
+allowed = ["철강·소재"]
+events = ["management"]
+
+[[answers]]
+doc = "news:005490:cd4d71122ff124ef"
+required = ["철강·소재"]
+allowed = ["철강·소재/철강"]
+events = ["other", "legal"]
+
+[[answers]]
+doc = "news:005490:413b5ae42f2ff301"
+required = []
+allowed = ["철강·소재"]
+events = ["other"]
+
+[[answers]]
+doc = "news:005490:dcfee671a69cc021"
+required = []
+allowed = ["철강·소재"]
+events = ["management", "other"]
+
+[[answers]]
+doc = "news:012450:501e8b7f108a9dc8"
+required = ["방산/무기체계"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:012450:664727a1d43a609c"
+required = ["로봇"]
+allowed = ["방산"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:05a0f1296eadfa01"
+required = ["방산"]
+allowed = ["방산/무기체계"]
+events = ["contract"]
+
+[[answers]]
+doc = "news:012450:ff3f8ee9caf49fb8"
+required = []
+allowed = ["우주항공", "방산"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:83d572a9e3d84999"
+required = ["방산/방산 수출"]
+allowed = ["방산/무기체계"]
+events = ["contract"]
+
+[[answers]]
+doc = "news:012450:349572898c545984"
+required = ["방산/무기체계"]
+allowed = ["방산/방산 수출"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:206811fe17796c44"
+required = []
+allowed = ["방산"]
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:012450:84e55e40f9da547d"
+required = ["방산"]
+allowed = []
+events = ["other", "earnings", "contract"]
+
+[[answers]]
+doc = "news:012450:a968e1e5985e3b53"
+required = ["방산/무기체계"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:a57da539a4a612a4"
+required = []
+allowed = ["방산"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:c99466559773b1d9"
+required = ["방산"]
+allowed = ["방산/무기체계"]
+events = ["contract"]
+
+[[answers]]
+doc = "news:012450:574981d499fc74d7"
+required = []
+allowed = ["방산", "방산/방산 수출"]
+events = ["contract", "other"]
+
+[[answers]]
+doc = "news:012450:486e1d44b8b78224"
+required = []
+allowed = ["방산", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:8b6e1a55c551e83b"
+required = []
+allowed = ["방산", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:143583807ec39d0f"
+required = []
+allowed = ["방산"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:bbb0f0f2bc4fe93d"
+required = ["방산/방산 수출"]
+allowed = ["방산/무기체계"]
+events = ["contract"]
+
+[[answers]]
+doc = "news:012450:8acab69e145fc1a0"
+required = []
+allowed = ["방산", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:90652ec645886d72"
+required = []
+allowed = ["방산", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:9bd6cb0e3362f781"
+required = []
+allowed = ["방산", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:b041eb93b83c4b1b"
+required = []
+allowed = ["우주항공", "방산", "에너지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:e2ed1b2838289f85"
+required = ["방산"]
+allowed = []
+events = ["other", "contract"]
+
+[[answers]]
+doc = "news:012450:3ff22f6dd8ded7c9"
+required = ["방산/방산 수출"]
+allowed = ["방산/무기체계"]
+events = ["other", "contract"]
+
+[[answers]]
+doc = "news:012450:0555eb63d1a098d9"
+required = []
+allowed = ["조선", "방산", "금융"]
+events = ["ownership", "financing", "other"]
+
+[[answers]]
+doc = "news:012450:0511040e43e26ed0"
+required = ["우주항공/발사체"]
+allowed = ["우주항공/위성"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:4d832b4a22e8b472"
+required = []
+allowed = ["방산", "에너지", "자동차", "금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:a6a06be93103a207"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:5cda1d18ee83aec7"
+required = []
+allowed = ["바이오", "금융", "방산"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:b874369957e15c64"
+required = []
+allowed = ["철강·소재", "철강·소재/희토류"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:450f6403c29077f1"
+required = []
+allowed = ["반도체", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:7f72225e651d2c5c"
+required = ["우주항공/발사체"]
+allowed = ["우주항공/위성"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:6ababa8df91af708"
+required = []
+allowed = ["금융", "금융/증권"]
+events = ["financing", "other"]
+
+[[answers]]
+doc = "news:012450:7c2e701545147a0d"
+required = []
+allowed = ["방산", "자동차", "금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:85b5509ee753dba5"
+required = []
+allowed = ["조선", "금융"]
+events = ["financing", "ownership", "other"]
+
+[[answers]]
+doc = "news:012450:e8be480e3f6f8c29"
+required = ["방산/무기체계"]
+allowed = []
+events = ["contract"]
+
+[[answers]]
+doc = "news:012450:8ab43b3742cc7164"
+required = ["우주항공/위성"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:7b384e372d8303b4"
+required = []
+allowed = ["방산", "AI·데이터센터"]
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:444a41d5ae2371ef"
+required = []
+allowed = ["에너지", "에너지/수소", "반도체"]
+events = ["mna", "other"]
+
+[[answers]]
+doc = "news:012450:234311769993afa5"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:012450:c6f7e1ee1c7c65d7"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:3b7b7f1f18f1cff4"
+required = ["조선"]
+allowed = []
+events = ["mna"]
+
+[[answers]]
+doc = "news:329180:187220331da05a0b"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:4283085eee208084"
+required = ["방산/군함"]
+allowed = ["방산/방산 수출", "조선"]
+events = ["other", "contract"]
+
+[[answers]]
+doc = "news:329180:5679fabbb1163c1e"
+required = ["조선"]
+allowed = []
+events = ["mna"]
+
+[[answers]]
+doc = "news:329180:6271a3d514047ad3"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:90d31694801b1e2f"
+required = ["방산/방산 수출"]
+allowed = ["조선", "우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:29d1d86d9e7f0879"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:a4bccb3ee972335f"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:b2e8b172fc52c349"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:707562145692f74d"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:c14b9b11d2a93417"
+required = ["조선"]
+allowed = []
+events = ["mna"]
+
+[[answers]]
+doc = "news:329180:258ba01acf90f8af"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:886846aebeb3aac8"
+required = ["방산/군함"]
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:f0b254740342a781"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:87eb91f00c55dd04"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:383f60b967685a61"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:d8346b26222d2b9a"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:2221b87aed97f20a"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:94ba8cdbdd077d93"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:4c611f70237209e9"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:ba1969b50726017a"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:8ac04724a313790b"
+required = ["방산/군함"]
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:8359f6f4eee5022a"
+required = ["에너지/원자력"]
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:9bea407285c395e9"
+required = ["에너지"]
+allowed = ["에너지/원자력", "조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:cf4cd8f3e74fd7b9"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:494e352d5e2f002c"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:ade401339317af0c"
+required = ["에너지/원자력"]
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:05fa0057b163c133"
+required = ["방산/군함"]
+allowed = ["방산/방산 수출", "조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:8f289cfe3d2501ad"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:02dfe1978a63c7e9"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:8710fb4502a7ff09"
+required = ["방산", "조선"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:87941b9872cc8382"
+required = ["조선", "자동차"]
+allowed = []
+events = ["earnings", "other"]
+
+[[answers]]
+doc = "news:329180:b6d2ee359f1c5b12"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:98a1d902ce5da72b"
+required = []
+allowed = ["우주항공"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:6403892d8356662e"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:77ce4c9be4846684"
+required = []
+allowed = ["에너지"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:b9b0ef3517248ad0"
+required = ["자동차/전기차"]
+allowed = ["자동차/신차"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:8a63a1248be1ae4b"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:ac1930a44953f09e"
+required = []
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:9ee7978f62dae665"
+required = ["조선"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:0b82775bfa3f70bb"
+required = ["에너지/원자력", "조선"]
+allowed = []
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:96541f2dd99b738c"
+required = []
+allowed = ["금융"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:1ee86014bfaa83e1"
+required = []
+allowed = ["조선"]
+events = ["other"]
+
+[[answers]]
+doc = "news:329180:cd9c70a3f0975d01"
+required = ["조선"]
+allowed = []
+events = ["mna"]
+
+[[answers]]
+doc = "news:329180:538e83e5ec4abdf6"
+required = []
+allowed = []
+events = ["other"]
