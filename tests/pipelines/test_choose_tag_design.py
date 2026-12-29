@@ -40,6 +40,7 @@ from kmec.pipelines.choose_tag_design import (
 from kmec.pipelines.tag_measuring import CHOOSING_ANSWERS, load_titled_answers
 from kmec.pipelines.train_tag_classifier import CHOICE_FILE, THRESHOLDS, classifier_folder
 from kmec.store.db import add_document, connect
+from tag_design_fakes import ScoreOpener, write_llm_answers
 from tag_fixtures import tag_answers_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -75,44 +76,9 @@ LLM_TAGS = {CHIP: ["반도체/시험용세부"], SNACK: [], SHIP: ["조선"], RO
 #  애매한 제목을 맡김: 애매한 구간이 0.03에서 시작하면 제목 넷을 맡기고 (5, 0, 0).
 
 
-class FakeModel:
-    def __init__(self, features: str, upper_names):
-        self.features, self.upper_names = features, upper_names
-
-    def scores(self, titles):
-        return [{name: SCORES[self.features].get(title, {}).get(name, 0.0) for name in self.upper_names}
-                for title in titles]
-
-
-class Opener:
-    """학습기를 여는 함수의 가짜. 어느 방식으로 열어 어느 폴더의 모델을 읽었는지 적어 둔다."""
-
-    def __init__(self):
-        self.loaded: list[tuple[str, str]] = []
-
-    def __call__(self, features, tag_set, settings):
-        opener = self
-
-        class Trainer:
-            def load(self, folder):
-                opener.loaded.append((features, folder.name))
-                return FakeModel(features, tag_set.upper_names)
-
-        return Trainer()
-
-
-def write_llm_answers(settings, day: str, number: int, runs: list[dict], tag_set=None) -> Path:
-    """LLM에 묻는 방식으로 재어 둔 결과 파일을 흉내 낸다. runs 는 잰 차례대로의 (문서 → 태그 글들)."""
-    tag_set = tag_set or load_tags(settings.tags_file)
-    path = command.methods_result_file(settings.results_dir, day, number, settings.llm.model,
-                                       settings.tags.prompt_version, ["F"])
-    path.parent.mkdir(parents=True, exist_ok=True)
-    record = {"conditions": {"tag_set": {"fingerprint": tag_set.fingerprint,
-                                         "words_fingerprint": tag_set.words_fingerprint}},
-              "runs": [{"method": "F", "tags": {document.doc_id: names for document, names in run.items()}}
-                       for run in runs]}
-    path.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
-    return path
+def Opener() -> ScoreOpener:
+    """위의 점수를 내는 가짜 분류 모델을 여는 함수."""
+    return ScoreOpener(SCORES)
 
 
 def llm_run(answers) -> dict:

@@ -3,7 +3,16 @@ import pytest
 
 from kmec.domain.tag_answers import TagAnswer
 from kmec.domain.tags import Tag
-from kmec.evaluate.tag_scores import Counts, detail_counts, same_answer_share, score_tags, upper_counts
+from kmec.evaluate.tag_scores import (
+    Counts,
+    PairedHits,
+    detail_counts,
+    paired_upper_hits,
+    same_answer_share,
+    score_tags,
+    upper_counts,
+    upper_counts_by_tag,
+)
 
 ROOF, FIELD, BLADE, DAM = Tag("빛", "지붕판"), Tag("빛", "들판"), Tag("바람", "날개"), Tag("물", "둑")
 
@@ -55,3 +64,41 @@ def test_same_answer_share_compares_two_runs():
     assert same_answer_share(first, second) == pytest.approx(2 / 3)
     with pytest.raises(ValueError):
         same_answer_share({}, second)
+
+
+# ── 상위 태그마다 세기 ────────────────────────────────────────────────────────
+
+def test_counts_by_tag_split_the_upper_counts_by_tag_name():
+    answers = [answer("a", required=[ROOF, BLADE]), answer("b", required=[FIELD], allowed=[DAM]), answer("c")]
+    given = {"a": frozenset({FIELD}), "b": frozenset({ROOF, DAM, BLADE}), "c": frozenset({BLADE, DAM})}
+    by_tag = upper_counts_by_tag(answers, given)
+    assert by_tag == {"빛": Counts(hit=2), "바람": Counts(missed=1, wrong=2), "물": Counts(wrong=1)}
+    total = Counts()
+    for counts in by_tag.values():
+        total += counts
+    assert total == score_tags(answers, given).upper          # 더하면 전체를 센 것과 같다
+
+
+def test_counts_by_tag_leave_out_tags_that_never_came_up_and_treat_a_missing_document_as_no_tags():
+    answers = [answer("a", required=[ROOF]), answer("b", allowed=[DAM])]
+    assert upper_counts_by_tag(answers, {"b": frozenset({DAM})}) == {"빛": Counts(missed=1)}
+    assert upper_counts_by_tag([], {"a": frozenset({ROOF})}) == {}
+
+
+# ── 두 방식을 짝지어 세기 ─────────────────────────────────────────────────────
+
+def test_paired_hits_count_each_required_upper_tag_once_by_who_found_it():
+    answers = [answer("a", required=[ROOF, BLADE]), answer("b", required=[DAM]), answer("c", required=[BLADE]),
+               answer("d", required=[ROOF])]
+    first = {"a": frozenset({FIELD, BLADE}), "b": frozenset(), "c": frozenset({BLADE}), "d": frozenset({DAM})}
+    second = {"a": frozenset({ROOF}), "b": frozenset({DAM}), "c": frozenset({BLADE})}
+    assert paired_upper_hits(answers, first, second) == PairedHits(both=2, only_first=1, only_second=1, neither=1)
+    assert paired_upper_hits(answers, second, first) == PairedHits(both=2, only_first=1, only_second=1, neither=1)
+
+
+def test_paired_hits_look_at_required_tags_only_and_tell_the_two_sides_apart():
+    answers = [answer("a", required=[ROOF], allowed=[DAM]), answer("b")]
+    first = {"a": frozenset({ROOF, DAM}), "b": frozenset({BLADE})}
+    assert paired_upper_hits(answers, first, {}) == PairedHits(only_first=1)
+    assert paired_upper_hits(answers, {}, first) == PairedHits(only_second=1)
+    assert paired_upper_hits([], first, first) == PairedHits()

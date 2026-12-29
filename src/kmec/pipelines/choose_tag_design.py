@@ -277,7 +277,7 @@ def _verdict_record(verdict: Verdict, signals: Mapping[str, TitleSignals]) -> di
                                                  for doc_id, of_title in signals.items()}}
 
 
-def _saved_plan(settings: Settings, name: str) -> dict | None:
+def saved_plan(settings: Settings, name: str) -> dict | None:
     """그 분류 모델을 학습할 때 고른 후보. 적어 둔 것이 없으면 None."""
     choice = classifier_folder(settings, name) / CHOICE_FILE
     return json.loads(choice.read_text(encoding="utf-8"))["plan"] if choice.is_file() else None
@@ -288,7 +288,7 @@ def _conditions(settings: Settings, loaded: LoadedAnswers, llm_files: Sequence[P
     return {
         "measured_at": utc_stamp(now), "code_commit": current_commit(settings.repo_dir),
         "answers_files": loaded.file_names, "titles": len(loaded.titled),
-        "score_models": {name: _saved_plan(settings, name) for name in SCORE_MODELS.values()},
+        "score_models": {name: saved_plan(settings, name) for name in SCORE_MODELS.values()},
         "llm_method": LLM_METHOD,
         "llm_answers_files": [file.relative_to(settings.results_dir).as_posix() for file in llm_files],
         "thresholds": list(THRESHOLDS), "unsure_from": list(UNSURE_FROM), "sure_from": list(SURE_FROM),

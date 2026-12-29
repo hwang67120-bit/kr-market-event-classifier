@@ -300,6 +300,8 @@ py -3.14 -m venv .venv-train
 ```powershell
 # 학습해 둔 모델 둘(ngram-both, vector-both)과 재어 둔 결과 파일을 읽어 설계들을 견준다
 .venv-train\Scripts\python.exe -m kmec.pipelines.choose_tag_design
+# 고른 설계를 처음 보는 제목(태그 정답 5벌)으로 한 번 잰다. 잰 결과가 있으면 다시 재지 않는다
+.venv-train\Scripts\python.exe -m kmec.pipelines.measure_tag_design
 ```
 
 학습하는 코드의 시험은 torch가 있어야 돌아, 평소의 시험 실행에서는 건너뜁니다. 학습용 실행 환경에는 pytest가 없으므로 평소의 실행 환경에 깔린 것을 빌려 씁니다.

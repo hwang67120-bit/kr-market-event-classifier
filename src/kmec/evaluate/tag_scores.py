@@ -90,3 +90,37 @@ def same_answer_share(first: Mapping[str, frozenset[Tag]], second: Mapping[str, 
     if not doc_ids:
         raise ValueError("두 번 모두 물은 제목이 없습니다")
     return sum(first[doc_id] == second[doc_id] for doc_id in doc_ids) / len(doc_ids)
+
+
+def upper_counts_by_tag(answers: Sequence[TagAnswer],
+                        tags_by_doc: Mapping[str, frozenset[Tag]]) -> dict[str, Counts]:
+    """상위 태그마다 따로 센 것 (상위 태그의 이름 → 센 것). 맞음도 놓침도 틀림도 없는 태그는 들어 있지 않다."""
+    by_tag: dict[str, Counts] = {}
+    for answer in answers:
+        given = uppers_of(tags_by_doc.get(answer.doc_id, frozenset()))
+        seen = [(name, Counts(hit=1) if name in given else Counts(missed=1)) for name in answer.required_uppers]
+        seen += [(name, Counts(wrong=1)) for name in given - answer.required_uppers - answer.allowed_uppers]
+        for name, counts in seen:
+            by_tag[name] = by_tag.get(name, Counts()) + counts
+    return by_tag
+
+
+@dataclass(frozen=True, slots=True)
+class PairedHits:
+    """꼭 붙어야 하는 상위 태그 하나하나를, 두 방식이 붙였는지 짝지어 센 것."""
+    both: int = 0
+    only_first: int = 0
+    only_second: int = 0
+    neither: int = 0
+
+
+def paired_upper_hits(answers: Sequence[TagAnswer], first: Mapping[str, frozenset[Tag]],
+                      second: Mapping[str, frozenset[Tag]]) -> PairedHits:
+    """꼭 붙어야 하는 상위 태그마다, 첫째 방식과 둘째 방식이 그것을 붙였는지 짝지어 센다."""
+    seen = {(True, True): 0, (True, False): 0, (False, True): 0, (False, False): 0}
+    for answer in answers:
+        by_first = uppers_of(first.get(answer.doc_id, frozenset()))
+        by_second = uppers_of(second.get(answer.doc_id, frozenset()))
+        for name in answer.required_uppers:
+            seen[name in by_first, name in by_second] += 1
+    return PairedHits(seen[True, True], seen[True, False], seen[False, True], seen[False, False])
