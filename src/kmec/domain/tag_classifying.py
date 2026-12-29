@@ -8,11 +8,13 @@
   제목을 무작위로 나누지 않는 까닭: 같은 날에는 같은 일을 다룬 비슷한 제목이 여러 개 있다. 그것들이 학습하는 쪽과
   재는 쪽에 갈라져 들어가면, 본 것과 거의 같은 제목을 맞히게 되어 점수가 실제보다 높게 나온다.
 - 기준값: 점수가 이 값 이상인 태그만 붙인다.
+- 자동 라벨: 사람이 매긴 정답이 아니라, 다른 방식(LLM에 묻는 태그 방식)이 붙여 둔 태그. 틀린 것이 섞여 있다.
+  자동 라벨로 학습할 때는 재는 데 쓸 제목과 글이 같은 제목을 학습에서 뺀다 (docs/design.md 33번).
 
 세부 태그는 다루지 않는다 (kmec.domain.tag_tuning 과 같은 까닭).
 """
 import hashlib
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -47,6 +49,24 @@ def in_fixed_order(titles: Sequence[LabeledTitle]) -> list[LabeledTitle]:
     앞에서 몇 개만 잘라 쓰면 "무작위로 고른 일부"가 되고, 다시 해도 같은 일부가 골라진다.
     """
     return sorted(titles, key=lambda item: hashlib.sha256(item.doc_id.encode("utf-8")).hexdigest())
+
+
+def title_key(title: str) -> str:
+    """두 제목의 글이 같은지 견줄 때 쓰는 글. 앞뒤의 빈칸을 떼고 겹친 빈칸을 하나로 줄인다."""
+    return " ".join(title.split())
+
+
+def one_per_title(titles: Iterable[LabeledTitle]) -> list[LabeledTitle]:
+    """글이 같은 제목은 앞의 것 하나만 남긴다. 같은 기사가 여러 문서로 들어와 있어도 한 번만 배운다."""
+    kept: dict[str, LabeledTitle] = {}
+    for item in titles:
+        kept.setdefault(title_key(item.title), item)
+    return list(kept.values())
+
+
+def without_titles(titles: Iterable[LabeledTitle], unwanted_keys: Collection[str]) -> list[LabeledTitle]:
+    """글이 unwanted_keys(title_key 로 바꾼 글들)에 든 제목을 뺀다."""
+    return [item for item in titles if title_key(item.title) not in unwanted_keys]
 
 
 def tags_over(scores: Mapping[str, float], threshold: float) -> frozenset[Tag]:

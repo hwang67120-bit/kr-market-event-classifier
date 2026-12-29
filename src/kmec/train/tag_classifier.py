@@ -94,6 +94,8 @@ class _NgramFeatures:
     def state(self) -> dict:
         return {"ngrams": list(self._weights.ngrams), "rarity": list(self._weights.rarity)}
 
+    mostly_zeros = True     # 제목 하나에 든 글자 조각은 백 개 안팎이고, 자리는 수만 개다
+
     def matrix(self, titles: Sequence[str]) -> Any:
         torch = _torch()
         rows = torch.zeros(len(titles), len(self._weights.ngrams))
@@ -125,12 +127,27 @@ class _VectorFeatures:
     def state(self) -> dict:
         return {"center": self._center, "spread": self._spread}
 
+    mostly_zeros = False
+
     def matrix(self, titles: Sequence[str]) -> Any:
         torch = _torch()
         return (torch.tensor([list(self._vector_of(title)) for title in titles]) - self._center) / self._spread
 
 
 _FEATURES = {"ngram": _NgramFeatures, "vector": _VectorFeatures}
+
+
+def _head_output(head: Any, rows: Any) -> Any:
+    """머리에 숫자 줄을 넣어 태그마다의 값(0~1 점수로 바꾸기 전)을 낸다.
+
+    rows 가 0이 아닌 칸만 적은 표(sparse)이면 첫 층을 그 칸들만으로 계산한다. 값은 같고, 0을 곱하는 일을 하지 않는다.
+    학습 제목이 3천 개를 넘으면 칸의 99% 넘게가 0이다. 학습 제목 3,488개로 잰 것: 한 번 학습하는 데
+    모든 칸으로는 63초쯤, 0이 아닌 칸만으로는 18초쯤 (docs/design.md 33번).
+    """
+    if not rows.is_sparse:
+        return head(rows)
+    first, rest = head[0], head[1:]
+    return rest(_torch().sparse.mm(rows, first.weight.t()) + first.bias)
 
 
 # ── 머리 ──────────────────────────────────────────────────────────────────────
@@ -183,15 +200,19 @@ class TagClassifierTrainer:
         torch = _torch()
         features = _FEATURES[plan.features].fitted_to([item.title for item in titles], self._vector_of)
         rows = features.matrix([item.title for item in titles])
+        width = rows.shape[1]
+        if features.mostly_zeros:
+            rows = rows.to_sparse()
         wanted = torch.tensor([[float(name in item.wanted) for name in self._upper_names] for item in titles])
         counted = torch.tensor([[float(name not in item.either) for name in self._upper_names] for item in titles])
-        head = _new_head(plan, rows.shape[1], len(self._upper_names))
+        head = _new_head(plan, width, len(self._upper_names))
         weights = [values for values in head.parameters() if values.dim() > 1]   # 누르는 것은 무게뿐이고 치우침 값은 누르지 않는다
         optimizer = torch.optim.Adam(head.parameters(), lr=plan.learning_rate)
         head.train()
         for _ in range(plan.steps):
             # 손실: 자리마다(제목 × 태그) 점수가 정답에서 얼마나 먼지. 따지는 자리만 평균한다
-            far = torch.nn.functional.binary_cross_entropy_with_logits(head(rows), wanted, reduction="none")
+            far = torch.nn.functional.binary_cross_entropy_with_logits(_head_output(head, rows), wanted,
+                                                                       reduction="none")
             loss = (far * counted).sum() / counted.sum() + plan.l2 * sum((values ** 2).sum() for values in weights)
             optimizer.zero_grad()
             loss.backward()

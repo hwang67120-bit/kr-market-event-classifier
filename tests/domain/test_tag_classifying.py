@@ -4,7 +4,15 @@ from datetime import date
 
 import pytest
 
-from kmec.domain.tag_classifying import LabeledTitle, in_fixed_order, split_by_day, tags_over
+from kmec.domain.tag_classifying import (
+    LabeledTitle,
+    in_fixed_order,
+    one_per_title,
+    split_by_day,
+    tags_over,
+    title_key,
+    without_titles,
+)
 from kmec.domain.tags import Tag
 
 MONDAY, TUESDAY, WEDNESDAY = date(2026, 1, 5), date(2026, 1, 6), date(2026, 1, 7)
@@ -50,3 +58,28 @@ def test_a_score_equal_to_the_threshold_gets_the_tag():
 
 def test_no_tag_when_every_score_is_below_the_threshold():
     assert tags_over({"빛": 0.1, "바람": 0.2}, 0.3) == frozenset()
+
+
+# ── 글이 같은 제목 ────────────────────────────────────────────────────────────
+
+def _title(number: int, title: str, wanted=()) -> LabeledTitle:
+    return LabeledTitle(f"news:000001:{number}", title, date(2026, 1, 5), frozenset(wanted), frozenset())
+
+
+def test_the_title_key_ignores_only_how_blanks_are_typed():
+    assert title_key("  가나다,  새 과자   출시 ") == "가나다, 새 과자 출시"
+    assert title_key("가나다, 새 과자 출시") != title_key("가나다,새 과자 출시")
+    assert title_key("ABC 출시") != title_key("abc 출시")
+
+
+def test_one_per_title_keeps_the_first_of_the_same_title():
+    first, again, other = _title(1, "가나다, 새 과자 출시"), _title(2, "가나다,  새 과자 출시", ["바이오"]), _title(3, "임원 인사")
+    assert one_per_title([first, again, other]) == [first, other]
+    assert one_per_title([again, first]) == [again]
+    assert one_per_title([]) == []
+
+
+def test_without_titles_drops_the_unwanted_ones_whatever_their_blanks():
+    kept, dropped = _title(1, "임원 인사"), _title(2, " 타파,  반도체 증산")
+    assert without_titles([kept, dropped], {title_key("타파, 반도체 증산")}) == [kept]
+    assert without_titles([kept, dropped], set()) == [kept, dropped]

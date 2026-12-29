@@ -1,0 +1,663 @@
+{
+ "conditions": {
+  "measured_at": "2026-12-29T10:18:45.394204+00:00",
+  "code_commit": null,
+  "answers_files": [
+   "tag_answers_1.toml",
+   "tag_answers_2.toml"
+  ],
+  "titles": 1034,
+  "features": "ngram",
+  "labels": "both",
+  "auto_labeler": "llm:qwen3-8b:p1:tag-f:4cfe5b8bef88:72efa307f38c",
+  "vector_model": null,
+  "days": [
+   "2026-12-16",
+   "2026-12-17",
+   "2026-12-18",
+   "2026-12-19"
+  ],
+  "thresholds": [
+   0.03,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7
+  ],
+  "libraries": {
+   "torch": "2.14.1+cu126"
+  },
+  "tag_set": {
+   "version": 1,
+   "fingerprint": "4cfe5b8bef88"
+  },
+  "lines": {
+   "recall": 0.9,
+   "precision": 0.8
+  }
+ },
+ "titles_tagged": 421,
+ "taught_titles": 3488,
+ "taught_titles_tagged": 1733,
+ "tried": [
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.03,
+   "upper": {
+    "hit": 432,
+    "missed": 29,
+    "wrong": 144,
+    "precision": 0.75,
+    "recall": 0.9370932754880694,
+    "f1": 0.833172613307618
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.05,
+   "upper": {
+    "hit": 427,
+    "missed": 34,
+    "wrong": 73,
+    "precision": 0.854,
+    "recall": 0.9262472885032538,
+    "f1": 0.8886576482830385
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.1,
+   "upper": {
+    "hit": 406,
+    "missed": 55,
+    "wrong": 33,
+    "precision": 0.9248291571753986,
+    "recall": 0.8806941431670282,
+    "f1": 0.9022222222222223
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.15,
+   "upper": {
+    "hit": 397,
+    "missed": 64,
+    "wrong": 23,
+    "precision": 0.9452380952380952,
+    "recall": 0.8611713665943601,
+    "f1": 0.9012485811577752
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.2,
+   "upper": {
+    "hit": 383,
+    "missed": 78,
+    "wrong": 18,
+    "precision": 0.9551122194513716,
+    "recall": 0.8308026030368764,
+    "f1": 0.888631090487239
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.3,
+   "upper": {
+    "hit": 364,
+    "missed": 97,
+    "wrong": 11,
+    "precision": 0.9706666666666667,
+    "recall": 0.789587852494577,
+    "f1": 0.8708133971291866
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.4,
+   "upper": {
+    "hit": 340,
+    "missed": 121,
+    "wrong": 10,
+    "precision": 0.9714285714285714,
+    "recall": 0.737527114967462,
+    "f1": 0.8384710234278668
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.5,
+   "upper": {
+    "hit": 327,
+    "missed": 134,
+    "wrong": 5,
+    "precision": 0.9849397590361446,
+    "recall": 0.7093275488069414,
+    "f1": 0.8247162673392181
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.6,
+   "upper": {
+    "hit": 304,
+    "missed": 157,
+    "wrong": 5,
+    "precision": 0.9838187702265372,
+    "recall": 0.6594360086767896,
+    "f1": 0.7896103896103897
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.7,
+   "upper": {
+    "hit": 271,
+    "missed": 190,
+    "wrong": 3,
+    "precision": 0.9890510948905109,
+    "recall": 0.5878524945770065,
+    "f1": 0.7374149659863946
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.03,
+   "upper": {
+    "hit": 441,
+    "missed": 20,
+    "wrong": 280,
+    "precision": 0.6116504854368932,
+    "recall": 0.9566160520607375,
+    "f1": 0.7461928934010151
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.05,
+   "upper": {
+    "hit": 431,
+    "missed": 30,
+    "wrong": 138,
+    "precision": 0.7574692442882249,
+    "recall": 0.9349240780911063,
+    "f1": 0.8368932038834952
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.1,
+   "upper": {
+    "hit": 412,
+    "missed": 49,
+    "wrong": 42,
+    "precision": 0.9074889867841409,
+    "recall": 0.8937093275488069,
+    "f1": 0.9005464480874317
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.15,
+   "upper": {
+    "hit": 397,
+    "missed": 64,
+    "wrong": 22,
+    "precision": 0.9474940334128878,
+    "recall": 0.8611713665943601,
+    "f1": 0.9022727272727273
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.2,
+   "upper": {
+    "hit": 384,
+    "missed": 77,
+    "wrong": 18,
+    "precision": 0.9552238805970149,
+    "recall": 0.8329718004338394,
+    "f1": 0.8899188876013905
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.3,
+   "upper": {
+    "hit": 355,
+    "missed": 106,
+    "wrong": 13,
+    "precision": 0.9646739130434783,
+    "recall": 0.7700650759219089,
+    "f1": 0.856453558504222
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.4,
+   "upper": {
+    "hit": 332,
+    "missed": 129,
+    "wrong": 6,
+    "precision": 0.9822485207100592,
+    "recall": 0.720173535791757,
+    "f1": 0.8310387984981227
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.5,
+   "upper": {
+    "hit": 307,
+    "missed": 154,
+    "wrong": 5,
+    "precision": 0.9839743589743589,
+    "recall": 0.665943600867679,
+    "f1": 0.7943078913324709
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.6,
+   "upper": {
+    "hit": 278,
+    "missed": 183,
+    "wrong": 3,
+    "precision": 0.9893238434163701,
+    "recall": 0.6030368763557483,
+    "f1": 0.7493261455525606
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.7,
+   "upper": {
+    "hit": 238,
+    "missed": 223,
+    "wrong": 3,
+    "precision": 0.9875518672199171,
+    "recall": 0.5162689804772235,
+    "f1": 0.6780626780626781
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.03,
+   "upper": {
+    "hit": 447,
+    "missed": 14,
+    "wrong": 672,
+    "precision": 0.39946380697050937,
+    "recall": 0.9696312364425163,
+    "f1": 0.5658227848101266
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.05,
+   "upper": {
+    "hit": 435,
+    "missed": 26,
+    "wrong": 233,
+    "precision": 0.6511976047904192,
+    "recall": 0.9436008676789588,
+    "f1": 0.7705934455270151
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.1,
+   "upper": {
+    "hit": 416,
+    "missed": 45,
+    "wrong": 63,
+    "precision": 0.8684759916492694,
+    "recall": 0.9023861171366594,
+    "f1": 0.8851063829787233
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.15,
+   "upper": {
+    "hit": 390,
+    "missed": 71,
+    "wrong": 24,
+    "precision": 0.9420289855072463,
+    "recall": 0.8459869848156182,
+    "f1": 0.8914285714285715
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.2,
+   "upper": {
+    "hit": 374,
+    "missed": 87,
+    "wrong": 19,
+    "precision": 0.9516539440203562,
+    "recall": 0.8112798264642083,
+    "f1": 0.8758782201405152
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.3,
+   "upper": {
+    "hit": 338,
+    "missed": 123,
+    "wrong": 10,
+    "precision": 0.9712643678160919,
+    "recall": 0.7331887201735358,
+    "f1": 0.8355995055624228
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.4,
+   "upper": {
+    "hit": 303,
+    "missed": 158,
+    "wrong": 5,
+    "precision": 0.9837662337662337,
+    "recall": 0.6572668112798264,
+    "f1": 0.788036410923277
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.5,
+   "upper": {
+    "hit": 266,
+    "missed": 195,
+    "wrong": 4,
+    "precision": 0.9851851851851852,
+    "recall": 0.5770065075921909,
+    "f1": 0.7277701778385772
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.6,
+   "upper": {
+    "hit": 216,
+    "missed": 245,
+    "wrong": 2,
+    "precision": 0.9908256880733946,
+    "recall": 0.4685466377440347,
+    "f1": 0.6362297496318116
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.7,
+   "upper": {
+    "hit": 151,
+    "missed": 310,
+    "wrong": 1,
+    "precision": 0.993421052631579,
+    "recall": 0.3275488069414317,
+    "f1": 0.4926590538336053
+   }
+  }
+ ],
+ "chosen": {
+  "plan": {
+   "features": "ngram",
+   "hidden": 0,
+   "l2": 1e-06,
+   "learning_rate": 0.05,
+   "steps": 1000,
+   "seed": 0
+  },
+  "threshold": 0.15,
+  "upper": {
+   "hit": 397,
+   "missed": 64,
+   "wrong": 22,
+   "precision": 0.9474940334128878,
+   "recall": 0.8611713665943601,
+   "f1": 0.9022727272727273
+  }
+ },
+ "learning_curve": [
+  {
+   "training_share": 0.25,
+   "upper": {
+    "hit": 285,
+    "missed": 176,
+    "wrong": 11,
+    "precision": 0.9628378378378378,
+    "recall": 0.6182212581344902,
+    "f1": 0.7529722589167768
+   }
+  },
+  {
+   "training_share": 0.5,
+   "upper": {
+    "hit": 361,
+    "missed": 100,
+    "wrong": 18,
+    "precision": 0.9525065963060686,
+    "recall": 0.7830802603036876,
+    "f1": 0.8595238095238096
+   }
+  }
+ ],
+ "seconds": 375.4
+}

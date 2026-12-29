@@ -90,11 +90,11 @@ def test_the_real_answers_file_holds_no_titles(number):
                for line in body)
 
 
-def test_the_three_real_answers_share_no_document():
-    """1벌과 2벌로 학습하고 3벌로 잰다 (docs/design.md 30번). 같은 문서가 두 벌에 있으면 학습한 제목으로 재게 된다."""
+def test_the_four_real_answers_share_no_document():
+    """1벌과 2벌로 학습하고 3벌이나 4벌로 잰다 (docs/design.md 30번, 33번). 같은 문서가 두 벌에 있으면 본 제목으로 재게 된다."""
     tag_set = load_tags(REPO_ROOT / "configs" / "tags.toml")
     docs = [{answer.doc_id for answer in
              load_tag_answers(REPO_ROOT / "configs" / f"tag_answers_{number}.toml", tag_set, CATEGORIES).answers}
-            for number in (1, 2, 3)]
-    assert [len(one) for one in docs] == [580, 454, 391]
-    assert len(docs[0] | docs[1] | docs[2]) == 580 + 454 + 391
+            for number in (1, 2, 3, 4)]
+    assert [len(one) for one in docs] == [580, 454, 391, 330]
+    assert len(set().union(*docs)) == 580 + 454 + 391 + 330

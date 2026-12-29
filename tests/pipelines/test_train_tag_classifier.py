@@ -13,8 +13,8 @@ import pytest
 
 from kmec.domain.document import Document, news_doc_id
 from kmec.domain.settings import load_settings
-from kmec.domain.tag_classifying import LabeledTitle, in_fixed_order
-from kmec.domain.tags import load_tags
+from kmec.domain.tag_classifying import LabeledTitle, in_fixed_order, title_key
+from kmec.domain.tags import Tag, load_tags
 from kmec.evaluate.tag_scores import Counts
 from kmec.pipelines import train_tag_classifier as command
 from kmec.pipelines.tag_measuring import MEASURING_ANSWERS, TRAINING_ANSWERS, load_titled_answers
@@ -37,6 +37,7 @@ from kmec.pipelines.train_tag_classifier import (
     try_candidates,
 )
 from kmec.store.db import add_document, connect
+from kmec.store.news_tags import StoredTags, add_news_tags
 from kmec.train.tag_classifier import FEATURE_KINDS, HeadPlan, TagClassifierTrainer
 from tag_fixtures import tag_answers_text
 
@@ -69,7 +70,22 @@ MEASURING = [
     (news(13, "거너, 조선 부문 LNG선 수주", NEXT_WEEK), ["조선"], ["에너지"]),
     (news(14, "더러, 발사 시험 성공", NEXT_WEEK), ["우주항공"], []),
 ]
-MEASURING_TITLES = {document.title for document, _, _ in MEASURING}
+# 재는 데만 쓰는 정답 하나 더(4벌)
+MEASURING_4 = [
+    (news(21, "버서, 금융 지주 실적", NEXT_WEEK), ["금융"], []),
+    (news(22, "어저, 방산 수출 계약", NEXT_WEEK), ["방산"], []),
+]
+MEASURING_TITLES = {document.title for document, _, _ in MEASURING + MEASURING_4}
+# 자동 라벨만 있는 제목: 문서와, 방식 F가 붙였다고 치는 상위 태그
+AUTO_ONLY = [
+    (news(31, "커터, 조선 도크 증설", MONDAY), ["조선"]),
+    (news(32, "퍼허, 주주 총회 소집", TUESDAY), []),
+    (news(33, "타파,  반도체 증산", WEDNESDAY), ["반도체"]),     # 3벌의 제목과 글이 같다(빈칸만 다름). 학습에서 빠져야 한다
+    (news(34, "가나다,  새 과자 출시", WEDNESDAY), ["바이오"]),   # 학습 정답 2번과 글이 같다. 자동 라벨은 틀렸다
+]
+# 학습 정답의 문서에도 자동 라벨이 붙어 있다. 5번 문서의 자동 라벨은 틀렸다(사람은 태그가 없다고 매겼다)
+AUTO_ON_ANSWERS = [(document, ["반도체"] if number == 5 else list(required))
+                   for number, (document, required, _) in enumerate(TRAINING, start=1)]
 
 # 가짜 학습기에서 후보를 가르는 값은 누르는 세기(l2)다
 GOOD = HeadPlan("ngram", hidden=0, l2=1.0, learning_rate=0.1, steps=1, seed=0)
@@ -131,14 +147,22 @@ def repo(tmp_path, monkeypatch):
     configs = tmp_path / "repo" / "configs"
     shutil.copytree(REPO_ROOT / "configs", configs, ignore=shutil.ignore_patterns("local.toml"))
     fingerprint = load_tags(configs / "tags.toml").fingerprint
-    for number, answers in ((1, TRAINING[:FIRST_ANSWERS]), (2, TRAINING[FIRST_ANSWERS:]), (3, MEASURING)):
+    for number, answers in ((1, TRAINING[:FIRST_ANSWERS]), (2, TRAINING[FIRST_ANSWERS:]), (3, MEASURING),
+                            (4, MEASURING_4)):
         (configs / f"tag_answers_{number}.toml").write_text(tag_answers_text(fingerprint, answers), encoding="utf-8")
     monkeypatch.chdir(tmp_path / "repo")
     monkeypatch.delenv("KMEC_CONFIG_DIR", raising=False)
     monkeypatch.setattr(command, "CANDIDATES", {"ngram": (POOR, GOOD), "vector": (GOOD,)})
-    conn = connect(load_settings(configs).db_file)
-    for document, _, _ in TRAINING + MEASURING:
+    settings = load_settings(configs)
+    labeler = command.auto_labeler(settings, load_tags(configs / "tags.toml"))
+    conn = connect(settings.db_file)
+    for document in [item[0] for item in TRAINING + MEASURING + MEASURING_4 + AUTO_ONLY]:
         add_document(conn, document, raw_key=document.doc_id)
+    for document, names in AUTO_ON_ANSWERS + AUTO_ONLY:       # "바이오/신약"은 세부 태그까지 붙은 것으로 넣는다
+        stored = StoredTags(frozenset(Tag(*name.split("/")) for name in names), 0)
+        add_news_tags(conn, document.doc_id, labeler, stored, NOW)
+    add_news_tags(conn, AUTO_ONLY[0][0].doc_id, "다른 방식", StoredTags(frozenset({Tag("금융")}), 0), NOW)
+    conn.commit()
     conn.close()
     return tmp_path / "repo"
 
@@ -311,13 +335,13 @@ def test_measuring_uses_the_kept_model_and_the_chosen_threshold(repo, capsys):
     opener = Opener()
     assert run_measurement(settings_of(repo), "ngram", opener, now=lambda: NOW) == DONE
     out = capsys.readouterr().out
-    assert "tag_answers_3.toml: 제목 4개, 방식 ngram, 기준값 0.15" in out
+    assert "tag_answers_3.toml: 제목 4개, 모델 ngram, 기준값 0.15" in out
     assert "상위 태그 정밀도 1.00, 재현율 0.67, F1 0.80 (맞음 2, 놓침 1, 틀림 0)" in out
     assert "찾아야 할 제목 3개 중 놓친 제목 1개, 잘못 끌어온 제목 0개 (전체 4개)" in out
     assert "넘지 못함" in out
     assert opener.trainer.fits == []                                   # 다시 학습하지 않는다
     assert opener.trainer.scored[0] == [WARM_UP_TITLE]
-    assert set(opener.trainer.scored[1]) == MEASURING_TITLES
+    assert set(opener.trainer.scored[1]) == {document.title for document, _, _ in MEASURING}
 
 
 def test_a_lower_chosen_threshold_changes_what_gets_attached(repo):
@@ -325,7 +349,7 @@ def test_a_lower_chosen_threshold_changes_what_gets_attached(repo):
     choice = classifier_folder(settings_of(repo), "ngram") / CHOICE_FILE
     choice.write_text(json.dumps({"plan": asdict(GOOD), "threshold": 0.1}), encoding="utf-8")
     run_measurement(settings_of(repo), "ngram", Opener(), now=lambda: NOW)
-    assert record_of(repo, "measure")["upper"] == {"hit": 2, "missed": 1, "wrong": 4,
+    assert record_of(repo, "measure-3")["upper"] == {"hit": 2, "missed": 1, "wrong": 4,
                                                    "precision": pytest.approx(2 / 6, abs=1e-4),
                                                    "recall": pytest.approx(2 / 3, abs=1e-4),
                                                    "f1": pytest.approx(4 / 9, abs=1e-4)}
@@ -335,7 +359,7 @@ def test_the_measuring_record_lists_tags_by_document_and_holds_no_title(repo):
     trained(repo)
     times = iter([1.0, 1.5])
     run_measurement(settings_of(repo), "ngram", Opener(), now=lambda: NOW, timer=lambda: next(times))
-    record = record_of(repo, "measure")
+    record = record_of(repo, "measure-3")
     chip, snack, ship, rocket = (document.doc_id for document, _, _ in MEASURING)
     assert record["tags"] == {chip: ["반도체"], snack: [], ship: ["조선"], rocket: []}
     assert (record["threshold"], record["passes_line"], record["seconds"]) == (0.15, False, 0.5)
@@ -351,7 +375,7 @@ def test_measuring_passes_the_line_when_everything_is_found(repo):
     settings.tag_answers_file(3).write_text(tag_answers_text(fingerprint, MEASURING[:3]), encoding="utf-8")
     trained(repo)
     run_measurement(settings, "ngram", Opener(), now=lambda: NOW)
-    assert record_of(repo, "measure")["passes_line"] is True
+    assert record_of(repo, "measure-3")["passes_line"] is True
 
 
 # ── 명령 ──────────────────────────────────────────────────────────────────────
@@ -398,3 +422,137 @@ def test_the_real_candidates_match_their_kind_and_the_thresholds_rise():
     assert list(THRESHOLDS) == sorted(set(THRESHOLDS)) and 0 < THRESHOLDS[0] and THRESHOLDS[-1] < 1
     assert all(0 < share < 1 for share in CURVE_SHARES)
     assert (TRAINING_ANSWERS, MEASURING_ANSWERS) == ((1, 2), (3,))
+
+
+# ── 자동 라벨로 학습하기 (docs/design.md 33번) ───────────────────────────────
+
+def judged_of(repo) -> list[LabeledTitle]:
+    return labeled_titles(training_of(repo).titled)
+
+
+def auto_of(repo) -> list[LabeledTitle]:
+    settings = settings_of(repo)
+    return command.auto_labeled_titles(settings, load_tags(settings.tags_file))
+
+
+def learned_in(fits) -> list[tuple[HeadPlan, list[str]]]:
+    return [(plan, [item.doc_id for item in titles]) for plan, titles in fits]
+
+
+def fits_on_answers_alone(judged) -> list:
+    trainer = FakeTrainer(["반도체"])
+    for plan in (POOR, GOOD):
+        held_out_scores(trainer, plan, judged)
+    for share in command.CURVE_SHARES:
+        held_out_scores(trainer, GOOD, judged, training_share=share)
+    return trainer.fits
+
+
+def test_a_model_is_named_after_its_features_and_labels():
+    assert (command.model_name("ngram"), command.model_name("ngram", "answers")) == ("ngram", "ngram")
+    assert (command.model_name("ngram", "auto"), command.model_name("vector", "both")) == ("ngram-auto", "vector-both")
+
+
+def test_auto_labels_are_what_method_f_stored_and_nothing_else(repo):
+    by_doc = {item.doc_id: item for item in auto_of(repo)}
+    assert len(by_doc) == len(AUTO_ON_ANSWERS) + len(AUTO_ONLY)
+    dock, meeting = (by_doc[document.doc_id] for document, _ in AUTO_ONLY[:2])
+    assert (dock.title, dock.day, dock.wanted) == ("커터, 조선 도크 증설", MONDAY, frozenset({"조선"}))   # 다른 방식의 "금융"은 없다
+    assert meeting.wanted == frozenset()                       # 붙여 보았는데 0개였던 제목도 온다
+    assert by_doc[TRAINING[6][0].doc_id].wanted == frozenset({"바이오"})      # 세부 태그는 상위 태그로 읽는다
+    assert all(item.either == frozenset() for item in by_doc.values())
+
+
+def test_without_stored_auto_labels_the_command_says_to_tag_first(repo, monkeypatch, capsys):
+    monkeypatch.setattr(command, "AUTO_LABEL_METHOD", "D")      # 이 방식으로 붙여 둔 태그는 DB에 없다
+    assert command.main(["train", "--features", "ngram", "--labels", "auto"]) == NOT_DONE
+    out = capsys.readouterr().out
+    assert "할 수 없음" in out and "tag_news" in out and ":tag-d:" in out
+
+
+def test_answers_alone_are_taught_as_they_are(repo):
+    judged = judged_of(repo)
+    assert command.taught_titles("answers", judged, auto_of(repo), sorted(MEASURING_TITLES)) == judged
+
+
+def test_auto_taught_titles_leave_out_the_measuring_titles_and_repeats(repo):
+    held_back = [f"  {title.replace(' ', '   ')} " for title in sorted(MEASURING_TITLES)]     # 빈칸이 달라도 같은 제목이다
+    taught = command.taught_titles("auto", judged_of(repo), auto_of(repo), held_back)
+    keys = [title_key(item.title) for item in taught]
+    assert len(keys) == len(set(keys)) == len(TRAINING) + 2          # 학습 정답의 문서 8개, 자동 라벨만 있는 것 2개
+    assert title_key("타파, 반도체 증산") not in keys                   # 3벌의 제목
+    assert {"커터, 조선 도크 증설", "퍼허, 주주 총회 소집"} <= set(keys)
+    by_doc = {item.doc_id: item for item in taught}
+    assert by_doc[TRAINING[4][0].doc_id].wanted == frozenset({"반도체"})     # 자동 라벨 그대로다. 틀린 것도 그대로 배운다
+
+
+def test_with_both_the_answer_wins_where_there_is_one(repo):
+    taught = command.taught_titles("both", judged_of(repo), auto_of(repo), sorted(MEASURING_TITLES))
+    by_key = {title_key(item.title): item for item in taught}
+    assert len(taught) == len(by_key) == len(TRAINING) + 2
+    assert by_key["가나다 임원 인사"].wanted == frozenset()                  # 자동 라벨은 "반도체"였다
+    assert by_key["가나다, 새 과자 출시"].doc_id == TRAINING[1][0].doc_id    # 글이 같은 다른 문서(자동 라벨 "바이오")가 아니다
+    assert by_key["아자, 방산 계약을 조선 부문이 맡아"].either == frozenset({"조선"})
+    assert by_key["커터, 조선 도크 증설"].wanted == frozenset({"조선"})
+
+
+def test_a_held_out_day_learns_nothing_from_that_day_or_from_the_same_titles(repo):
+    judged, trainer = judged_of(repo), FakeTrainer(["반도체"])
+    taught = command.taught_titles("auto", judged, auto_of(repo), sorted(MEASURING_TITLES))
+    scores = held_out_scores(trainer, GOOD, judged, taught)
+    assert set(scores) == {item.doc_id for item in judged}
+    assert len(trainer.fits) == 3                                            # 사흘치를 하루씩 떼어 둔다
+    for (_, learned), held_out_day in zip(trainer.fits, (MONDAY, TUESDAY, WEDNESDAY)):
+        assert learned and all(item.day != held_out_day for item in learned)
+    learned_without_monday = {title_key(item.title) for item in trainer.fits[0][1]}
+    assert "가나다, 새 과자 출시" not in learned_without_monday               # 수요일의 문서지만 월요일에 떼어 둔 제목과 글이 같다
+    assert "퍼허, 주주 총회 소집" in learned_without_monday
+
+
+def test_training_on_auto_labels_keeps_its_own_model_and_record(repo, capsys):
+    opener, settings = Opener(), settings_of(repo)
+    assert run_training(settings, "ngram", opener, labels="auto", now=lambda: NOW) == DONE
+    assert "학습에 쓰는 라벨 auto: 제목 10개 (태그가 있는 것 8개)" in capsys.readouterr().out
+    assert (classifier_folder(settings, "ngram-auto") / CHOICE_FILE).is_file()
+    assert not classifier_folder(settings, "ngram").exists()
+    record = record_of(repo, "auto-train")
+    assert record["conditions"]["labels"] == "auto"
+    assert record["conditions"]["auto_labeler"] == command.auto_labeler(settings, load_tags(settings.tags_file))
+    assert (record["taught_titles"], record["taught_titles_tagged"], record["titles_tagged"]) == (10, 8, 5)
+    kept_plan, kept_titles = opener.trainer.fits[-1]
+    assert len(kept_titles) == 10 and kept_plan == GOOD
+    # 고를 때도, 일부만 학습해 볼 때도 자동 라벨의 제목으로 학습한다
+    judged, expected = judged_of(repo), FakeTrainer(["반도체"])
+    taught = command.taught_titles("auto", judged, auto_of(repo), sorted(MEASURING_TITLES))
+    for plan in (POOR, GOOD):
+        held_out_scores(expected, plan, judged, taught)
+    for share in command.CURVE_SHARES:
+        held_out_scores(expected, GOOD, judged, taught, training_share=share)
+    assert learned_in(opener.trainer.fits[:-1]) == learned_in(expected.fits)
+    assert learned_in(expected.fits) != learned_in(fits_on_answers_alone(judged))
+    for _, learned in opener.trainer.fits:
+        assert not {title_key(item.title) for item in learned} & {title_key(title) for title in MEASURING_TITLES}
+
+
+def test_the_record_of_answers_alone_names_no_auto_labeler(repo):
+    run_training(settings_of(repo), "ngram", Opener(), now=lambda: NOW)
+    record = record_of(repo, "train")
+    assert (record["conditions"]["labels"], record["conditions"]["auto_labeler"]) == ("answers", None)
+    assert record["taught_titles"] == len(TRAINING)
+
+
+def test_another_answer_set_can_be_measured(repo):
+    trained(repo)
+    assert run_measurement(settings_of(repo), "ngram", Opener(), answers_number=4, now=lambda: NOW) == DONE
+    record = record_of(repo, "measure-4")
+    assert (record["conditions"]["answers_files"], record["titles"]) == (["tag_answers_4.toml"], 2)
+    assert record["upper"]["hit"] == 2
+
+
+def test_the_command_hands_over_the_labels_and_the_answer_set(repo, capsys):
+    assert command.main(["measure", "--features", "ngram", "--labels", "both", "--answers", "4"]) == NOT_DONE
+    assert "ngram-both" in capsys.readouterr().out               # 그 이름의 모델을 찾았고, 없어서 멈췄다
+    with pytest.raises(SystemExit):
+        command.main(["measure", "--features", "ngram", "--answers", "1"])      # 학습 정답으로는 재지 않는다
+    with pytest.raises(SystemExit):
+        command.main(["train", "--features", "ngram", "--answers", "4"])        # 학습에는 재는 정답을 고르는 것이 없다

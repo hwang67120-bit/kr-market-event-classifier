@@ -9,6 +9,7 @@ from datetime import date
 import pytest
 
 from kmec.domain.tag_classifying import LabeledTitle
+from kmec.train import tag_classifier
 from kmec.train.tag_classifier import (
     MODEL_FILE,
     CachedVectors,
@@ -173,3 +174,34 @@ def test_a_model_trained_for_other_tags_is_not_opened(tmp_path):
     TagClassifierTrainer(UPPERS).fit(NGRAM, TITLES).save(tmp_path / "model")
     with pytest.raises(ClassifierNotSaved, match="상위 태그가 바뀌었습니다"):
         TagClassifierTrainer(("빛", "물")).load(tmp_path / "model")
+
+
+# ── 0이 아닌 칸만 계산하기 ─────────────────────────────────────────────────────
+
+@needs_torch
+@pytest.mark.parametrize("hidden", [0, 8])
+def test_skipping_the_empty_places_changes_no_score(monkeypatch, hidden):
+    """글자 조각의 표는 거의 다 0이라 0이 아닌 칸만으로 학습한다. 모든 칸으로 학습한 것과 점수가 같아야 한다."""
+    plan = HeadPlan("ngram", hidden=hidden, l2=1e-4, learning_rate=0.05, steps=200, seed=0)
+    asked = [item.title for item in TITLES] + ["하하 지붕판 계약", "하하 과자 증설"]
+    quick = TagClassifierTrainer(UPPERS).fit(plan, TITLES).scores(asked)
+    monkeypatch.setattr(tag_classifier._NgramFeatures, "mostly_zeros", False)
+    plain = TagClassifierTrainer(UPPERS).fit(plan, TITLES).scores(asked)
+    assert [row[name] for row in quick for name in UPPERS] == pytest.approx(
+        [row[name] for row in plain for name in UPPERS], abs=1e-4)
+
+
+@needs_torch
+def test_the_table_of_letter_pieces_is_learned_from_its_filled_places_only(monkeypatch):
+    seen = []
+    real = tag_classifier._head_output
+
+    def watched(head, rows):
+        seen.append(rows.is_sparse)
+        return real(head, rows)
+
+    monkeypatch.setattr(tag_classifier, "_head_output", watched)
+    TagClassifierTrainer(UPPERS).fit(HeadPlan("ngram", hidden=0, l2=0.0, learning_rate=0.1, steps=2, seed=0), TITLES)
+    TagClassifierTrainer(UPPERS, fake_vector).fit(
+        HeadPlan("vector", hidden=0, l2=0.0, learning_rate=0.1, steps=2, seed=0), TITLES)
+    assert seen == [True, True, False, False]       # 글자 조각은 채워진 칸만, 문장 벡터는 모든 칸
