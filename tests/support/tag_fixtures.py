@@ -65,3 +65,12 @@ class ScriptedClient:
 
     def model_digest(self) -> str | None:
         return "sha256:fake-digest"
+
+
+def tag_answers_text(fingerprint: str, answers: list) -> str:
+    """태그 정답 파일의 글. answers 는 (문서, 꼭 붙어야 하는 태그 이름들, 붙어도 되는 태그 이름들)의 목록."""
+    text = f'version = 1\ntag_set = "{fingerprint}"\n'
+    for document, required, allowed in answers:
+        text += (f'\n[[answers]]\ndoc = "{document.doc_id}"\nrequired = {json.dumps(required, ensure_ascii=False)}\n'
+                 f'allowed = {json.dumps(allowed, ensure_ascii=False)}\nevents = ["other"]\n')
+    return text

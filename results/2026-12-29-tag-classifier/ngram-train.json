@@ -1,0 +1,659 @@
+{
+ "conditions": {
+  "measured_at": "2026-12-29T09:14:42.764085+00:00",
+  "code_commit": null,
+  "answers_files": [
+   "tag_answers_1.toml",
+   "tag_answers_2.toml"
+  ],
+  "titles": 1034,
+  "features": "ngram",
+  "vector_model": null,
+  "days": [
+   "2026-12-16",
+   "2026-12-17",
+   "2026-12-18",
+   "2026-12-19"
+  ],
+  "thresholds": [
+   0.03,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7
+  ],
+  "libraries": {
+   "torch": "2.14.1+cu126"
+  },
+  "tag_set": {
+   "version": 1,
+   "fingerprint": "4cfe5b8bef88"
+  },
+  "lines": {
+   "recall": 0.9,
+   "precision": 0.8
+  }
+ },
+ "titles_tagged": 421,
+ "tried": [
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.03,
+   "upper": {
+    "hit": 392,
+    "missed": 69,
+    "wrong": 86,
+    "precision": 0.8200836820083682,
+    "recall": 0.8503253796095445,
+    "f1": 0.8349307774227901
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.05,
+   "upper": {
+    "hit": 369,
+    "missed": 92,
+    "wrong": 47,
+    "precision": 0.8870192307692307,
+    "recall": 0.8004338394793926,
+    "f1": 0.8415051311288483
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.1,
+   "upper": {
+    "hit": 337,
+    "missed": 124,
+    "wrong": 23,
+    "precision": 0.9361111111111111,
+    "recall": 0.7310195227765727,
+    "f1": 0.8209500609013398
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.15,
+   "upper": {
+    "hit": 320,
+    "missed": 141,
+    "wrong": 19,
+    "precision": 0.943952802359882,
+    "recall": 0.6941431670281996,
+    "f1": 0.7999999999999999
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.2,
+   "upper": {
+    "hit": 301,
+    "missed": 160,
+    "wrong": 10,
+    "precision": 0.9678456591639871,
+    "recall": 0.6529284164859002,
+    "f1": 0.7797927461139896
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.3,
+   "upper": {
+    "hit": 269,
+    "missed": 192,
+    "wrong": 6,
+    "precision": 0.9781818181818182,
+    "recall": 0.5835140997830802,
+    "f1": 0.7309782608695652
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.4,
+   "upper": {
+    "hit": 241,
+    "missed": 220,
+    "wrong": 5,
+    "precision": 0.9796747967479674,
+    "recall": 0.5227765726681128,
+    "f1": 0.6817538896746819
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.5,
+   "upper": {
+    "hit": 216,
+    "missed": 245,
+    "wrong": 5,
+    "precision": 0.9773755656108597,
+    "recall": 0.4685466377440347,
+    "f1": 0.6334310850439883
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.6,
+   "upper": {
+    "hit": 197,
+    "missed": 264,
+    "wrong": 2,
+    "precision": 0.9899497487437185,
+    "recall": 0.42733188720173537,
+    "f1": 0.5969696969696969
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-07,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.7,
+   "upper": {
+    "hit": 171,
+    "missed": 290,
+    "wrong": 2,
+    "precision": 0.9884393063583815,
+    "recall": 0.37093275488069416,
+    "f1": 0.5394321766561514
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.03,
+   "upper": {
+    "hit": 397,
+    "missed": 64,
+    "wrong": 122,
+    "precision": 0.7649325626204239,
+    "recall": 0.8611713665943601,
+    "f1": 0.8102040816326531
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.05,
+   "upper": {
+    "hit": 374,
+    "missed": 87,
+    "wrong": 66,
+    "precision": 0.85,
+    "recall": 0.8112798264642083,
+    "f1": 0.8301886792452831
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.1,
+   "upper": {
+    "hit": 339,
+    "missed": 122,
+    "wrong": 26,
+    "precision": 0.9287671232876712,
+    "recall": 0.735357917570499,
+    "f1": 0.8208232445520582
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.15,
+   "upper": {
+    "hit": 310,
+    "missed": 151,
+    "wrong": 16,
+    "precision": 0.950920245398773,
+    "recall": 0.6724511930585684,
+    "f1": 0.7878017789072428
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.2,
+   "upper": {
+    "hit": 288,
+    "missed": 173,
+    "wrong": 10,
+    "precision": 0.9664429530201343,
+    "recall": 0.6247288503253796,
+    "f1": 0.7588932806324111
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.3,
+   "upper": {
+    "hit": 248,
+    "missed": 213,
+    "wrong": 6,
+    "precision": 0.9763779527559056,
+    "recall": 0.5379609544468547,
+    "f1": 0.6937062937062937
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.4,
+   "upper": {
+    "hit": 216,
+    "missed": 245,
+    "wrong": 5,
+    "precision": 0.9773755656108597,
+    "recall": 0.4685466377440347,
+    "f1": 0.6334310850439883
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.5,
+   "upper": {
+    "hit": 191,
+    "missed": 270,
+    "wrong": 3,
+    "precision": 0.9845360824742269,
+    "recall": 0.41431670281995664,
+    "f1": 0.5832061068702291
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.6,
+   "upper": {
+    "hit": 168,
+    "missed": 293,
+    "wrong": 1,
+    "precision": 0.9940828402366864,
+    "recall": 0.3644251626898048,
+    "f1": 0.5333333333333333
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.7,
+   "upper": {
+    "hit": 149,
+    "missed": 312,
+    "wrong": 1,
+    "precision": 0.9933333333333333,
+    "recall": 0.3232104121475054,
+    "f1": 0.4877250409165303
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.03,
+   "upper": {
+    "hit": 411,
+    "missed": 50,
+    "wrong": 215,
+    "precision": 0.6565495207667732,
+    "recall": 0.8915401301518439,
+    "f1": 0.7562097516099356
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.05,
+   "upper": {
+    "hit": 378,
+    "missed": 83,
+    "wrong": 91,
+    "precision": 0.8059701492537313,
+    "recall": 0.8199566160520607,
+    "f1": 0.8129032258064516
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.1,
+   "upper": {
+    "hit": 336,
+    "missed": 125,
+    "wrong": 36,
+    "precision": 0.9032258064516129,
+    "recall": 0.7288503253796096,
+    "f1": 0.8067226890756303
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.15,
+   "upper": {
+    "hit": 299,
+    "missed": 162,
+    "wrong": 19,
+    "precision": 0.940251572327044,
+    "recall": 0.648590021691974,
+    "f1": 0.767650834403081
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.2,
+   "upper": {
+    "hit": 268,
+    "missed": 193,
+    "wrong": 11,
+    "precision": 0.9605734767025089,
+    "recall": 0.5813449023861171,
+    "f1": 0.7243243243243243
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.3,
+   "upper": {
+    "hit": 224,
+    "missed": 237,
+    "wrong": 5,
+    "precision": 0.9781659388646288,
+    "recall": 0.48590021691973967,
+    "f1": 0.6492753623188406
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.4,
+   "upper": {
+    "hit": 191,
+    "missed": 270,
+    "wrong": 4,
+    "precision": 0.9794871794871794,
+    "recall": 0.41431670281995664,
+    "f1": 0.5823170731707317
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.5,
+   "upper": {
+    "hit": 162,
+    "missed": 299,
+    "wrong": 1,
+    "precision": 0.9938650306748467,
+    "recall": 0.351409978308026,
+    "f1": 0.5192307692307693
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.6,
+   "upper": {
+    "hit": 143,
+    "missed": 318,
+    "wrong": 1,
+    "precision": 0.9930555555555556,
+    "recall": 0.31019522776572667,
+    "f1": 0.4727272727272727
+   }
+  },
+  {
+   "plan": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 3e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "threshold": 0.7,
+   "upper": {
+    "hit": 113,
+    "missed": 348,
+    "wrong": 0,
+    "precision": 1.0,
+    "recall": 0.24511930585683298,
+    "f1": 0.39372822299651566
+   }
+  }
+ ],
+ "chosen": {
+  "plan": {
+   "features": "ngram",
+   "hidden": 0,
+   "l2": 3e-07,
+   "learning_rate": 0.05,
+   "steps": 1000,
+   "seed": 0
+  },
+  "threshold": 0.05,
+  "upper": {
+   "hit": 369,
+   "missed": 92,
+   "wrong": 47,
+   "precision": 0.8870192307692307,
+   "recall": 0.8004338394793926,
+   "f1": 0.8415051311288483
+  }
+ },
+ "learning_curve": [
+  {
+   "training_share": 0.25,
+   "upper": {
+    "hit": 166,
+    "missed": 295,
+    "wrong": 72,
+    "precision": 0.6974789915966386,
+    "recall": 0.3600867678958785,
+    "f1": 0.474964234620887
+   }
+  },
+  {
+   "training_share": 0.5,
+   "upper": {
+    "hit": 300,
+    "missed": 161,
+    "wrong": 57,
+    "precision": 0.8403361344537815,
+    "recall": 0.6507592190889371,
+    "f1": 0.7334963325183373
+   }
+  }
+ ],
+ "seconds": 91.3
+}

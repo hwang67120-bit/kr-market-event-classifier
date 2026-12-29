@@ -29,6 +29,7 @@ from kmec.pipelines.tune_tags import (
 )
 from kmec.store.db import add_document, connect
 from kmec.train.tag_tuner import SmallModelNotFetched, TuningLibrariesMissing, open_small_model
+from tag_fixtures import tag_answers_text
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NOW = datetime(2026, 12, 27, 3, 0, tzinfo=timezone.utc)      # 한국 날짜로 2026-12-27
@@ -60,14 +61,6 @@ MEASURING = [(CHIP, ["반도체"], []), (SNACK, [], []), (SHIP, ["조선"], ["�
 RIGHT_ANSWERS = {CHIP.title: "반도체", SHIP.title: "조선", ROCKET.title: "우주항공"}
 
 
-def answers_text(fingerprint: str, answers: list) -> str:
-    text = f'version = 1\ntag_set = "{fingerprint}"\n'
-    for document, required, allowed in answers:
-        text += (f'\n[[answers]]\ndoc = "{document.doc_id}"\nrequired = {json.dumps(required, ensure_ascii=False)}\n'
-                 f'allowed = {json.dumps(allowed, ensure_ascii=False)}\nevents = ["other"]\n')
-    return text
-
-
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """실제 설정 파일을 복사해 만든 임시 저장소. 태그 정답 세 벌을 시험용으로 바꾸고 그 문서를 DB에 넣는다."""
@@ -75,7 +68,7 @@ def repo(tmp_path, monkeypatch):
     shutil.copytree(REPO_ROOT / "configs", configs, ignore=shutil.ignore_patterns("local.toml"))
     fingerprint = load_tags(configs / "tags.toml").fingerprint
     for number, answers in ((1, TRAINING[:FIRST_ANSWERS]), (2, TRAINING[FIRST_ANSWERS:]), (3, MEASURING)):
-        (configs / f"tag_answers_{number}.toml").write_text(answers_text(fingerprint, answers), encoding="utf-8")
+        (configs / f"tag_answers_{number}.toml").write_text(tag_answers_text(fingerprint, answers), encoding="utf-8")
     monkeypatch.chdir(tmp_path / "repo")
     monkeypatch.delenv("KMEC_CONFIG_DIR", raising=False)
     conn = connect(load_settings(configs).db_file)
@@ -489,7 +482,7 @@ def test_the_same_document_in_two_answers_is_refused(repo, monkeypatch, capsys):
     """같은 제목이 학습에 두 번 들어가거나, 떼어 둔 쪽과 학습 쪽에 함께 들어가는 것을 막는다."""
     configs = repo / "configs"
     fingerprint = load_tags(configs / "tags.toml").fingerprint
-    overlapping = answers_text(fingerprint, TRAINING[FIRST_ANSWERS - 1:])      # 1벌의 마지막 문서가 2벌에도 있다
+    overlapping = tag_answers_text(fingerprint, TRAINING[FIRST_ANSWERS - 1:])      # 1벌의 마지막 문서가 2벌에도 있다
     (configs / "tag_answers_2.toml").write_text(overlapping, encoding="utf-8")
     opener = Opener(FakeModel(all_right_at(1)))
     monkeypatch.setattr(tune_tags, "open_small_model", opener)

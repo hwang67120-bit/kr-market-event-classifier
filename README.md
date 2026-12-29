@@ -266,6 +266,28 @@ py -3.14 -m venv .venv-train
 
 쓴 판은 파이썬 3.14, torch 2.14.1+cu126, transformers 5.27.1, peft 0.22.0, bitsandbytes 0.51.0입니다. 위의 설치 명령은 판을 정해 두지 않았습니다. 학습하는 동안에는 Ollama가 모델을 올려 두지 않게 합니다(그래픽카드 메모리를 나눠 쓰게 됩니다).
 
+## 작은 분류 모델
+
+제목을 넣으면 상위 태그마다 점수를 내는 작은 모델을 태그 정답으로 학습하고 재는 명령입니다. LLM에 묻지 않습니다. 설계와 결과는 [docs/design.md](docs/design.md) 31번에 있습니다.
+
+- `ngram`: 제목을 글자 조각(이어진 글자 한두 세 개)의 무게로 바꿔 선형 모델을 학습합니다. 그래픽카드가 없어도 됩니다.
+- `vector`: 받아 둔 작은 LLM이 낸 문장 벡터(글을 숫자 줄로 바꾼 것) 위에 선형 모델을 학습합니다. 그래픽카드와 받아 둔 모델이 있어야 합니다("미세 조정"의 `fetch`).
+
+**PC의 PowerShell에서, 저장소 폴더에서** 실행합니다. 학습용 실행 환경(`.venv-train`)의 파이썬을 씁니다. 정답의 제목이 모두 든 DB가 있어야 하고, 없으면 "할 수 없음"으로 멈춥니다.
+
+```powershell
+# 태그 정답 1벌과 2벌 안에서 후보와 기준값을 고르고, 고른 것으로 학습해 artifacts/tag_classifier/ 에 남긴다
+.venv-train\Scripts\python.exe -m kmec.pipelines.train_tag_classifier train --features ngram
+# 학습해 둔 모델로 태그 정답 3벌을 잰다
+.venv-train\Scripts\python.exe -m kmec.pipelines.train_tag_classifier measure --features ngram
+```
+
+학습하는 코드의 시험은 torch가 있어야 돌아, 평소의 시험 실행에서는 건너뜁니다. 학습용 실행 환경에는 pytest가 없으므로 평소의 실행 환경에 깔린 것을 빌려 씁니다.
+
+```powershell
+$env:PYTHONPATH = ".venv\Lib\site-packages"; .venv-train\Scripts\python.exe -m pytest -q tests\train; $env:PYTHONPATH = $null
+```
+
 ## 자료 출처
 
 | 자료 | 출처 | 조건 |

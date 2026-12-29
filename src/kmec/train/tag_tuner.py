@@ -95,6 +95,20 @@ class SmallModel:
         text = self._tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         return self._tokenizer(text, add_special_tokens=False)["input_ids"]
 
+    def title_vector(self, title: str) -> list[float]:
+        """제목의 문장 벡터: 제목만 모델에 넣었을 때 마지막 층이 토큰마다 낸 값의 평균. 지시문은 넣지 않는다.
+
+        글을 쓰게 하지 않고 모델의 속 계산만 가져온다. 작은 분류 모델이 이것을 입력으로 쓴다 (kmec.train.tag_classifier).
+        어댑터를 덧붙이지 않은 모델에서만 쓴다.
+        """
+        torch, _, _ = _libraries()
+        asked = torch.tensor([self._tokenizer(title, add_special_tokens=False)["input_ids"]], device=self._model.device)
+        body = getattr(self._model, self._model.base_model_prefix)   # 토큰 점수를 내기 전까지의 속 계산
+        self._model.eval()
+        with torch.no_grad():
+            inner = body(input_ids=asked, attention_mask=torch.ones_like(asked)).last_hidden_state
+        return inner[0].float().mean(dim=0).tolist()
+
     # ── 학습 ──────────────────────────────────────────────────────────────────
 
     def tune(self, examples: Sequence[TuningExample], after_epoch: Callable[[int, float, float], None]) -> None:
