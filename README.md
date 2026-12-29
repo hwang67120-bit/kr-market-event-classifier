@@ -136,14 +136,16 @@ python -m venv .venv
 
 ## 하는 것과 하지 않는 것
 
-- 합니다: 수집, 정제, 라벨, 작은 분류 모델 학습, 평가, 매일 도는 서비스.
+- 합니다: 수집, 정제, 라벨(규칙, LLM), 태그 붙이기, 재기(함정, 태그 정답), 말로 묻는 화면.
+- 해 보았지만 쓰지 않습니다: 미세 조정, 작은 분류 모델(위 4번).
+- 아직 하지 않았습니다: 매일 저절로 도는 배치. 지금은 명령을 칠 때만 돕니다.
 - 하지 않습니다: 주가 예측, 투자 조언.
 
 ## 계획
 
 전체 계획은 [docs/plan.md](docs/plan.md)에 있습니다. 왜 만드는지, 완성 기준, 성공 기준, 시험 방법이 들어 있습니다. 성공 기준의 숫자는 측정 전에 이 문서에 확정해 둡니다.
 
-어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)의 설계와 잰 숫자도 들어 있습니다(18번). 뉴스 제목에 테마 칸을 붙여 저장하는 것(테마 라벨, 18번)과 그것을 다른 모델로 한 번 더 확인하는 것(테마 확인, 22번)까지 만들었습니다. 2026-12-22에는 테마 여섯 칸 대신 태그(상위 태그 12개와 세부 태그, 한 제목에 여러 개)를 붙이고, 대화가 조건을 버리지 않고 찾게 고쳤습니다(23번).
+어떻게 만드는지는 [docs/design.md](docs/design.md)에 있습니다. 자료 형식, 저장, 계층별 파일, 1주 차 작업 순서가 들어 있습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)의 설계와 잰 숫자도 들어 있습니다(18번). 뉴스 제목에 테마 칸을 붙여 저장하는 것(테마 라벨, 18번)과 그것을 다른 모델로 한 번 더 확인하는 것(테마 확인, 22번)까지 만들었습니다. 2026-12-22에는 테마 여섯 칸 대신 태그(상위 태그 12개와 세부 태그, 한 제목에 여러 개)를 붙이고, 대화가 조건을 버리지 않고 찾게 고쳤습니다(23번). 그 뒤의 일(태그 방식 견주기, 말로 묻는 화면, 미세 조정, 분류 모델)도 24번부터 35번까지 번호를 이어 적었습니다.
 
 MVP(가장 작은 완성품)의 범위와 결과는 [docs/mvp.md](docs/mvp.md)에 있습니다.
 
@@ -161,16 +163,16 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 |---|---|
 | `src/kmec/domain` | 범주 이름, 자료 형식, 날짜 경계 |
 | `src/kmec/store` | 저장과 읽기 |
-| `src/kmec/collect` | 바깥에서 받기 (공시, 뉴스, 주가) |
+| `src/kmec/collect` | 바깥에서 받기 (공시, 뉴스, 지수) |
 | `src/kmec/label` | 규칙 라벨, LLM 라벨, 테마 가르기의 물음, 태그 붙이기의 물음 |
-| `src/kmec/train` | 학습 |
-| `src/kmec/evaluate` | 평가, 오류 분석 |
+| `src/kmec/train` | 학습 (태그 미세 조정, 작은 분류 모델) |
+| `src/kmec/evaluate` | 평가 (태그와 도구 고르기의 맞음, 놓침, 틀림 세기) |
 | `src/kmec/serve` | 실행 화면 |
 | `src/kmec/pipelines` | 위 계층을 순서대로 묶는 실행 진입점 |
 | `tests/` | 시험 |
 | `configs/` | 설정값, 견본 공시, 함정 자료, 태그 묶음과 태그 정답 |
 | `scripts/` | 한 줄짜리 실행 파일 |
-| `docs/` | 계획, 결정 기록, 보고서 |
+| `docs/` | 계획, 설계, 결정 기록, 트러블슈팅 기록, 명령 모음 |
 | `results/` | 집계 숫자, 함정 검사의 제목별 결과 (받은 원본은 올리지 않습니다) |
 
 계층은 한쪽으로만 부릅니다: `domain` ← `store` ← `collect`·`label`·`train`·`evaluate` ← `pipelines` ← `serve`. 이 규칙은 `tests/test_layers.py`가 검사합니다.
@@ -195,143 +197,41 @@ LLM에 묻는 명령은 시작할 때 모델을 내렸다가 늘 같은 물음�
 
 ## 실행
 
-저장소 폴더에서 실행합니다. 위 "바로 해 보기"의 설치를 마친 뒤여야 합니다.
+저장소 폴더에서 실행합니다. 위 "바로 해 보기"의 설치를 마친 뒤여야 합니다. 여기에는 자주 쓰는 것만 적었습니다. **모든 명령과 풀이는 [docs/commands.md](docs/commands.md)에 있습니다.**
 
 ```powershell
 # 견본 공시로 한 바퀴: 수집 → 정제 → 규칙 라벨 (인증키와 인터넷이 필요 없음)
 .venv\Scripts\python.exe -m kmec.pipelines.filings_cycle --demo
-# 실제 공시로 한 바퀴 (인증키는 .env 에)
-.venv\Scripts\python.exe -m kmec.pipelines.filings_cycle --from 2026-01-02 --to 2026-01-02
-
-# 아래는 단계를 하나씩 돌리는 명령
-# 공시 목록 받기 (인증키는 .env 에)
-.venv\Scripts\python.exe -m kmec.pipelines.collect dart --from 2026-01-02 --to 2026-01-02
-
-# 뉴스 제목 받기: configs/stocks.toml 의 종목마다 네이버 뉴스 검색 (인증 정보는 .env 에. 아래 설명 참고)
-.venv\Scripts\python.exe -m kmec.pipelines.collect news --from 2026-01-02 --to 2026-01-02
-
-# 받아 둔 원본을 문서로 바꾸고 건수 검사 (인터넷을 쓰지 않음)
-.venv\Scripts\python.exe -m kmec.pipelines.normalize dart
-# 고른 종목의 문서 수도 함께 보기
-.venv\Scripts\python.exe -m kmec.pipelines.normalize dart --stocks 000001,000002
-# 뉴스 원본을 문서로: 제목에 회사 이름이 없어도 문서가 된다. 이름이 있는지는 "종목 연관성"(직접 관련, 종목 미확인)으로 따로 센다
-# 그전 규칙(이름이 없으면 뺀다)으로 빼 두었던 뉴스가 있으면 이때 문서로 옮긴다
-.venv\Scripts\python.exe -m kmec.pipelines.normalize news
-
-# 함정 검사: 답을 아는 지어낸 제목(configs/news_traps.toml)으로 뉴스 정제를 잰다 (인터넷을 쓰지 않음)
+# 공시 찾기: 견본 자료에서 조건에 맞는 공시를 분류 근거, 원문 주소와 함께 보기
+.venv\Scripts\python.exe -m kmec.pipelines.find_filings --demo --company 가나전자
+# 쉬운 설명: 사전에서 찾아 출처와 함께 보여 줌 (사전에 없으면 없다고 답함. LLM에 묻지 않음)
+.venv\Scripts\python.exe -m kmec.pipelines.explain_word 유상증자
+# 함정 검사: 답을 아는 지어낸 제목으로 뉴스 정제를 잰다 (알고 넣어 둔 6개를 틀려 실패로 끝나는 것이 정상)
 .venv\Scripts\python.exe -m kmec.pipelines.news_traps
 
-# 테마 함정 검사: 답을 아는 지어낸 제목(configs/theme_traps_2.toml)으로 테마 가르기를 잰다 (Ollama가 켜져 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.theme_traps --traps 2
-# 견줄 방식 넷도 함께 재고, 제목별 결과를 results/ 에 적기 (임베딩 모델 bge-m3 도 Ollama에 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.theme_traps --traps 2 --compare --save
-
-# 칸 묻기: 제목을 직접 넣어 LLM이 어느 테마 칸에 넣는지 본다 (Ollama가 켜져 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.theme_ask "누리산업, 옥상 발전 설비 수주"
-# 제목을 적지 않으면 한 줄에 하나씩 받는다 (빈 줄에서 끝남)
-.venv\Scripts\python.exe -m kmec.pipelines.theme_ask
-
-# 테마 라벨: 저장된 뉴스 제목마다 어느 테마 칸인지 LLM에 물어 저장해 둔다 (Ollama가 켜져 있어야 함. 870건에 4분쯤)
-# 이미 붙인 제목은 다시 묻지 않는다. 뉴스를 더 받았으면 다시 돌린다
-# 끝까지 붙이면 테마 확인을 이어서 돌린다: 테마 칸으로 간 뉴스를 확인하는 모델에 한 번 더 묻는다
-.venv\Scripts\python.exe -m kmec.pipelines.label_theme
-# 테마 확인에서 걸러진 뉴스 보기 (LLM에 묻지 않음)
-.venv\Scripts\python.exe -m kmec.pipelines.confirm_theme --rejected
-
-# 옛 대화(테마 여섯 칸만 알아들음. 아래의 새 대화가 뒤를 이음)
-# 말하듯 적은 것을 알아듣고, 테마별로 나눠 둔 뉴스 전부에서 찾아 답한다 (Ollama가 켜져 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.theme_chat "햇빛으로 전기 만드는 회사 소식 있어?"
-# 종목 이름을 적으면 그 종목의 뉴스를 찾는다. 테마와 함께 적어도 된다
-.venv\Scripts\python.exe -m kmec.pipelines.theme_chat "삼성전자 뉴스 알려줘"
-
-# 태그 붙이기: 저장된 뉴스 제목마다 태그(상위 태그/세부 태그)를 붙여 저장해 둔다. 한 제목에 여러 개가 붙을 수 있다
-# (Ollama가 켜져 있어야 함. 같은 제목은 한 번만 묻고, 붙인 것은 다시 묻지 않는다. 설정의 방식이 E이면 Ollama가 없어도 됨)
-.venv\Scripts\python.exe -m kmec.pipelines.tag_news
-# 뉴스 제목에 사건의 종류(범주)도 붙여 둔다. 새 대화가 "수주", "배당" 같은 조건을 살필 때 읽는다
-.venv\Scripts\python.exe -m kmec.pipelines.label_llm --source news
-
-# 새 대화: 말에서 조건(종목, 날짜, 태그, 사건의 종류)을 알아듣고, 조건에 모두 맞는 뉴스만 찾아 답한다
-# 알아듣지 못한 말은 답에 밝히고, 없으면 0건이라고 답한다. 낱말로 알아듣지 못한 말이 있을 때만 LLM에 묻는다
-.venv\Scripts\python.exe -m kmec.pipelines.news_chat "삼성전자 반도체 수주 뉴스만"
-.venv\Scripts\python.exe -m kmec.pipelines.news_chat "어제 태양광 뉴스"
-
-# 태그를 붙이는 방식들(A~F)을 같은 태그 정답으로 견주어 잰다 (Ollama와, 정답의 뉴스가 든 DB가 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --events
-# 태그 정답 2벌로, 낱말로만 붙이는 방식 E만 잰다 (Ollama가 없어도 됨). B와 D를 합친 방식은 F
-.venv\Scripts\python.exe -m kmec.pipelines.compare_tag_methods --answers 2 --methods E
-
-# 실제 제목 함정 검사: 정답 칸을 매겨 둔 실제 뉴스 제목으로 칸 고르기를 잰다 (Ollama와, 뉴스 제목을 받아 둔 DB가 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1
-# 매겨 둔 정답을 제목과 함께 보기 (LLM에 묻지 않음)
-.venv\Scripts\python.exe -m kmec.pipelines.real_title_traps --traps 1 --answers
-
-# 공시 문서에 규칙 라벨을 붙이고 범주별 건수 보기 (인터넷을 쓰지 않음)
-.venv\Scripts\python.exe -m kmec.pipelines.label_rules
-
-# 공시 찾기: 저장된 공시에서 조건(회사, 날짜, 범주)에 모두 맞는 것을 분류 근거, 원문 주소와 함께 보기 (자료는 읽기만 함)
-.venv\Scripts\python.exe -m kmec.pipelines.find_filings --demo --company 가나전자
-.venv\Scripts\python.exe -m kmec.pipelines.find_filings --demo --category 배당·자사주 --from 2026-12-08 --to 2026-12-11
-
-# 뉴스 찾기: 저장된 뉴스 제목에서 조건(종목, 날짜, 태그, 사건의 종류)에 모두 맞는 것을 보기 (자료는 읽기만 함. 뉴스를 받아 둔 DB가 있어야 함)
-.venv\Scripts\python.exe -m kmec.pipelines.find_news --stock 삼성전자 --limit 5
-.venv\Scripts\python.exe -m kmec.pipelines.find_news --tag 반도체/HBM --event 수주·공급계약
-
-# 제목 분류: 적어 넣은 제목에 규칙과 LLM이 각각 범주와 근거를 붙여 보여 줌 (저장하지 않음. --rule-only 면 Ollama 없이 돎)
-.venv\Scripts\python.exe -m kmec.pipelines.classify_title "주요사항보고서(유상증자결정)"
-.venv\Scripts\python.exe -m kmec.pipelines.classify_title --rule-only "단일판매ㆍ공급계약체결"
-
-# 쉬운 설명: 범주나 낱말을 쉬운 설명 사전에서 찾아 출처와 함께 보여 줌 (사전에 없으면 없다고 답함. LLM에 묻지 않음)
-.venv\Scripts\python.exe -m kmec.pipelines.explain_word 유상증자
-.venv\Scripts\python.exe -m kmec.pipelines.explain_word 배당·자사주 주식 양자컴퓨터
-
-# 공시·뉴스 도우미: 말을 적으면 도구를 골라 쓰고, 한 일과 결과를 보여 줌 (Ollama가 켜져 있어야 함. 말로 묻는 화면과 같은 일)
-.venv\Scripts\python.exe -m kmec.pipelines.helper "유상증자가 뭐야?" "어제 나온 배당 공시 있어?"
-# 새로 받아 찾기: 뉴스는 네이버에서, 공시는 DART에서 물을 때 새로 받는다 (받은 것은 저장하지 않음. 인증 정보는 .env 에)
-.venv\Scripts\python.exe -m kmec.pipelines.helper --fresh "삼성전자 뉴스 찾아줘"
-.venv\Scripts\python.exe -m kmec.pipelines.helper --fresh "삼성전자 공시 보여줘"
-# 견본 자료에서 찾기
+# 아래는 Ollama가 켜져 있어야 함
+# 공시·뉴스 도우미: 말을 적으면 도구를 골라 쓰고, 한 일과 결과를 보여 줌 (말로 묻는 화면과 같은 일)
 .venv\Scripts\python.exe -m kmec.pipelines.helper --demo --today 2026-12-10 "가나전자 공시 보여줘"
-
-# 회사 고유번호 파일 받기: 공시를 새로 받아 찾으려면 한 번 받아 둔다 (DART에 요청 한 번. data/ 에 두고 저장소에는 올리지 않음)
-# 파일이 이미 있으면 받지 않는다. 회사가 새로 상장되거나 이름이 바뀌었으면 --again 으로 다시 받는다
-.venv\Scripts\python.exe -m kmec.pipelines.corp_codes
-
-# 지수 보기: 지수(코스피, 코스닥)의 하루 값을 물을 때 받아, 전 거래일·한 주 전·한 달 전·1년 전과 견준 숫자와 최근 1년의 최저·최고를 보여 줌
-# 받은 값은 저장하지 않는다. 실시간이 아니다 (그날 값은 다음 영업일 오후 1시 뒤에 나옴). 앞으로 오를지 내릴지는 말하지 않는다
-# 인증키는 .env 에. 공공데이터포털에서 "금융위원회_지수시세정보" 활용신청이 되어 있어야 한다
-.venv\Scripts\python.exe -m kmec.pipelines.market_index
-.venv\Scripts\python.exe -m kmec.pipelines.market_index 코스피
-
-# 도구 고르기 함정: 답을 아는 지어낸 말 60개로 도구 고르기를 잰다 (Ollama가 켜져 있어야 함. 5분쯤)
-# 적지 않으면 가장 새 벌(2벌, configs/helper_traps_2.toml)을 잰다. 1벌은 --set 1
+# 도구 고르기 함정: 답을 아는 지어낸 말 60개로 도구 고르기를 잰다 (5분쯤)
 .venv\Scripts\python.exe -m kmec.pipelines.helper_traps
-.venv\Scripts\python.exe -m kmec.pipelines.helper_traps --set 1
-# 모델에 묻지 않고, 낱말로만 고르는 기준선만 재기
-.venv\Scripts\python.exe -m kmec.pipelines.helper_traps --words-only
 
-# 견본 공시 20건에 LLM 라벨 붙이기 (Ollama가 켜져 있어야 함. 아래 설명 참고)
-.venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20
-
-# 같은 일을 프롬프트 2판으로 (범주와 함께 근거와 이유도 받음. 1판의 라벨은 그대로 남음)
-.venv\Scripts\python.exe -m kmec.pipelines.label_llm --source dart --demo --limit 20 --prompt 2
+# 회사 고유번호 파일 받기: 공시를 새로 받아 찾으려면 한 번 받아 둔다 (DART에 요청 한 번. 인증키는 .env 에)
+.venv\Scripts\python.exe -m kmec.pipelines.corp_codes
 ```
 
-LLM 라벨은 Ollama를 부릅니다. Ollama의 주소와 모델은 `configs/base.toml`의 `[llm]`에 있습니다. LLM이 다른 컴퓨터에 있으면 `configs/local.toml`을 만들어 그 컴퓨터의 주소를 적습니다(이 파일은 저장소에 올라가지 않습니다). 모델은 `qwen3:8b`를 씁니다. Ollama가 있는 컴퓨터에서 `ollama pull qwen3:8b`로 받습니다(5.2GB). 테마 확인만은 다른 모델 `qwen2.5:latest`에 묻습니다(`[theme]`의 `confirm_model`). `ollama pull qwen2.5:latest`로 받습니다(4.7GB). 모델을 나눈 까닭은 [설계](docs/design.md) 22번에 있습니다.
+나머지 명령입니다. 모두 앞에 `.venv\Scripts\python.exe -m kmec.pipelines.`를 붙여 실행합니다.
 
-```toml
-[llm]
-base_url = "http://<LLM이 있는 컴퓨터의 주소>:11434"
-```
+| 하려는 일 | 명령 |
+|---|---|
+| 받기 | `collect dart`, `collect news`, `corp_codes` |
+| 정제 | `normalize dart`, `normalize news` |
+| 라벨과 태그 붙이기 | `label_rules`, `label_llm`, `label_theme`, `confirm_theme`, `tag_news` |
+| 찾기 | `find_filings`, `find_news`, `helper`, `news_chat`, `theme_chat`(옛 대화) |
+| 재기 | `news_traps`, `theme_traps`, `real_title_traps`, `helper_traps`, `compare_tag_methods` |
+| 넣어 보기 | `classify_title`, `explain_word`, `theme_ask`, `market_index` |
 
-중간에 끊겨도 붙인 라벨은 남고, 같은 명령을 다시 실행하면 남은 것부터 이어서 합니다.
-
-뉴스 수집은 네이버의 무료 한도 안에서만 돕니다. 실행 한 번과 하루에 보낼 수 있는 요청 수를 `configs/base.toml`의 `[naver]`에 정해 두었고, 그 수에 닿으면 요청을 보내지 않고 멈춥니다. 네이버는 한 검색어에 최신 1,000건까지만 주므로, 지난 기사는 받을 수 없고 매일 모아야 쌓입니다.
-
-함정 검사는 남아야 하는 제목(진짜)과 걸러져야 하는 제목(가짜)을 실제 정제 코드에 넣어 보고, 종류별로 몇 개를 맞게 가렸는지 보여 줍니다. 함정은 임시 폴더에서만 돌고 실제 자료에는 들어가지 않습니다. 지금은 66개 중 60개를 맞히고, 하나라도 틀리면 실패로 끝나게 해 두어서 실패로 끝납니다. 틀리는 6개는 정제가 놓치는 것을 알고 넣어 둔 것입니다(종목 목록에 적어 두지 않은 줄인 이름, 이름은 있지만 회사의 일이 아닌 제목). 함정과 정제 규칙을 같은 사람이 만들었으므로, 이 점수만으로 정제가 좋다고 말할 수는 없습니다.
-
-테마 함정 검사는 찾는 테마(지금은 태양광)의 제목만 남기는지를 잽니다. 제목 하나를 로컬 LLM에 주고 테마 칸(태양광, 풍력, 수력 등과 "관계없음") 가운데 하나를 고르게 한 뒤, 답을 아는 제목 47개 가운데 몇 개를 맞게 가렸는지 보여 줍니다. 함정은 두 벌이고 `--traps 1`, `--traps 2`로 고릅니다. 2026-12-18에 잰 값은 첫째 함정 47개, 둘째 함정 46개입니다. 틀린 제목 하나는 물을 때마다 답이 바뀌어서, 다시 재면 1쯤 달라질 수 있습니다. 이 검사는 실제 자료를 읽지도 쓰지도 않습니다. 함정과 프롬프트를 같은 사람이 썼고 실제 기사로는 재지 않았습니다. 숫자와 한계는 [docs/design.md](docs/design.md) 18번에, 제목별 결과는 `results/2026-12-18-theme-traps/`에 있습니다.
-
-칸 묻기는 제목을 직접 넣어 보는 명령입니다. 제목마다 LLM이 고른 칸과, 찾는 테마(기본은 태양광)로 남는지 걸러지는지를 한 줄로 보여 줍니다. `--target 풍력`처럼 찾는 테마를 바꿀 수 있고, `--compare`를 붙이면 LLM 예/아니오의 답도 함께 나옵니다. 물은 제목과 답은 어디에도 적어 두지 않습니다. 실행 화면의 "테마 칸 묻기"로도 같은 것을 할 수 있습니다.
+- LLM에 묻는 명령은 Ollama(모델을 돌리는 프로그램. 같은 PC에서 돕니다)가 켜져 있고, `ollama pull qwen3:8b`로 모델(5.2GB)을 받아 두어야 합니다.
+- 실제 공시와 뉴스를 받는 명령은 인증 정보가 `.env`에 있어야 합니다. 뉴스는 네이버의 무료 한도 안에서만 받습니다.
 
 ## 미세 조정
 
@@ -362,7 +262,7 @@ py -3.14 -m venv .venv-train
 
 ## 작은 분류 모델
 
-제목을 넣으면 상위 태그마다 점수를 내는 작은 모델을 태그 정답으로 학습하고 재는 명령입니다. LLM에 묻지 않습니다. 설계와 결과는 [docs/design.md](docs/design.md) 31번과 33번에 있습니다. 여섯 모델 모두 선을 넘지 못해 쓰지 않습니다.
+제목을 넣으면 상위 태그마다 점수를 내는 작은 모델을 태그 정답으로 학습하고 재는 명령입니다. LLM에 묻지 않습니다. 설계와 결과는 [docs/design.md](docs/design.md) 31번, 33번, 34번, 35번에 있습니다. 모델 하나씩으로는 여섯 모두 선을 넘지 못했고, 둘의 점수를 평균한 설계는 새 주의 뉴스에서 선 언저리였습니다(정밀도 0.92, 재현율 0.897). 그래서 지금은 쓰지 않습니다.
 
 - `ngram`: 제목을 글자 조각(이어진 글자 한두 세 개)의 무게로 바꿔 선형 모델을 학습합니다. 그래픽카드가 없어도 됩니다.
 - `vector`: 받아 둔 작은 LLM이 낸 문장 벡터(글을 숫자 줄로 바꾼 것) 위에 선형 모델을 학습합니다. 그래픽카드와 받아 둔 모델이 있어야 합니다("미세 조정"의 `fetch`).
@@ -400,9 +300,9 @@ $env:PYTHONPATH = ".venv\Lib\site-packages"; .venv-train\Scripts\python.exe -m p
 
 ## 날짜순 기록
 
-그때그때 README 맨 앞에 적어 두었던 글을 그대로 옮긴 것입니다. 첫 문단은 MVP를 만들었을 때의 상태라, 지금과 다른 곳이 있습니다(그 뒤의 일은 이어지는 문단에 있습니다).
+그때그때 README 맨 앞에 적어 두었던 글을 옮긴 것입니다. 첫 문단만 2026-12-30에 지금과 맞지 않는 두 문장을 고쳐 적었고, 나머지는 그대로입니다.
 
-**상태: MVP(가장 작은 완성품)까지 만들었습니다. 견본 공시(지어낸 공시)로 수집 → 정제 → 규칙 라벨 한 바퀴가 명령으로 돕니다. 말로 묻는 화면에서는 말을 적으면 공시·뉴스 도우미가 뉴스와 공시를 물을 때 새로 받아 찾아 주고, 제목을 분류하고, 낱말을 쉬운 말로 설명합니다. LLM 라벨(제목을 로컬 LLM에 물어 범주를 붙이는 것)은 명령으로 붙입니다. 실제 공시(하루치 1,352건)와 실제 뉴스 제목(10종목 이틀 치 2,244건)도 받아 보았습니다. 뉴스 정제(회사와 관련 없는 제목을 걸러 내는 것)와, 그 정제를 재는 함정 검사도 만들었습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)는 방식을 정했고, 그 방식을 재는 테마 함정 검사와, 제목을 직접 넣어 보는 명령(칸 묻기)까지 만들었습니다. 뉴스에 범주를 붙이는 일과 테마 칸을 붙이는 일은 아직 하지 않습니다. 모델을 측정한 숫자는 아직 없습니다.**
+처음 만든 것(2026-12-26까지): MVP(가장 작은 완성품)를 만들었습니다. 견본 공시(지어낸 공시)로 수집 → 정제 → 규칙 라벨 한 바퀴가 명령으로 돕니다. 말로 묻는 화면에서는 말을 적으면 공시·뉴스 도우미가 뉴스와 공시를 물을 때 새로 받아 찾아 주고, 제목을 분류하고, 낱말을 쉬운 말로 설명합니다. LLM 라벨(제목을 로컬 LLM에 물어 범주를 붙이는 것)은 명령으로 붙입니다. 실제 공시(하루치 1,352건)와 실제 뉴스 제목(10종목 이틀 치 2,244건)도 받아 보았습니다. 뉴스 정제와, 그 정제를 재는 함정 검사도 만들었습니다. 테마 가르기(테마를 넣으면 그 테마의 기사만 보여 주는 것)는 방식을 정했고, 그 방식을 재는 테마 함정 검사와, 제목을 직접 넣어 보는 명령(칸 묻기)까지 만들었습니다. 뉴스 제목에 테마 칸을 붙여 저장하는 명령(2026-12-21)과 태그를 붙이는 명령(2026-12-22)도 만들었습니다. 잰 숫자는 위 3번과 [docs/design.md](docs/design.md)에 있습니다.
 
 지수 보기(2026-12-27): 지수(코스피, 코스닥)의 하루 값을 받아 지난 날들과 견준 숫자를 보여 주는 명령을 만들었습니다. 가짜 자료로 하는 시험은 통과하지만 **진짜 지수 자료로는 아직 확인하지 못했습니다**(공공데이터포털에서 이 자료의 활용신청을 해야 합니다).
 
