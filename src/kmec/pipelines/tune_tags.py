@@ -33,21 +33,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 
-from kmec.domain.categories import load_categories
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
-from kmec.domain.tag_answers import InvalidTagAnswers, load_tag_answers
+from kmec.domain.tag_answers import InvalidTagAnswers
 from kmec.domain.tag_tuning import TuningExample, instruction_for, read_answer, split_examples
-from kmec.domain.tags import InvalidTags, Tag, TagSet, load_tags
-from kmec.evaluate.tag_scores import Counts, TagScore, score_tags
-from kmec.pipelines.compare_tag_methods import (
+from kmec.domain.tags import InvalidTags, Tag, TagSet
+from kmec.evaluate.tag_scores import TagScore, score_tags
+from kmec.pipelines.result_files import model_for_file_name, save_record
+from kmec.pipelines.tag_measuring import (
+    MEASURING_ANSWERS,
+    PRECISION_LINE,
+    RECALL_LINE,
+    TRAINING_ANSWERS,
+    LoadedAnswers,
     TitledAnswer,
     TitlesNotStored,
     counts_record,
     counts_text,
-    titled_answers,
+    load_titled_answers,
+    passes_line,
 )
 from kmec.pipelines.text_streams import use_utf8_streams
-from kmec.pipelines.theme_traps import model_for_file_name, save_record
 from kmec.store.clock import kst_day, utc_stamp
 from kmec.store.runs import current_commit
 from kmec.train.tag_tuner import (
@@ -61,9 +66,7 @@ from kmec.train.tag_tuner import (
 TAG = "[태그 미세 조정]"
 RESULT_FOLDER = "tag-tuning"                    # results/<날짜>-tag-tuning/ 에 적는다
 ROUND = 2                                       # 몇째 재기인가. 결과 파일과 어댑터 폴더의 이름에 들어간다
-TRAINING_ANSWERS, MEASURING_ANSWERS = (1, 2), (3,)   # 학습에 쓰는 태그 정답의 번호들, 재는 데만 쓰는 태그 정답의 번호
 HELD_OUT_COUNT = 100                            # 학습에 쓰지 않고 떼어 두는 제목 수 (학습에 쓰는 정답에서)
-RECALL_LINE, PRECISION_LINE = 0.90, 0.80        # 선: 상위 태그의 재현율과 정밀도 (docs/design.md 23번과 같음)
 DONE, NOT_DONE = 0, 2
 LIBRARIES = ("torch", "transformers", "peft", "bitsandbytes")   # 결과에 판을 적어 두는 라이브러리
 
@@ -113,39 +116,6 @@ def result_file(settings: Settings, day: str, plan: TuningPlan, what: str) -> Pa
 
 # ── 정답과 제목 ───────────────────────────────────────────────────────────────
 
-@dataclass(frozen=True, slots=True)
-class LoadedAnswers:
-    """태그 정답 한 벌이나 여러 벌과, DB에서 찾은 그 제목들. 정답마다 제목이 있다."""
-    files: tuple[Path, ...]
-    tag_set: TagSet
-    titled: list[TitledAnswer]
-
-    @property
-    def file_names(self) -> list[str]:
-        return [file.name for file in self.files]
-
-
-def load_titled_answers(settings: Settings, answers_numbers: Sequence[int]) -> LoadedAnswers:
-    """그 번호들의 정답과 제목을 읽어 한데 모은다. 제목이 DB에 없는 정답이 하나라도 있으면 멈춘다."""
-    tag_set = load_tags(settings.tags_file)
-    categories = load_categories(settings.categories_file)
-    files = tuple(settings.tag_answers_file(number) for number in answers_numbers)
-    titled: list[TitledAnswer] = []
-    for answers_file in files:
-        answers = load_tag_answers(answers_file, tag_set, categories).answers
-        found = titled_answers(settings.db_file, answers)
-        if len(found) < len(answers):
-            raise TitlesNotStored(
-                f"정답 {answers_file.name}의 {len(answers)}개 가운데 {len(answers) - len(found)}개는 제목이 이 DB에 "
-                "없습니다. 있는 것만으로 하면 미리 정한 것과 다른 숫자가 나오므로 하지 않습니다 "
-                "(정답을 뽑은 자료가 든 DB에서 실행합니다. docs/design.md 29번)")
-        titled += found
-    doc_ids = [item.answer.doc_id for item in titled]
-    if len(set(doc_ids)) < len(doc_ids):
-        raise InvalidTagAnswers(f"같은 문서가 정답 두 벌에 들어 있습니다: {', '.join(file.name for file in files)}")
-    return LoadedAnswers(files, tag_set, titled)
-
-
 # ── 재기 ──────────────────────────────────────────────────────────────────────
 
 @dataclass(frozen=True, slots=True)
@@ -167,12 +137,6 @@ def measure_titles(model: TitleModel, titled: Sequence[TitledAnswer], tag_set: T
         unclean_answers += not read.is_clean
     seconds = timer() - started
     return Measured(tags_by_doc, score_tags([item.answer for item in titled], tags_by_doc), unclean_answers, seconds)
-
-
-def passes_line(counts: Counts) -> bool:
-    """선을 넘었는가. 재현율이나 정밀도를 낼 수 없으면(붙인 것이나 붙어야 할 것이 없으면) 넘지 못한 것이다."""
-    return (counts.recall is not None and counts.precision is not None
-            and counts.recall >= RECALL_LINE and counts.precision >= PRECISION_LINE)
 
 
 def best_epoch(f1_by_epoch: Mapping[int, float | None]) -> int:

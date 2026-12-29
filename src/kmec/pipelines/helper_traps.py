@@ -40,7 +40,7 @@ from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, loa
 from kmec.evaluate.helper_scores import Summary, TrapScore, failed_score, score_trap, summarize
 from kmec.label.llm import InvalidPrompt
 from kmec.label.tool_picker import LlmToolPicker, PickPrompt, UnreadablePick, load_pick_prompt
-from kmec.pipelines.label_llm import STOPS, make_llm_client
+from kmec.pipelines.llm_setup import STOPS, make_llm_client
 from kmec.pipelines.text_streams import use_utf8_streams
 
 TAG = "[도구 고르기 함정]"

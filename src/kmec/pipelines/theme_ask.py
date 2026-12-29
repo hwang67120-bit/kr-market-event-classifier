@@ -32,7 +32,7 @@ from kmec.label.theme_llm import (
     make_confirmer,
     yes_no_question,
 )
-from kmec.pipelines.label_llm import make_llm_client, require_model
+from kmec.pipelines.llm_setup import make_llm_client, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_traps import STOPS, YES_NO_METHOD
 

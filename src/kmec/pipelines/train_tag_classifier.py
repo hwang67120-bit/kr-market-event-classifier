@@ -34,20 +34,22 @@ from kmec.domain.tag_answers import InvalidTagAnswers
 from kmec.domain.tag_classifying import LabeledTitle, in_fixed_order, split_by_day, tags_over
 from kmec.domain.tags import InvalidTags, TagSet
 from kmec.evaluate.tag_scores import Counts, score_tags
-from kmec.pipelines.compare_tag_methods import TitledAnswer, TitlesNotStored, counts_record, counts_text
-from kmec.pipelines.text_streams import use_utf8_streams
-from kmec.pipelines.theme_traps import save_record
-from kmec.pipelines.tune_tags import (
+from kmec.pipelines.result_files import save_record
+from kmec.pipelines.tag_measuring import (
     MEASURING_ANSWERS,
-    PLAN,
     PRECISION_LINE,
     RECALL_LINE,
     TRAINING_ANSWERS,
     LoadedAnswers,
+    TitledAnswer,
+    TitlesNotStored,
+    counts_record,
+    counts_text,
     load_titled_answers,
-    model_cache,
     passes_line,
 )
+from kmec.pipelines.text_streams import use_utf8_streams
+from kmec.pipelines.tune_tags import PLAN, model_cache
 from kmec.store.clock import kst_day, utc_stamp
 from kmec.store.runs import current_commit
 from kmec.train.tag_classifier import (

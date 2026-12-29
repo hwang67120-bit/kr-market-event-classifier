@@ -5,7 +5,6 @@ from pathlib import Path
 
 from kmec.domain.categories import load_categories
 from kmec.domain.explanations import FULL, NOT_NEEDED, SOURCE_CHECKS, load_explanations
-from kmec.domain.periods import Periods, PeriodsNotSet, load_periods
 from kmec.domain.real_title_traps import SEEN, UNDECIDED as NO_ANSWER, UNSEEN, load_real_title_traps, require_answers_in
 from kmec.domain.settings import load_settings
 from kmec.domain.stocks import load_stocks
@@ -70,14 +69,6 @@ def test_real_examples_do_not_fall_under_another_category_by_the_rules():
         assert by_rule.category in (explanation.category, categories.fallback), (explanation.category, by_rule)
         caught_by_a_rule += by_rule.keyword is not None
     assert caught_by_a_rule >= 6     # 예시 대부분은 규칙의 낱말을 담고 있다 (지금 9개 가운데 6개)
-
-
-def test_real_split_file_is_either_unset_or_valid():
-    try:
-        periods = load_periods(load_settings(CONFIGS).split_file)
-    except PeriodsNotSet:
-        return  # 아직 정하지 않은 상태. 잘못 적힌 파일이면 다른 오류가 나서 실패한다.
-    assert isinstance(periods, Periods)
 
 
 def test_real_stock_list_loads_and_fits_in_one_run():

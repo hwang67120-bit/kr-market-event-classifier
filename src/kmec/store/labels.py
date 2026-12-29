@@ -6,20 +6,12 @@
 """
 import sqlite3
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import datetime
 
 from kmec.domain.document import Document
 from kmec.domain.label import Label
 from kmec.store.clock import utc_stamp
 from kmec.store.db import Conflict, document_from_row
-
-
-@dataclass(frozen=True, slots=True)
-class LabeledDocument:
-    """문서 한 건과, 한 라벨러가 거기에 붙인 라벨."""
-    document: Document
-    label: Label
 
 
 def _to_label(row: sqlite3.Row) -> Label:
@@ -83,19 +75,6 @@ def most_common_titles(conn: sqlite3.Connection, labeler: str, category: str,
     return [(title, count) for title, count in rows]
 
 
-def latest_labeled_documents(conn: sqlite3.Connection, labeler: str, source: str,
-                             limit: int) -> list[LabeledDocument]:
-    """그 라벨러가 라벨을 붙인 그 출처의 문서를, 최근 날짜부터 limit건까지 돌려준다."""
-    rows = conn.execute(
-        "SELECT document.*, label.labeler, label.category, label.category_version, label.evidence"
-        " FROM label JOIN document USING (doc_id)"
-        " WHERE label.labeler = ? AND document.source = ?"
-        " ORDER BY document.pub_date DESC, document.doc_id DESC LIMIT ?",
-        (labeler, source, limit),
-    )
-    return [LabeledDocument(document_from_row(row), _to_label(row)) for row in rows]
-
-
 def documents_with_label(conn: sqlite3.Connection, labeler: str,
                          source: str) -> list[tuple[Document, Label | None]]:
     """그 출처의 문서를 새 것부터, 그 라벨러가 붙인 라벨과 함께 돌려준다. 라벨이 없는 문서는 라벨 자리가 None이다."""
@@ -136,14 +115,3 @@ def labels_by_document(conn: sqlite3.Connection, labeler: str,
     rows = conn.execute(f"SELECT * FROM label WHERE labeler = ? AND doc_id IN ({marks})",
                         (labeler, *doc_ids))
     return {row["doc_id"]: _to_label(row) for row in rows}
-
-
-def count_agreement(conn: sqlite3.Connection, labeler: str, other_labeler: str) -> tuple[int, int]:
-    """두 라벨러를 견준다: (범주가 같은 문서 수, 둘 다 라벨을 붙인 문서 수)."""
-    same, both = conn.execute(
-        "SELECT coalesce(sum(mine.category = theirs.category), 0), count(*)"
-        " FROM label AS mine JOIN label AS theirs USING (doc_id)"
-        " WHERE mine.labeler = ? AND theirs.labeler = ?",
-        (labeler, other_labeler),
-    ).fetchone()
-    return same, both

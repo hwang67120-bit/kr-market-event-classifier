@@ -149,12 +149,6 @@ def test_a_stock_is_named_only_outside_its_lookalikes(title, named):
     assert CAR.is_named_in(title) is named
 
 
-def test_the_lookalike_found_in_a_title_is_reported():
-    assert CAR.lookalike_in("시험차증권, 대표이사 선임") == "시험차증권"
-    assert CAR.lookalike_in("시험차, 신차 출시") is None
-    assert Stock("000002", "시험전자", "시험전자").lookalike_in("시험전자서비스") is None
-
-
 def test_names_skip_repeats_and_blanks():
     assert Stock("000001", "시험전자", "시험전자").names == ("시험전자",)
     assert Stock("000001", "시험자동차", "시험차").names == ("시험자동차", "시험차")

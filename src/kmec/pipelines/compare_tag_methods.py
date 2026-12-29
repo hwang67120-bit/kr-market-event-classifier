@@ -29,19 +29,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from kmec.domain.categories import CategorySet, load_categories
-from kmec.domain.document import Document
 from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, load_settings
-from kmec.domain.tag_answers import InvalidTagAnswers, TagAnswer, load_tag_answers
+from kmec.domain.tag_answers import InvalidTagAnswers, load_tag_answers
 from kmec.domain.tags import TAG_METHODS, InvalidTags, Tag, TagSet, load_tags
 from kmec.evaluate.tag_scores import Counts, TagScore, same_answer_share, score_tags
 from kmec.label.llm import InvalidPrompt
 from kmec.label.ollama_client import FIXED_SEED, THINKS_BEFORE_ANSWERING
 from kmec.label.tag_llm import METHOD_NAMES, NewsTagger, TagPrompt, asks_model, load_tag_prompt
-from kmec.pipelines.label_llm import STOPS, make_llm_client, make_llm_labeler, require_model
+from kmec.pipelines.llm_setup import STOPS, make_llm_client, make_llm_labeler, require_model
+from kmec.pipelines.result_files import model_for_file_name, save_record
+from kmec.pipelines.tag_measuring import TitledAnswer, TitlesNotStored, counts_record, counts_text, titled_answers
 from kmec.pipelines.text_streams import use_utf8_streams
-from kmec.pipelines.theme_traps import model_for_file_name, save_record
 from kmec.store.clock import kst_day, utc_stamp
-from kmec.store.db import connect, get_document
 from kmec.store.runs import current_commit
 
 TAG = "[태그 방식 견주기]"
@@ -49,32 +48,6 @@ RESULT_FOLDER = "tag-methods"   # results/<날짜>-tag-methods/ 에 적는다
 DEFAULT_ANSWERS = 1
 DEFAULT_REPEAT = 2
 MEASURED, NOT_MEASURED = 0, 2
-
-
-class TitlesNotStored(RuntimeError):
-    """정답의 문서가 이 컴퓨터의 DB에 없다."""
-
-
-@dataclass(frozen=True, slots=True)
-class TitledAnswer:
-    """정답 하나와, DB에서 찾은 그 문서."""
-    answer: TagAnswer
-    document: Document
-
-
-def titled_answers(db_file: Path, answers: Sequence[TagAnswer]) -> list[TitledAnswer]:
-    """정답의 문서를 DB에서 찾는다. DB에 없는 문서의 정답은 뺀다."""
-    if not db_file.is_file():
-        raise TitlesNotStored(f"DB가 없습니다: {db_file}")
-    conn = connect(db_file)
-    try:
-        found = [(answer, get_document(conn, answer.doc_id)) for answer in answers]
-    finally:
-        conn.close()
-    titled = [TitledAnswer(answer, document) for answer, document in found if document is not None]
-    if not titled:
-        raise TitlesNotStored("이 컴퓨터의 DB에는 정답의 문서가 하나도 없습니다 (제목을 받은 컴퓨터에서 실행합니다)")
-    return titled
 
 
 # ── 태그 재기 ─────────────────────────────────────────────────────────────────
@@ -106,15 +79,6 @@ def measure_method(tagger: NewsTagger, titled: Sequence[TitledAnswer],
     return MethodRun(tagger.method, tags_by_doc, score, seconds, questions, unread_answers)
 
 
-def _share(value: float | None) -> str:
-    return "없음" if value is None else f"{value:.2f}"
-
-
-def counts_text(counts: Counts) -> str:
-    return (f"정밀도 {_share(counts.precision)}, 재현율 {_share(counts.recall)}, F1 {_share(counts.f1)} "
-            f"(맞음 {counts.hit}, 놓침 {counts.missed}, 틀림 {counts.wrong})")
-
-
 def _print_method(runs: Sequence[MethodRun]) -> None:
     first = runs[0]
     titles = first.score.titles
@@ -130,11 +94,6 @@ def _print_method(runs: Sequence[MethodRun]) -> None:
     if len(runs) > 1:
         same = same_answer_share(runs[0].tags_by_doc, runs[1].tags_by_doc)
         print(f"{TAG}   두 번 잰 결과가 같은 제목: {same:.1%}")
-
-
-def counts_record(counts: Counts) -> dict:
-    return {"hit": counts.hit, "missed": counts.missed, "wrong": counts.wrong,
-            "precision": counts.precision, "recall": counts.recall, "f1": counts.f1}
 
 
 def _run_record(run: MethodRun) -> dict:

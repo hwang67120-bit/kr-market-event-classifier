@@ -80,7 +80,7 @@ from kmec.pipelines.fresh_filings import (
     find_fresh_filings,
 )
 from kmec.pipelines.fresh_news import FreshNewsFound, find_fresh_news
-from kmec.pipelines.label_llm import STOPS, make_llm_client
+from kmec.pipelines.llm_setup import STOPS, make_llm_client
 from kmec.pipelines.row_text import row_lines
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.clock import kst_day

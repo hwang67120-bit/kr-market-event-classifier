@@ -308,14 +308,6 @@ def document_raw_keys(conn: sqlite3.Connection, source: str) -> set[str]:
     return {row[0] for row in conn.execute("SELECT raw_key FROM document WHERE source = ?", (source,))}
 
 
-def documents_per_day(conn: sqlite3.Connection, source: str) -> dict[str, int]:
-    rows = conn.execute(
-        "SELECT pub_date, count(*) FROM document WHERE source = ? GROUP BY pub_date ORDER BY pub_date",
-        (source,),
-    )
-    return {day: count for day, count in rows}
-
-
 def documents_per_stock(conn: sqlite3.Connection, source: str,
                         stock_codes: Sequence[str] | None = None) -> list[tuple[str, str, int]]:
     """(종목 코드, 회사 이름, 문서 수)의 목록, 문서가 많은 순.

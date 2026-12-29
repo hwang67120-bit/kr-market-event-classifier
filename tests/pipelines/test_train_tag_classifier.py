@@ -17,6 +17,7 @@ from kmec.domain.tag_classifying import LabeledTitle, in_fixed_order
 from kmec.domain.tags import load_tags
 from kmec.evaluate.tag_scores import Counts
 from kmec.pipelines import train_tag_classifier as command
+from kmec.pipelines.tag_measuring import MEASURING_ANSWERS, TRAINING_ANSWERS, load_titled_answers
 from kmec.pipelines.train_tag_classifier import (
     CANDIDATES,
     CHOICE_FILE,
@@ -35,7 +36,6 @@ from kmec.pipelines.train_tag_classifier import (
     run_training,
     try_candidates,
 )
-from kmec.pipelines.tune_tags import MEASURING_ANSWERS, TRAINING_ANSWERS, load_titled_answers
 from kmec.store.db import add_document, connect
 from kmec.train.tag_classifier import FEATURE_KINDS, HeadPlan, TagClassifierTrainer
 from tag_fixtures import tag_answers_text

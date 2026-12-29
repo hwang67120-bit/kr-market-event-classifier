@@ -31,7 +31,7 @@ from kmec.domain.theme_traps import InvalidThemeTraps
 from kmec.domain.themes import REJECTED, VERDICT_NAMES, VERDICTS, ThemeConfirmation
 from kmec.label.theme_llm import ThemeConfirmer
 from kmec.pipelines.collect import NEWS_SOURCE
-from kmec.pipelines.label_llm import STOPS, ask_until_answered, require_model
+from kmec.pipelines.llm_setup import STOPS, ask_until_answered, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_ask import (
     DEFAULT_TRAPS,

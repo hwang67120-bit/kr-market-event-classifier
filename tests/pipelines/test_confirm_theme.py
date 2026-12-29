@@ -11,8 +11,8 @@ from kmec.domain.settings import load_settings
 from kmec.domain.themes import CONFIRMED, REJECTED, UNREAD_VERDICT
 from kmec.pipelines import confirm_theme
 from kmec.pipelines.confirm_theme import RUN_KIND, run_theme_confirming
-from kmec.pipelines.label_llm import STOPS
 from kmec.pipelines.label_theme import run_theme_labeling
+from kmec.pipelines.llm_setup import STOPS
 from kmec.pipelines.theme_ask import read_theme_choices
 from kmec.store.db import add_document, connect
 from kmec.store.runs import last_run

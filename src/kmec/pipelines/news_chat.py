@@ -44,7 +44,7 @@ from kmec.domain.tags import InvalidTags, TagSet, load_tags
 from kmec.label.llm import InvalidPrompt, LlmClient, labeler_name
 from kmec.label.tag_llm import Asking, TagPrompt, load_tag_prompt, pick_many_uppers_then_many_details, tagger_name
 from kmec.pipelines.collect import NEWS_SOURCE
-from kmec.pipelines.label_llm import STOPS, make_llm_client
+from kmec.pipelines.llm_setup import STOPS, make_llm_client
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_ask import one_line, typed_lines
 from kmec.store.clock import kst_day

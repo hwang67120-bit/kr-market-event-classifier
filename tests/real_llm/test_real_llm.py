@@ -20,7 +20,7 @@ from kmec.pipelines import label_llm as label_llm_pipeline
 from kmec.domain.helper_tools import ADVICE, ANSWERABLE, EXPLAIN_WORD, ToolCall, checked_pick
 from kmec.label.tool_picker import LlmToolPicker, load_pick_prompt
 from kmec.pipelines.classify_title import open_title_classifier
-from kmec.pipelines.label_llm import make_llm_client, make_llm_labeler
+from kmec.pipelines.llm_setup import make_llm_client, make_llm_labeler
 from kmec.pipelines.theme_ask import ask_titles, read_theme_choices
 from kmec.serve.app import create_app
 from kmec.store.db import add_document, connect

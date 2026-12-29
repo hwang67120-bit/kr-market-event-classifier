@@ -10,14 +10,12 @@ from kmec.store.db import Conflict, add_document, connect
 from kmec.store.labels import (
     add_label,
     count_labels,
-    count_agreement,
     count_documents_without_label,
     count_labels_by_category,
     documents_with_label,
     documents_without_label,
     get_label,
     labels_by_document,
-    latest_labeled_documents,
     most_common_titles,
 )
 from kmec.store.runs import start_run
@@ -141,41 +139,6 @@ def three_days(conn):
     return made
 
 
-def test_latest_labeled_documents_come_newest_first(conn, three_days):
-    first, second, third, fourth = three_days
-    found = latest_labeled_documents(conn, RULE, "dart", 10)
-    assert [labeled.document for labeled in found] == [third, second, fourth, first]
-
-
-def test_latest_labeled_documents_carry_the_document_and_its_label(conn, documents):
-    label = label_for(documents[0], "financing", "유상증자")
-    add_label(conn, label, NOW)
-    (found,) = latest_labeled_documents(conn, RULE, "dart", 10)
-    assert (found.document, found.label) == (documents[0], label)
-
-
-def test_latest_labeled_documents_stop_at_the_limit(conn, three_days):
-    assert len(latest_labeled_documents(conn, RULE, "dart", 2)) == 2
-    assert latest_labeled_documents(conn, RULE, "dart", 0) == []
-
-
-def test_latest_labeled_documents_skip_documents_without_this_labelers_label(conn, documents):
-    add_label(conn, label_for(documents[0], "financing"), NOW)
-    add_label(conn, label_for(documents[1], "other", labeler="llm:test:p1"), NOW)
-    found = latest_labeled_documents(conn, RULE, "dart", 10)
-    assert [labeled.document for labeled in found] == [documents[0]]
-
-
-def test_latest_labeled_documents_keep_to_one_source(conn, documents):
-    news = Document(news_doc_id("000001", "https://news.example.com/1"), "news", "000001", "가나다전자",
-                    "가나다전자, 신제품 공개", date(2026, 1, 9))
-    add_document(conn, news, "https://news.example.com/1")
-    add_label(conn, label_for(news, "other"), NOW)
-    add_label(conn, label_for(documents[0], "financing"), NOW)
-    assert [labeled.document for labeled in latest_labeled_documents(conn, RULE, "dart", 10)] == [documents[0]]
-    assert [labeled.document for labeled in latest_labeled_documents(conn, RULE, "news", 10)] == [news]
-
-
 # ── 아직 라벨이 없는 문서 ─────────────────────────────────────────────────────
 
 LLM = "llm:fake:p1"
@@ -235,28 +198,6 @@ def test_labels_by_document_looks_only_at_the_asked_documents(conn, documents):
         add_label(conn, Label(document.doc_id, LLM, "other", 1), NOW)
     assert list(labels_by_document(conn, LLM, [documents[1].doc_id])) == [documents[1].doc_id]
     assert labels_by_document(conn, LLM, []) == {}
-
-
-def test_agreement_counts_documents_both_labelers_labeled(conn, documents):
-    rule_says = ["financing", "financing", "other", "other", "other"]
-    llm_says = ["financing", "legal", "other", "parse_fail"]              # 다섯째에는 LLM 라벨이 없다
-    for document, category in zip(documents, rule_says):
-        add_label(conn, Label(document.doc_id, RULE, category, 1), NOW)
-    for document, category in zip(documents, llm_says):
-        add_label(conn, Label(document.doc_id, LLM, category, 1), NOW)
-    assert count_agreement(conn, LLM, RULE) == (2, 4)
-    assert count_agreement(conn, RULE, LLM) == (2, 4)
-
-
-def test_agreement_is_zero_of_zero_when_one_labeler_has_no_labels(conn, documents):
-    add_label(conn, Label(documents[0].doc_id, RULE, "other", 1), NOW)
-    assert count_agreement(conn, LLM, RULE) == (0, 0)
-
-
-def test_latest_labeled_documents_carry_the_source_address(conn, documents):
-    add_label(conn, label_for(documents[1], "financing", "유상증자"), NOW)
-    (found,) = latest_labeled_documents(conn, RULE, "dart", 10)
-    assert found.document.source_url == "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260102000002"
 
 
 # ── 문서와 라벨을 함께 읽기 ───────────────────────────────────────────────────

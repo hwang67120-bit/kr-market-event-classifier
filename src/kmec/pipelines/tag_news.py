@@ -30,7 +30,7 @@ from kmec.domain.tags import InvalidTags, load_tags
 from kmec.label.llm import InvalidPrompt
 from kmec.label.tag_llm import METHOD_NAMES, NewsTagger, load_tag_prompt
 from kmec.pipelines.collect import NEWS_SOURCE
-from kmec.pipelines.label_llm import STOPS, ask_until_answered, make_llm_client, require_model
+from kmec.pipelines.llm_setup import STOPS, ask_until_answered, make_llm_client, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.db import connect
 from kmec.store.news_tags import (

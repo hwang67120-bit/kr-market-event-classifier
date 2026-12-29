@@ -12,7 +12,7 @@ from kmec.domain.settings import load_settings
 from kmec.domain.tags import Tag, load_tags
 from kmec.label.tag_llm import tagger_name
 from kmec.pipelines import tag_news
-from kmec.pipelines.label_llm import STOPS
+from kmec.pipelines.llm_setup import STOPS
 from kmec.pipelines.tag_news import RUN_KIND, run_news_tagging
 from kmec.store.db import add_document, connect
 from kmec.store.news_tags import get_news_tags

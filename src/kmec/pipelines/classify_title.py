@@ -27,7 +27,7 @@ from kmec.domain.settings import InvalidSettings, Settings, find_config_dir, loa
 from kmec.label.classification import classification_of
 from kmec.label.llm import InvalidPrompt, LlmLabeler
 from kmec.label.rules import InvalidRules, RuleSet, load_rules
-from kmec.pipelines.label_llm import STOPS, make_llm_labeler, require_model
+from kmec.pipelines.llm_setup import STOPS, make_llm_labeler, require_model
 from kmec.pipelines.row_text import classification_lines
 from kmec.pipelines.text_streams import use_utf8_streams
 

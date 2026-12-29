@@ -246,10 +246,6 @@ class Settings:
         return self.config_dir / "explanations.toml"
 
     @property
-    def split_file(self) -> Path:
-        return self.config_dir / "split.toml"
-
-    @property
     def stocks_file(self) -> Path:
         """뉴스를 받을 종목 목록."""
         return self.config_dir / "stocks.toml"

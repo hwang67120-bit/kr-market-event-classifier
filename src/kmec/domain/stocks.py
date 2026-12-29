@@ -48,10 +48,6 @@ class Stock:
         """기사 제목에서 이 회사를 부르는 이름들: 회사 이름, 검색어, 줄인 이름."""
         return tuple(dict.fromkeys(name for name in (self.name, self.query, *self.aliases) if name))
 
-    def lookalike_in(self, title: str) -> str | None:
-        """제목에 든 비슷한 다른 이름. 없으면 None."""
-        return next((name for name in self.lookalikes if name in title), None)
-
     def is_named_in(self, title: str) -> bool:
         """제목이 이 회사를 이름으로 부르는가. 이름이 비슷한 다른 이름 안에만 있으면 아니다."""
         for lookalike in self.lookalikes:

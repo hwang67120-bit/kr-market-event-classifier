@@ -263,7 +263,7 @@
                           약 100건       약 300건 (한 번만)
 ```
 
-- 경계 날짜 두 개를 `configs/split.toml`에 적고 첫날 고정합니다.
+- 경계 날짜 두 개를 `configs/split.toml`에 적고 첫날 고정합니다. (이 파일과 `periods.py`는 쓰는 코드가 끝내 생기지 않아 2026-12-29에 지웠습니다. 32번)
 - 개발 기간을 따로 두는 이유: 개발용 정답을 붙인 문서가 학습에 섞이면, 모델을 고를 때 쓰는 점수가 부풀기 때문입니다.
 - 기간은 `pub_date`만으로 정합니다. 수집한 날짜는 쓰지 않습니다.
 - 경계 날짜는 자료를 받아 봐야 정할 수 있습니다. 기간별 건수를 센 뒤 제안하겠습니다.
@@ -279,7 +279,6 @@
 | `domain` | `web_address.py` | 웹 주소: 브라우저로 열어도 되는 주소인지 봄 (26번) |
 | `domain` | `evidence.py` | 분류 근거의 형식: 근거 낱말, 근거 문구, 이유. 제목에서 문구를 글자 그대로 찾음 (26번) |
 | | `categories.py` | 범주 목록 읽기 |
-| | `periods.py` | 날짜를 받아 학습·개발·평가 기간을 돌려줌 |
 | | `settings.py` | `configs/`와 환경 변수 읽기 |
 | | `stocks.py` | 종목 목록 읽기, 제목이 그 회사를 이름으로 부르는지, 사람이 적은 말에서 종목 찾기 (19번) |
 | | `relation.py` | 종목 연관성: 뉴스 문서가 받은 종목과 직접 관련인지 종목 미확인인지 (23번) |
@@ -335,6 +334,7 @@
 - `serve`는 `pipelines`를 부를 수 있습니다(2026-12-17). 화면의 단추가 실행 묶음을 부르기 때문입니다. 2026-12-26부터는 말로 묻는 화면이 도우미(`pipelines/helper.py`)를 부릅니다. `pipelines`는 `serve`를 부르지 않습니다.
 - `pipelines`에는 명령이 아닌 파일이 하나 있습니다(2026-12-21): `text_streams.py`. 명령들이 시작할 때 입력과 출력의 글자 표를 UTF-8로 맞추는 함수가 들어 있습니다. 까닭은 [트러블슈팅 기록](troubleshooting.md) 2번에 있습니다.
 - 명령이 아닌 파일이 하나 더 생겼습니다(2026-12-25): `row_text.py`. 표의 한 줄을 명령 화면에 적을 글로 바꿉니다. 도구의 명령들(`find_filings`, `find_news`, `classify_title`)이 함께 씁니다(27번).
+- 명령이 아닌 파일이 셋 더 생겼습니다(2026-12-29): `llm_setup.py`(LLM에 묻는 준비), `result_files.py`(결과를 파일에 적기), `tag_measuring.py`(태그 정답과 제목 읽기, 선, 센 것 적기). 명령 파일에 들어 있던 것을 여러 명령이 가져다 써서 옮겼습니다 (32번).
 - 명령이 아닌 파일이 하나 더 생겼습니다(2026-12-26): `fresh_news.py`. 새로 받아 찾기(물을 때 네이버에서 받아 찾고 저장하지 않는 것)의 계산입니다. 도우미(`helper.py`)만 부릅니다.
 - 명령이 아닌 파일이 하나 더 생겼습니다(2026-12-26): `fresh_filings.py`. 공시를 새로 받아 찾는 계산입니다. 도우미(`helper.py`)만 부릅니다.
 - `serve`에서 파일 셋을 지웠습니다(2026-12-26, 사용자 결정): `status.py`(화면에 보여 줄 현황 읽기), `code_tests.py`(화면의 "시험 실행"), `static/index.html`(옛 단추 화면). 옛 화면을 쓰지 않기로 했기 때문입니다(27번의 "옛 화면을 지움").
@@ -461,7 +461,6 @@ OLCA에서 겪은 문제를 처음부터 막습니다.
 | `configs/chat_words.toml` | 대화가 사건의 종류를 알아듣는 낱말과, 조건이 아닌 말(군말) 목록 (23번) | 예 |
 | `configs/categories.toml` | 범주 목록과 판 번호 | 예 |
 | `configs/explanations.toml` | 쉬운 설명 사전: 범주마다 화면에 보일 쉬운 설명과 출처 메모 (26번) | 예 |
-| `configs/split.toml` | 기간 경계 날짜 | 예 |
 | `configs/prompts/` | 프롬프트 | 예 |
 | `configs/local.toml` | 컴퓨터마다 다른 값 (자료 폴더, 공유 폴더, LLM 주소) | 아니오 |
 | `.env` | 인증키 | 아니오 |
@@ -599,7 +598,7 @@ MVP(2026-12-17). 조각 6으로 가기 전에 아래 셋을 먼저 만들었습�
 | 53 | 태그 정답 두 벌의 제목 가운데 200개씩이 실제 자료에 없는 것 (29번) | 23이 정해질 때 | 그대로 둠. 정답은 종목 미확인 뉴스까지 정제한 자료 사본에서 뽑았습니다. `tune_tags`는 실제 자료로는 멈추고, `compare_tag_methods`는 있는 제목만으로 잽니다. 자료 사본은 PC의 `data/kmec.db.tag-answers-source`에 복사해 두었습니다(2026-12-27, 사용자 결정. 저장소에는 올라가지 않습니다). 태그 정답 3벌의 제목 391개는 모두 실제 자료에 없습니다(확인용 폴더에 받은 것). 세 벌의 제목이 모두 든 자료는 `data/kmec.db.tag-answers-source-3`에 있습니다(30번) |
 | 54 | 군이 쓰는 배를 다룬 제목에 조선을 꼭 붙어야 하는 태그로 볼지 (29번, 30번) | 정답을 새로 만들 때 | 정함(30번). 제목이 상선이나 조선(배를 만드는 산업)을 함께 말하면 꼭 붙어야 함, 군이 쓰는 배만 말하면 붙어도 됨. 2벌이 매긴 방식입니다. 1벌의 9개를 이 기준으로 고쳤고 3벌도 이 기준으로 매겼습니다 |
 | 55 | 작은 분류 모델을 더 해 볼지 (31번) | 사용자가 정함 | 두 방식 모두 선을 넘지 못해 쓰지 않음. 정답을 늘리면 오를 수 있다는 것까지 봄. 더 하려면 새 정답이 있어야 합니다(태그 정답 3벌은 두 번 썼습니다) |
-| 56 | 안 쓰는 코드를 지우고, 명령들이 함께 쓰는 함수를 제자리로 옮길지 (32번) | 사용자가 정함 | 찾기만 했고 고치지 않음 |
+| 56 | 옛 테마 가르기 명령과 옛 대화 명령(2,700줄쯤)을 지울지 (32번) | 사용자가 정함 | 안 쓰는 코드는 지웠고 함께 쓰는 함수는 옮겼음(2026-12-29). 옛 명령은 지우면 18~20번의 숫자를 다시 낼 수 없어 그대로 둠 |
 
 정해지지 않아도 되는 것(뒤로 미뤄도 됨): 성공 기준 숫자의 최종 확정(2주 차 전까지), 라이선스.
 
@@ -4066,7 +4065,7 @@ DART 요청 수. 프로그램을 한 번 띄운 동안 400번까지입니다(`[h
 
 사용자 요청(2026-12-29): "계획이 자주 바뀌니까 안쓰는 코드나 스파게티 코딩 있는지 확인도 해줘".
 
-**찾기만 했습니다. 지우거나 옮긴 것은 없습니다.** 고칠지는 사용자가 정합니다(15번의 56).
+처음에는 찾기만 했습니다. 같은 날 사용자가 "코드 정리"를 골라, 안 쓰는 코드를 지우고 함께 쓰는 함수를 옮겼습니다(아래 "고친 것"). 옛 테마 가르기 명령과 옛 대화 명령은 그대로 두었습니다(15번의 56).
 
 ### 방법
 
@@ -4119,3 +4118,44 @@ DART 요청 수. 프로그램을 한 번 띄운 동안 400번까지입니다(`[h
 - 인자가 7개를 넘는 함수 8개. 대부분 받는 쪽(`collect`)의 `__init__`과 결과에 조건을 적는 `_conditions`입니다.
 - 들여쓰기가 4단을 넘는 함수 2개(`normalize`, `listed_companies_in`).
 - 400줄을 넘는 파일 4개(`domain/settings.py` 494줄, `pipelines/helper.py` 454줄, `theme_traps.py` 442줄, `real_title_traps.py` 437줄).
+
+### 고친 것 (2026-12-29, 사용자가 "코드 정리"를 고름)
+
+하는 일은 바뀌지 않았습니다. 지운 것과, 정의가 있는 곳이 바뀐 것뿐입니다.
+
+지운 것 (291줄):
+
+| 지운 것 | 함께 지운 시험 |
+|---|---|
+| `domain/periods.py` 전체, `Settings.split_file`, `configs/split.toml` | `tests/domain/test_periods.py` 전체, 설정 시험의 두 곳 |
+| `Stock.lookalike_in` | 시험 1개 |
+| `store/db.py` `documents_per_day` | 시험 1개 |
+| `store/labels.py` `latest_labeled_documents`, `count_agreement`, `LabeledDocument` | 시험 8개 |
+
+- `LabeledDocument`는 목록에 없었습니다. `latest_labeled_documents`만 쓰던 것이라 함께 지웠습니다.
+- 지우기 전에 이름마다 `src`, `tests`, `configs`, `scripts`, 문서에서 다시 찾아, 시험 말고는 쓰는 곳이 없음을 확인했습니다.
+
+지우지 않은 것:
+
+- `news_chat.chat`, `theme_chat.chat`, `theme_ask.ask_titles`, `label_theme.LABELED_ALL`. 옛 테마 가르기 명령과 옛 대화 명령에 속한 것이라, 그 명령들을 어떻게 할지와 함께 정할 일입니다.
+
+옮긴 것 (새 파일 셋, 모두 `pipelines`):
+
+| 새 파일 | 옮겨 온 것 | 있던 곳 |
+|---|---|---|
+| `llm_setup.py` | `make_llm_client`, `make_llm_labeler`, `require_model`, `ask_until_answered`, `answer_token_limit`, `STOPS`, `ModelNotOnServer`, `LlmStopped` | `label_llm` |
+| `result_files.py` | `save_record`, `model_for_file_name` | `theme_traps` |
+| `tag_measuring.py` | `titled_answers`, `TitledAnswer`, `TitlesNotStored`, `counts_text`, `counts_record` | `compare_tag_methods` |
+| | `load_titled_answers`, `LoadedAnswers`, `passes_line`, 선 두 값, 태그 정답의 쓰임(학습용, 재는 용) | `tune_tags` |
+
+- 불러오는 줄을 고친 파일: `src` 14개, `tests` 10개. 시험이 하는 일은 고치지 않았습니다.
+- 스크립트로 옮겼습니다(정의를 통째로 잘라 새 파일에 붙이고, 불러오는 줄을 다시 씀). 스크립트는 저장소에 넣지 않았습니다.
+
+남은 것:
+
+- `train_tag_classifier`가 `tune_tags`에서 `PLAN`, `model_cache`를 가져다 씁니다(문장 벡터를 낼 모델의 이름과 받아 둔 곳).
+- `theme_ask.one_line`, `typed_lines`와 `theme_traps.STOPS`는 옛 명령끼리만 쓰므로 그대로 두었습니다.
+- 옮긴 함수의 시험은 옛 시험 파일에 그대로 있습니다(`test_label_llm.py`, `test_theme_traps.py` 등).
+- 4번(길이와 깊이)은 고치지 않았습니다.
+
+시험: 전체 3,145개 통과, 14개 건너뜀, 11개 제외. 그전의 3,177개에서 지운 시험 32개가 빠졌습니다. 학습용 실행 환경의 `tests/train` 29개 통과.

@@ -10,8 +10,8 @@ from kmec.domain.document import Document, dart_doc_id, news_doc_id
 from kmec.domain.settings import load_settings
 from kmec.domain.themes import UNREAD_BUCKET, ThemeLabel
 from kmec.pipelines import label_theme
-from kmec.pipelines.label_llm import STOPS
 from kmec.pipelines.label_theme import RUN_KIND, run_theme_labeling
+from kmec.pipelines.llm_setup import STOPS
 from kmec.pipelines.theme_ask import open_asker
 from kmec.store.db import add_document, connect
 from kmec.store.runs import last_run

@@ -12,6 +12,7 @@ from kmec.domain.themes import ThemeBucket, ThemeGroup
 from kmec.label.theme_baselines import bucket_text
 from kmec.label.theme_llm import UNREADABLE, ChoiceQuestion, ThemePrompt, make_confirmer
 from kmec.pipelines import theme_traps as theme_traps_pipeline
+from kmec.pipelines.result_files import save_record
 from kmec.pipelines.theme_traps import (
     BUCKET_METHOD,
     CONFIRMED_METHOD,
@@ -30,7 +31,6 @@ from kmec.pipelines.theme_traps import (
     result_file,
     result_record,
     run_theme_traps,
-    save_record,
     vector_results,
     word_rule_result,
 )

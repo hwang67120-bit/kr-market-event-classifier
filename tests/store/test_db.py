@@ -16,7 +16,6 @@ from kmec.store.db import (
     count_documents,
     count_excluded,
     document_raw_keys,
-    documents_per_day,
     documents_per_stock,
     excluded_raw_keys,
     excluded_by_reason,
@@ -373,16 +372,6 @@ def test_raw_keys_of_documents_and_exclusions(conn):
     assert document_raw_keys(conn, "news") == {"https://example.com/a"}
     assert excluded_raw_keys(conn, "dart") == {"20260102000002"}
     assert excluded_raw_keys(conn, "news") == set()
-
-
-def test_documents_per_day(conn):
-    add_document(conn, DART, "20260102000001")
-    add_document(conn, replace(DART, doc_id="dart:20260102000002"), "20260102000002")
-    add_document(conn, replace(DART, doc_id="dart:20260105000001", pub_date=date(2026, 1, 5)),
-                 "20260105000001")
-    add_document(conn, NEWS, "https://example.com/a")
-    assert documents_per_day(conn, "dart") == {"2026-01-02": 2, "2026-01-05": 1}
-    assert documents_per_day(conn, "news") == {"2026-01-03": 1}
 
 
 def test_documents_per_stock_counts_and_uses_the_latest_name(conn):

@@ -16,15 +16,8 @@ from kmec.evaluate.tag_scores import Counts
 from kmec.label.tag_llm import TagResult
 from kmec.label.theme_llm import NO, YES
 from kmec.pipelines import compare_tag_methods
-from kmec.pipelines.compare_tag_methods import (
-    MEASURED,
-    NOT_MEASURED,
-    TitledAnswer,
-    TitlesNotStored,
-    measure_method,
-    run_comparison,
-    titled_answers,
-)
+from kmec.pipelines.compare_tag_methods import MEASURED, NOT_MEASURED, measure_method, run_comparison
+from kmec.pipelines.tag_measuring import TitledAnswer, TitlesNotStored, titled_answers
 from kmec.store.db import add_document, connect
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

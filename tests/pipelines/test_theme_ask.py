@@ -9,7 +9,7 @@ from fake_llm_server import FakeLlmServer, chat_reply, unused_local_url
 from kmec.domain.settings import load_settings
 from kmec.label.theme_llm import UNREADABLE
 from kmec.pipelines import theme_ask
-from kmec.pipelines.label_llm import STOPS
+from kmec.pipelines.llm_setup import STOPS
 from kmec.pipelines.theme_ask import (
     ask_titles,
     configured_confirmer,

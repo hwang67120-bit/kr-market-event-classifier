@@ -16,6 +16,7 @@ from kmec.domain.tag_tuning import TuningExample, split_examples
 from kmec.domain.tags import load_tags
 from kmec.evaluate.tag_scores import Counts
 from kmec.pipelines import tune_tags
+from kmec.pipelines.tag_measuring import passes_line
 from kmec.pipelines.tune_tags import (
     DONE,
     NOT_DONE,
@@ -23,7 +24,6 @@ from kmec.pipelines.tune_tags import (
     adapter_folder,
     best_epoch,
     model_cache,
-    passes_line,
     run_measurement,
     run_training,
 )

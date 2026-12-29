@@ -17,8 +17,6 @@
 끝나는 값: 0 = LLM 칸 고르기가 모두 맞음, 1 = 틀린 것이 있음, 2 = Ollama 문제로 재지 못함.
 """
 import argparse
-import json
-import re
 import sys
 import time
 from collections.abc import Callable, Sequence
@@ -63,7 +61,8 @@ from kmec.label.theme_llm import (
     make_confirmer,
     yes_no_question,
 )
-from kmec.pipelines.label_llm import ModelNotOnServer, make_llm_client, require_model
+from kmec.pipelines.llm_setup import ModelNotOnServer, make_llm_client, require_model
+from kmec.pipelines.result_files import model_for_file_name, save_record
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.store.clock import kst_day, utc_stamp
 from kmec.store.runs import current_commit
@@ -83,9 +82,6 @@ TAG = "[테마 함정]"
 # LLM 쪽 문제로 재지 못한 것으로 보는 오류들
 STOPS = (LlmUnavailable, LlmRequestRejected, ModelNotOnServer)
 ALL_RIGHT, SOME_WRONG, NOT_MEASURED = 0, 1, 2
-
-_NOT_FOR_FILE_NAME = re.compile(r"[^a-z0-9.\-]+")
-
 
 # ── 가른 결과 ─────────────────────────────────────────────────────────────────
 
@@ -315,22 +311,11 @@ def result_record(conditions: dict, check: BucketCheck, comparison: Comparison |
     }
 
 
-def model_for_file_name(model: str) -> str:
-    """모델 이름을 파일 이름에 쓸 수 있는 글자로 바꾼다. 예: qwen2.5:latest → qwen2.5-latest"""
-    return _NOT_FOR_FILE_NAME.sub("-", model.lower())
-
-
 def result_file(results_dir: Path, day: str, traps_number: int, model: str, compared: bool,
                 confirmed: bool = False) -> Path:
     name = (f"traps{traps_number}-{model_for_file_name(model)}"
             f"{'-compare' if compared else ''}{'-confirm' if confirmed else ''}.json")
     return results_dir / f"{day}-{RESULT_FOLDER}" / name
-
-
-def save_record(record: dict, path: Path) -> None:
-    """결과를 적는다. 같은 날 같은 조건으로 다시 재면 그 파일을 새 결과로 바꾼다."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 # ── 한 바퀴 ───────────────────────────────────────────────────────────────────

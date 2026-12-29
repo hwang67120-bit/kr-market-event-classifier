@@ -55,9 +55,10 @@ from kmec.label.theme_llm import (
     load_theme_prompt,
     make_confirmer,
 )
-from kmec.pipelines.label_llm import make_llm_client, require_model
+from kmec.pipelines.llm_setup import make_llm_client, require_model
+from kmec.pipelines.result_files import model_for_file_name, save_record
 from kmec.pipelines.text_streams import use_utf8_streams
-from kmec.pipelines.theme_traps import STOPS, model_for_file_name, save_record
+from kmec.pipelines.theme_traps import STOPS
 from kmec.store.clock import kst_day, utc_stamp
 from kmec.store.db import connect, get_document
 from kmec.store.runs import current_commit

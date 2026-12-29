@@ -33,7 +33,7 @@ from kmec.domain.themes import UNREAD_BUCKET, ThemeLabel
 from kmec.label.llm import prompt_fingerprint
 from kmec.pipelines.collect import NEWS_SOURCE
 from kmec.pipelines.confirm_theme import confirm_and_report
-from kmec.pipelines.label_llm import STOPS, ask_until_answered, require_model
+from kmec.pipelines.llm_setup import STOPS, ask_until_answered, require_model
 from kmec.pipelines.text_streams import use_utf8_streams
 from kmec.pipelines.theme_ask import DEFAULT_TRAPS, ThemeAsker, TitleAnswer, open_asker
 from kmec.store.db import connect, transaction
