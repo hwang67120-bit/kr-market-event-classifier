@@ -293,6 +293,13 @@ py -3.14 -m venv .venv-train
 - `--labels auto`와 `both`는 DB에 자동 라벨이 붙어 있어야 합니다. 없으면 "할 수 없음"으로 멈춥니다.
 - 모델은 `artifacts/tag_classifier/` 아래에 이름별로 남습니다(`ngram`, `ngram-auto`, `ngram-both`, `vector`, ...).
 
+분류 모델 하나로는 선을 넘지 못해, 이미 있는 것들을 합치는 설계(두 모델의 점수 평균, 낱말 규칙을 더하기, 애매한 제목만 그전의 방식에 맡기기)를 견주는 명령을 더했습니다. 고르는 자료(태그 정답 3벌과 4벌)에서 세고, LLM에는 묻지 않습니다. 여기서 나온 숫자는 고르는 데만 쓰고 성과로 적지 않습니다(34번).
+
+```powershell
+# 학습해 둔 모델 둘(ngram-both, vector-both)과 재어 둔 결과 파일을 읽어 설계들을 견준다
+.venv-train\Scripts\python.exe -m kmec.pipelines.choose_tag_design
+```
+
 학습하는 코드의 시험은 torch가 있어야 돌아, 평소의 시험 실행에서는 건너뜁니다. 학습용 실행 환경에는 pytest가 없으므로 평소의 실행 환경에 깔린 것을 빌려 씁니다.
 
 ```powershell

@@ -1,6 +1,6 @@
 """태그를 재는 명령들이 함께 쓰는 것: 정답과 그 제목 읽기, 선(합격선), 센 것을 글과 기록으로 적기.
 
-- 태그 정답은 벌마다 쓰임이 정해져 있다: 학습에 쓰는 벌과, 재는 데만 쓰는 벌.
+- 태그 정답은 벌마다 쓰임이 정해져 있다: 학습에 쓰는 벌, 재는 데만 쓰는 벌, 설계를 고르는 데 쓰는 벌.
 - 선: 상위 태그의 재현율과 정밀도가 이 값 이상이어야 그 방식을 쓴다 (docs/design.md 23번).
 
 명령 둘(compare_tag_methods, tune_tags)에 들어 있던 것을 여러 명령이 가져다 써서 따로 두었다 (docs/design.md 32번).
@@ -18,6 +18,9 @@ from kmec.evaluate.tag_scores import Counts
 from kmec.store.db import connect, get_document
 
 TRAINING_ANSWERS, MEASURING_ANSWERS = (1, 2), (3,)   # 학습에 쓰는 태그 정답의 번호들, 재는 데만 쓰는 태그 정답의 번호
+# 설계를 고르는 데 쓰는 태그 정답의 번호들 (docs/design.md 34번). 이미 한 번씩 재는 데 쓴 정답이라, 이것으로 센 숫자는
+# 성과로 적지 않는다. 3벌은 그전의 명령들(tune_tags 등)이 재던 정답이라 위의 MEASURING_ANSWERS 에도 남아 있다.
+CHOOSING_ANSWERS = (3, 4)
 RECALL_LINE, PRECISION_LINE = 0.90, 0.80        # 선: 상위 태그의 재현율과 정밀도 (docs/design.md 23번과 같음)
 
 
