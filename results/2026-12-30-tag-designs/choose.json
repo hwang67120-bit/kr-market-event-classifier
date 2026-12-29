@@ -1,0 +1,7546 @@
+{
+ "conditions": {
+  "measured_at": "2026-12-29T15:32:07.131307+00:00",
+  "code_commit": null,
+  "answers_files": [
+   "tag_answers_3.toml",
+   "tag_answers_4.toml"
+  ],
+  "titles": 721,
+  "score_models": {
+   "ngram-both": {
+    "features": "ngram",
+    "hidden": 0,
+    "l2": 1e-06,
+    "learning_rate": 0.05,
+    "steps": 1000,
+    "seed": 0
+   },
+   "vector-both": {
+    "features": "vector",
+    "hidden": 0,
+    "l2": 0.001,
+    "learning_rate": 0.01,
+    "steps": 1000,
+    "seed": 0
+   }
+  },
+  "llm_method": "F",
+  "llm_answers_files": [
+   "2026-12-27-tag-methods/answers3-qwen3-8b-p1-F.json",
+   "2026-12-29-tag-methods/answers4-qwen3-8b-p1-F.json"
+  ],
+  "thresholds": [
+   0.03,
+   0.05,
+   0.1,
+   0.15,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7
+  ],
+  "unsure_from": [
+   0.03,
+   0.05,
+   0.1
+  ],
+  "sure_from": [
+   0.15,
+   0.2,
+   0.3,
+   0.5
+  ],
+  "tag_set": {
+   "version": 1,
+   "fingerprint": "4cfe5b8bef88",
+   "words_fingerprint": "72efa307f38c"
+  },
+  "lines": {
+   "recall": 0.9,
+   "precision": 0.8
+  },
+  "gate": {
+   "recall": 0.92,
+   "precision": 0.83
+  }
+ },
+ "needed_uppers": 342,
+ "baselines": {
+  "words": {
+   "upper": {
+    "hit": 230,
+    "missed": 112,
+    "wrong": 16,
+    "precision": 0.9349593495934959,
+    "recall": 0.672514619883041,
+    "f1": 0.7823129251700679
+   },
+   "by_answers": {
+    "3": {
+     "hit": 132,
+     "missed": 51,
+     "wrong": 11,
+     "precision": 0.9230769230769231,
+     "recall": 0.7213114754098361,
+     "f1": 0.8098159509202453
+    },
+    "4": {
+     "hit": 98,
+     "missed": 61,
+     "wrong": 5,
+     "precision": 0.9514563106796117,
+     "recall": 0.6163522012578616,
+     "f1": 0.7480916030534351
+    }
+   }
+  },
+  "llm": {
+   "upper": {
+    "hit": 317,
+    "missed": 25,
+    "wrong": 32,
+    "precision": 0.9083094555873925,
+    "recall": 0.9269005847953217,
+    "f1": 0.9175108538350217
+   },
+   "by_answers": {
+    "3": {
+     "hit": 170,
+     "missed": 13,
+     "wrong": 23,
+     "precision": 0.8808290155440415,
+     "recall": 0.9289617486338798,
+     "f1": 0.9042553191489362
+    },
+    "4": {
+     "hit": 147,
+     "missed": 12,
+     "wrong": 9,
+     "precision": 0.9423076923076923,
+     "recall": 0.9245283018867925,
+     "f1": 0.9333333333333333
+    }
+   }
+  }
+ },
+ "tried": [
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.03,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 331,
+    "missed": 11,
+    "wrong": 219,
+    "precision": 0.6018181818181818,
+    "recall": 0.9678362573099415,
+    "f1": 0.742152466367713
+   },
+   "by_answers": {
+    "3": {
+     "hit": 175,
+     "missed": 8,
+     "wrong": 118,
+     "precision": 0.5972696245733788,
+     "recall": 0.9562841530054644,
+     "f1": 0.7352941176470588
+    },
+    "4": {
+     "hit": 156,
+     "missed": 3,
+     "wrong": 101,
+     "precision": 0.6070038910505836,
+     "recall": 0.9811320754716981,
+     "f1": 0.7500000000000001
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.05,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 323,
+    "missed": 19,
+    "wrong": 87,
+    "precision": 0.7878048780487805,
+    "recall": 0.9444444444444444,
+    "f1": 0.8590425531914895
+   },
+   "by_answers": {
+    "3": {
+     "hit": 171,
+     "missed": 12,
+     "wrong": 49,
+     "precision": 0.7772727272727272,
+     "recall": 0.9344262295081968,
+     "f1": 0.8486352357320099
+    },
+    "4": {
+     "hit": 152,
+     "missed": 7,
+     "wrong": 38,
+     "precision": 0.8,
+     "recall": 0.9559748427672956,
+     "f1": 0.8710601719197708
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.1,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 302,
+    "missed": 40,
+    "wrong": 28,
+    "precision": 0.9151515151515152,
+    "recall": 0.8830409356725146,
+    "f1": 0.8988095238095237
+   },
+   "by_answers": {
+    "3": {
+     "hit": 161,
+     "missed": 22,
+     "wrong": 18,
+     "precision": 0.8994413407821229,
+     "recall": 0.8797814207650273,
+     "f1": 0.8895027624309393
+    },
+    "4": {
+     "hit": 141,
+     "missed": 18,
+     "wrong": 10,
+     "precision": 0.9337748344370861,
+     "recall": 0.8867924528301887,
+     "f1": 0.9096774193548387
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.15,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 288,
+    "missed": 54,
+    "wrong": 14,
+    "precision": 0.9536423841059603,
+    "recall": 0.8421052631578947,
+    "f1": 0.8944099378881988
+   },
+   "by_answers": {
+    "3": {
+     "hit": 155,
+     "missed": 28,
+     "wrong": 8,
+     "precision": 0.950920245398773,
+     "recall": 0.8469945355191257,
+     "f1": 0.8959537572254335
+    },
+    "4": {
+     "hit": 133,
+     "missed": 26,
+     "wrong": 6,
+     "precision": 0.9568345323741008,
+     "recall": 0.8364779874213837,
+     "f1": 0.8926174496644296
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.2,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 269,
+    "missed": 73,
+    "wrong": 9,
+    "precision": 0.9676258992805755,
+    "recall": 0.7865497076023392,
+    "f1": 0.867741935483871
+   },
+   "by_answers": {
+    "3": {
+     "hit": 149,
+     "missed": 34,
+     "wrong": 6,
+     "precision": 0.9612903225806452,
+     "recall": 0.8142076502732241,
+     "f1": 0.8816568047337279
+    },
+    "4": {
+     "hit": 120,
+     "missed": 39,
+     "wrong": 3,
+     "precision": 0.975609756097561,
+     "recall": 0.7547169811320755,
+     "f1": 0.851063829787234
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.3,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 241,
+    "missed": 101,
+    "wrong": 3,
+    "precision": 0.9877049180327869,
+    "recall": 0.7046783625730995,
+    "f1": 0.8225255972696245
+   },
+   "by_answers": {
+    "3": {
+     "hit": 138,
+     "missed": 45,
+     "wrong": 1,
+     "precision": 0.9928057553956835,
+     "recall": 0.7540983606557377,
+     "f1": 0.8571428571428571
+    },
+    "4": {
+     "hit": 103,
+     "missed": 56,
+     "wrong": 2,
+     "precision": 0.9809523809523809,
+     "recall": 0.6477987421383647,
+     "f1": 0.7803030303030302
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.4,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 215,
+    "missed": 127,
+    "wrong": 2,
+    "precision": 0.9907834101382489,
+    "recall": 0.6286549707602339,
+    "f1": 0.7692307692307693
+   },
+   "by_answers": {
+    "3": {
+     "hit": 120,
+     "missed": 63,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.6557377049180327,
+     "f1": 0.7920792079207921
+    },
+    "4": {
+     "hit": 95,
+     "missed": 64,
+     "wrong": 2,
+     "precision": 0.979381443298969,
+     "recall": 0.5974842767295597,
+     "f1": 0.7421874999999999
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.5,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 190,
+    "missed": 152,
+    "wrong": 2,
+    "precision": 0.9895833333333334,
+    "recall": 0.5555555555555556,
+    "f1": 0.711610486891386
+   },
+   "by_answers": {
+    "3": {
+     "hit": 109,
+     "missed": 74,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.5956284153005464,
+     "f1": 0.7465753424657534
+    },
+    "4": {
+     "hit": 81,
+     "missed": 78,
+     "wrong": 2,
+     "precision": 0.9759036144578314,
+     "recall": 0.5094339622641509,
+     "f1": 0.6694214876033058
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.6,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 171,
+    "missed": 171,
+    "wrong": 1,
+    "precision": 0.9941860465116279,
+    "recall": 0.5,
+    "f1": 0.6653696498054474
+   },
+   "by_answers": {
+    "3": {
+     "hit": 96,
+     "missed": 87,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.5245901639344263,
+     "f1": 0.6881720430107526
+    },
+    "4": {
+     "hit": 75,
+     "missed": 84,
+     "wrong": 1,
+     "precision": 0.9868421052631579,
+     "recall": 0.4716981132075472,
+     "f1": 0.6382978723404256
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram",
+    "threshold": 0.7,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 144,
+    "missed": 198,
+    "wrong": 1,
+    "precision": 0.993103448275862,
+    "recall": 0.42105263157894735,
+    "f1": 0.5913757700205339
+   },
+   "by_answers": {
+    "3": {
+     "hit": 82,
+     "missed": 101,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.44808743169398907,
+     "f1": 0.6188679245283019
+    },
+    "4": {
+     "hit": 62,
+     "missed": 97,
+     "wrong": 1,
+     "precision": 0.9841269841269841,
+     "recall": 0.389937106918239,
+     "f1": 0.5585585585585586
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.03,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 339,
+    "missed": 3,
+    "wrong": 1797,
+    "precision": 0.15870786516853932,
+    "recall": 0.9912280701754386,
+    "f1": 0.27360774818401934
+   },
+   "by_answers": {
+    "3": {
+     "hit": 181,
+     "missed": 2,
+     "wrong": 957,
+     "precision": 0.15905096660808435,
+     "recall": 0.9890710382513661,
+     "f1": 0.2740348221044663
+    },
+    "4": {
+     "hit": 158,
+     "missed": 1,
+     "wrong": 840,
+     "precision": 0.15831663326653306,
+     "recall": 0.9937106918238994,
+     "f1": 0.2731201382886776
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.05,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 337,
+    "missed": 5,
+    "wrong": 875,
+    "precision": 0.27805280528052806,
+    "recall": 0.9853801169590644,
+    "f1": 0.4337194337194338
+   },
+   "by_answers": {
+    "3": {
+     "hit": 181,
+     "missed": 2,
+     "wrong": 461,
+     "precision": 0.2819314641744548,
+     "recall": 0.9890710382513661,
+     "f1": 0.4387878787878788
+    },
+    "4": {
+     "hit": 156,
+     "missed": 3,
+     "wrong": 414,
+     "precision": 0.2736842105263158,
+     "recall": 0.9811320754716981,
+     "f1": 0.42798353909465026
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.1,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 332,
+    "missed": 10,
+    "wrong": 311,
+    "precision": 0.5163297045101088,
+    "recall": 0.9707602339181286,
+    "f1": 0.6741116751269035
+   },
+   "by_answers": {
+    "3": {
+     "hit": 178,
+     "missed": 5,
+     "wrong": 164,
+     "precision": 0.52046783625731,
+     "recall": 0.9726775956284153,
+     "f1": 0.6780952380952382
+    },
+    "4": {
+     "hit": 154,
+     "missed": 5,
+     "wrong": 147,
+     "precision": 0.5116279069767442,
+     "recall": 0.9685534591194969,
+     "f1": 0.6695652173913044
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.15,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 326,
+    "missed": 16,
+    "wrong": 188,
+    "precision": 0.6342412451361867,
+    "recall": 0.9532163742690059,
+    "f1": 0.7616822429906542
+   },
+   "by_answers": {
+    "3": {
+     "hit": 175,
+     "missed": 8,
+     "wrong": 105,
+     "precision": 0.625,
+     "recall": 0.9562841530054644,
+     "f1": 0.755939524838013
+    },
+    "4": {
+     "hit": 151,
+     "missed": 8,
+     "wrong": 83,
+     "precision": 0.6452991452991453,
+     "recall": 0.949685534591195,
+     "f1": 0.7684478371501273
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.2,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 315,
+    "missed": 27,
+    "wrong": 124,
+    "precision": 0.7175398633257403,
+    "recall": 0.9210526315789473,
+    "f1": 0.8066581306017926
+   },
+   "by_answers": {
+    "3": {
+     "hit": 169,
+     "missed": 14,
+     "wrong": 70,
+     "precision": 0.7071129707112971,
+     "recall": 0.9234972677595629,
+     "f1": 0.8009478672985783
+    },
+    "4": {
+     "hit": 146,
+     "missed": 13,
+     "wrong": 54,
+     "precision": 0.73,
+     "recall": 0.9182389937106918,
+     "f1": 0.8133704735376044
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.3,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 299,
+    "missed": 43,
+    "wrong": 63,
+    "precision": 0.8259668508287292,
+    "recall": 0.8742690058479532,
+    "f1": 0.8494318181818181
+   },
+   "by_answers": {
+    "3": {
+     "hit": 160,
+     "missed": 23,
+     "wrong": 35,
+     "precision": 0.8205128205128205,
+     "recall": 0.8743169398907104,
+     "f1": 0.8465608465608466
+    },
+    "4": {
+     "hit": 139,
+     "missed": 20,
+     "wrong": 28,
+     "precision": 0.8323353293413174,
+     "recall": 0.8742138364779874,
+     "f1": 0.8527607361963191
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.4,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 282,
+    "missed": 60,
+    "wrong": 34,
+    "precision": 0.8924050632911392,
+    "recall": 0.8245614035087719,
+    "f1": 0.8571428571428572
+   },
+   "by_answers": {
+    "3": {
+     "hit": 149,
+     "missed": 34,
+     "wrong": 18,
+     "precision": 0.8922155688622755,
+     "recall": 0.8142076502732241,
+     "f1": 0.8514285714285714
+    },
+    "4": {
+     "hit": 133,
+     "missed": 26,
+     "wrong": 16,
+     "precision": 0.8926174496644296,
+     "recall": 0.8364779874213837,
+     "f1": 0.8636363636363636
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.5,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 270,
+    "missed": 72,
+    "wrong": 17,
+    "precision": 0.9407665505226481,
+    "recall": 0.7894736842105263,
+    "f1": 0.8585055643879174
+   },
+   "by_answers": {
+    "3": {
+     "hit": 143,
+     "missed": 40,
+     "wrong": 6,
+     "precision": 0.959731543624161,
+     "recall": 0.7814207650273224,
+     "f1": 0.8614457831325301
+    },
+    "4": {
+     "hit": 127,
+     "missed": 32,
+     "wrong": 11,
+     "precision": 0.9202898550724637,
+     "recall": 0.7987421383647799,
+     "f1": 0.8552188552188551
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.6,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 247,
+    "missed": 95,
+    "wrong": 7,
+    "precision": 0.9724409448818898,
+    "recall": 0.7222222222222222,
+    "f1": 0.8288590604026845
+   },
+   "by_answers": {
+    "3": {
+     "hit": 129,
+     "missed": 54,
+     "wrong": 2,
+     "precision": 0.9847328244274809,
+     "recall": 0.7049180327868853,
+     "f1": 0.821656050955414
+    },
+    "4": {
+     "hit": 118,
+     "missed": 41,
+     "wrong": 5,
+     "precision": 0.959349593495935,
+     "recall": 0.7421383647798742,
+     "f1": 0.8368794326241134
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "vector",
+    "threshold": 0.7,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 227,
+    "missed": 115,
+    "wrong": 2,
+    "precision": 0.9912663755458515,
+    "recall": 0.6637426900584795,
+    "f1": 0.7950963222416813
+   },
+   "by_answers": {
+    "3": {
+     "hit": 121,
+     "missed": 62,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.6612021857923497,
+     "f1": 0.7960526315789472
+    },
+    "4": {
+     "hit": 106,
+     "missed": 53,
+     "wrong": 2,
+     "precision": 0.9814814814814815,
+     "recall": 0.6666666666666666,
+     "f1": 0.7940074906367042
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.03,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 339,
+    "missed": 3,
+    "wrong": 932,
+    "precision": 0.26671911880409127,
+    "recall": 0.9912280701754386,
+    "f1": 0.42033477991320517
+   },
+   "by_answers": {
+    "3": {
+     "hit": 181,
+     "missed": 2,
+     "wrong": 496,
+     "precision": 0.2673559822747415,
+     "recall": 0.9890710382513661,
+     "f1": 0.42093023255813955
+    },
+    "4": {
+     "hit": 158,
+     "missed": 1,
+     "wrong": 436,
+     "precision": 0.265993265993266,
+     "recall": 0.9937106918238994,
+     "f1": 0.4196547144754317
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.05,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 336,
+    "missed": 6,
+    "wrong": 413,
+    "precision": 0.4485981308411215,
+    "recall": 0.9824561403508771,
+    "f1": 0.6159486709440879
+   },
+   "by_answers": {
+    "3": {
+     "hit": 180,
+     "missed": 3,
+     "wrong": 225,
+     "precision": 0.4444444444444444,
+     "recall": 0.9836065573770492,
+     "f1": 0.6122448979591837
+    },
+    "4": {
+     "hit": 156,
+     "missed": 3,
+     "wrong": 188,
+     "precision": 0.45348837209302323,
+     "recall": 0.9811320754716981,
+     "f1": 0.6202783300198806
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.1,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 329,
+    "missed": 13,
+    "wrong": 161,
+    "precision": 0.6714285714285714,
+    "recall": 0.9619883040935673,
+    "f1": 0.7908653846153846
+   },
+   "by_answers": {
+    "3": {
+     "hit": 175,
+     "missed": 8,
+     "wrong": 93,
+     "precision": 0.6529850746268657,
+     "recall": 0.9562841530054644,
+     "f1": 0.7760532150776053
+    },
+    "4": {
+     "hit": 154,
+     "missed": 5,
+     "wrong": 68,
+     "precision": 0.6936936936936937,
+     "recall": 0.9685534591194969,
+     "f1": 0.8083989501312336
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.15,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 323,
+    "missed": 19,
+    "wrong": 81,
+    "precision": 0.7995049504950495,
+    "recall": 0.9444444444444444,
+    "f1": 0.8659517426273459
+   },
+   "by_answers": {
+    "3": {
+     "hit": 172,
+     "missed": 11,
+     "wrong": 48,
+     "precision": 0.7818181818181819,
+     "recall": 0.9398907103825137,
+     "f1": 0.8535980148883374
+    },
+    "4": {
+     "hit": 151,
+     "missed": 8,
+     "wrong": 33,
+     "precision": 0.8206521739130435,
+     "recall": 0.949685534591195,
+     "f1": 0.880466472303207
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.2,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 315,
+    "missed": 27,
+    "wrong": 40,
+    "precision": 0.8873239436619719,
+    "recall": 0.9210526315789473,
+    "f1": 0.9038737446197991
+   },
+   "by_answers": {
+    "3": {
+     "hit": 167,
+     "missed": 16,
+     "wrong": 21,
+     "precision": 0.8882978723404256,
+     "recall": 0.912568306010929,
+     "f1": 0.9002695417789758
+    },
+    "4": {
+     "hit": 148,
+     "missed": 11,
+     "wrong": 19,
+     "precision": 0.8862275449101796,
+     "recall": 0.9308176100628931,
+     "f1": 0.9079754601226994
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.3,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 299,
+    "missed": 43,
+    "wrong": 9,
+    "precision": 0.9707792207792207,
+    "recall": 0.8742690058479532,
+    "f1": 0.9199999999999999
+   },
+   "by_answers": {
+    "3": {
+     "hit": 161,
+     "missed": 22,
+     "wrong": 2,
+     "precision": 0.9877300613496932,
+     "recall": 0.8797814207650273,
+     "f1": 0.9306358381502889
+    },
+    "4": {
+     "hit": 138,
+     "missed": 21,
+     "wrong": 7,
+     "precision": 0.9517241379310345,
+     "recall": 0.8679245283018868,
+     "f1": 0.9078947368421054
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.4,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 273,
+    "missed": 69,
+    "wrong": 3,
+    "precision": 0.9891304347826086,
+    "recall": 0.7982456140350878,
+    "f1": 0.883495145631068
+   },
+   "by_answers": {
+    "3": {
+     "hit": 146,
+     "missed": 37,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.7978142076502732,
+     "f1": 0.8875379939209727
+    },
+    "4": {
+     "hit": 127,
+     "missed": 32,
+     "wrong": 3,
+     "precision": 0.9769230769230769,
+     "recall": 0.7987421383647799,
+     "f1": 0.8788927335640138
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.5,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 257,
+    "missed": 85,
+    "wrong": 2,
+    "precision": 0.9922779922779923,
+    "recall": 0.7514619883040936,
+    "f1": 0.8552412645590683
+   },
+   "by_answers": {
+    "3": {
+     "hit": 139,
+     "missed": 44,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.7595628415300546,
+     "f1": 0.8633540372670807
+    },
+    "4": {
+     "hit": 118,
+     "missed": 41,
+     "wrong": 2,
+     "precision": 0.9833333333333333,
+     "recall": 0.7421383647798742,
+     "f1": 0.8458781362007167
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.6,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 214,
+    "missed": 128,
+    "wrong": 1,
+    "precision": 0.9953488372093023,
+    "recall": 0.6257309941520468,
+    "f1": 0.7684021543985639
+   },
+   "by_answers": {
+    "3": {
+     "hit": 122,
+     "missed": 61,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.6666666666666666,
+     "f1": 0.8
+    },
+    "4": {
+     "hit": 92,
+     "missed": 67,
+     "wrong": 1,
+     "precision": 0.989247311827957,
+     "recall": 0.5786163522012578,
+     "f1": 0.7301587301587301
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "mean",
+    "threshold": 0.7,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 170,
+    "missed": 172,
+    "wrong": 1,
+    "precision": 0.9941520467836257,
+    "recall": 0.49707602339181284,
+    "f1": 0.6627680311890837
+   },
+   "by_answers": {
+    "3": {
+     "hit": 97,
+     "missed": 86,
+     "wrong": 0,
+     "precision": 1.0,
+     "recall": 0.5300546448087432,
+     "f1": 0.692857142857143
+    },
+    "4": {
+     "hit": 73,
+     "missed": 86,
+     "wrong": 1,
+     "precision": 0.9864864864864865,
+     "recall": 0.4591194968553459,
+     "f1": 0.6266094420600858
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.03,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 335,
+    "missed": 7,
+    "wrong": 224,
+    "precision": 0.5992844364937389,
+    "recall": 0.97953216374269,
+    "f1": 0.7436182019977803
+   },
+   "by_answers": {
+    "3": {
+     "hit": 179,
+     "missed": 4,
+     "wrong": 123,
+     "precision": 0.5927152317880795,
+     "recall": 0.9781420765027322,
+     "f1": 0.7381443298969071
+    },
+    "4": {
+     "hit": 156,
+     "missed": 3,
+     "wrong": 101,
+     "precision": 0.6070038910505836,
+     "recall": 0.9811320754716981,
+     "f1": 0.7500000000000001
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.05,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 332,
+    "missed": 10,
+    "wrong": 96,
+    "precision": 0.7757009345794392,
+    "recall": 0.9707602339181286,
+    "f1": 0.8623376623376623
+   },
+   "by_answers": {
+    "3": {
+     "hit": 179,
+     "missed": 4,
+     "wrong": 57,
+     "precision": 0.7584745762711864,
+     "recall": 0.9781420765027322,
+     "f1": 0.854415274463007
+    },
+    "4": {
+     "hit": 153,
+     "missed": 6,
+     "wrong": 39,
+     "precision": 0.796875,
+     "recall": 0.9622641509433962,
+     "f1": 0.8717948717948717
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.1,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 324,
+    "missed": 18,
+    "wrong": 41,
+    "precision": 0.8876712328767123,
+    "recall": 0.9473684210526315,
+    "f1": 0.9165487977369166
+   },
+   "by_answers": {
+    "3": {
+     "hit": 176,
+     "missed": 7,
+     "wrong": 28,
+     "precision": 0.8627450980392157,
+     "recall": 0.9617486338797814,
+     "f1": 0.9095607235142119
+    },
+    "4": {
+     "hit": 148,
+     "missed": 11,
+     "wrong": 13,
+     "precision": 0.9192546583850931,
+     "recall": 0.9308176100628931,
+     "f1": 0.925
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.15,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 315,
+    "missed": 27,
+    "wrong": 27,
+    "precision": 0.9210526315789473,
+    "recall": 0.9210526315789473,
+    "f1": 0.9210526315789473
+   },
+   "by_answers": {
+    "3": {
+     "hit": 173,
+     "missed": 10,
+     "wrong": 18,
+     "precision": 0.9057591623036649,
+     "recall": 0.9453551912568307,
+     "f1": 0.9251336898395723
+    },
+    "4": {
+     "hit": 142,
+     "missed": 17,
+     "wrong": 9,
+     "precision": 0.9403973509933775,
+     "recall": 0.8930817610062893,
+     "f1": 0.9161290322580645
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.2,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 302,
+    "missed": 40,
+    "wrong": 23,
+    "precision": 0.9292307692307692,
+    "recall": 0.8830409356725146,
+    "f1": 0.9055472263868066
+   },
+   "by_answers": {
+    "3": {
+     "hit": 169,
+     "missed": 14,
+     "wrong": 17,
+     "precision": 0.9086021505376344,
+     "recall": 0.9234972677595629,
+     "f1": 0.915989159891599
+    },
+    "4": {
+     "hit": 133,
+     "missed": 26,
+     "wrong": 6,
+     "precision": 0.9568345323741008,
+     "recall": 0.8364779874213837,
+     "f1": 0.8926174496644296
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.3,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 282,
+    "missed": 60,
+    "wrong": 17,
+    "precision": 0.9431438127090301,
+    "recall": 0.8245614035087719,
+    "f1": 0.8798751950078003
+   },
+   "by_answers": {
+    "3": {
+     "hit": 162,
+     "missed": 21,
+     "wrong": 12,
+     "precision": 0.9310344827586207,
+     "recall": 0.8852459016393442,
+     "f1": 0.9075630252100839
+    },
+    "4": {
+     "hit": 120,
+     "missed": 39,
+     "wrong": 5,
+     "precision": 0.96,
+     "recall": 0.7547169811320755,
+     "f1": 0.8450704225352114
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.4,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 275,
+    "missed": 67,
+    "wrong": 16,
+    "precision": 0.9450171821305842,
+    "recall": 0.804093567251462,
+    "f1": 0.8688783570300157
+   },
+   "by_answers": {
+    "3": {
+     "hit": 157,
+     "missed": 26,
+     "wrong": 11,
+     "precision": 0.9345238095238095,
+     "recall": 0.8579234972677595,
+     "f1": 0.8945868945868946
+    },
+    "4": {
+     "hit": 118,
+     "missed": 41,
+     "wrong": 5,
+     "precision": 0.959349593495935,
+     "recall": 0.7421383647798742,
+     "f1": 0.8368794326241134
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.5,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 266,
+    "missed": 76,
+    "wrong": 16,
+    "precision": 0.9432624113475178,
+    "recall": 0.7777777777777778,
+    "f1": 0.8525641025641026
+   },
+   "by_answers": {
+    "3": {
+     "hit": 153,
+     "missed": 30,
+     "wrong": 11,
+     "precision": 0.9329268292682927,
+     "recall": 0.8360655737704918,
+     "f1": 0.8818443804034583
+    },
+    "4": {
+     "hit": 113,
+     "missed": 46,
+     "wrong": 5,
+     "precision": 0.9576271186440678,
+     "recall": 0.710691823899371,
+     "f1": 0.8158844765342961
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.6,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 258,
+    "missed": 84,
+    "wrong": 16,
+    "precision": 0.9416058394160584,
+    "recall": 0.7543859649122807,
+    "f1": 0.8376623376623377
+   },
+   "by_answers": {
+    "3": {
+     "hit": 145,
+     "missed": 38,
+     "wrong": 11,
+     "precision": 0.9294871794871795,
+     "recall": 0.7923497267759563,
+     "f1": 0.855457227138643
+    },
+    "4": {
+     "hit": 113,
+     "missed": 46,
+     "wrong": 5,
+     "precision": 0.9576271186440678,
+     "recall": 0.710691823899371,
+     "f1": 0.8158844765342961
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+words",
+    "threshold": 0.7,
+    "unsure_from": null
+   },
+   "upper": {
+    "hit": 249,
+    "missed": 93,
+    "wrong": 16,
+    "precision": 0.939622641509434,
+    "recall": 0.7280701754385965,
+    "f1": 0.8204283360790775
+   },
+   "by_answers": {
+    "3": {
+     "hit": 140,
+     "missed": 43,
+     "wrong": 11,
+     "precision": 0.9271523178807947,
+     "recall": 0.7650273224043715,
+     "f1": 0.8383233532934131
+    },
+    "4": {
+     "hit": 109,
+     "missed": 50,
+     "wrong": 5,
+     "precision": 0.956140350877193,
+     "recall": 0.6855345911949685,
+     "f1": 0.7985347985347986
+    }
+   },
+   "handed_over": 0
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.15,
+    "unsure_from": 0.03
+   },
+   "upper": {
+    "hit": 323,
+    "missed": 19,
+    "wrong": 33,
+    "precision": 0.9073033707865169,
+    "recall": 0.9444444444444444,
+    "f1": 0.9255014326647565
+   },
+   "by_answers": {
+    "3": {
+     "hit": 173,
+     "missed": 10,
+     "wrong": 23,
+     "precision": 0.8826530612244898,
+     "recall": 0.9453551912568307,
+     "f1": 0.9129287598944592
+    },
+    "4": {
+     "hit": 150,
+     "missed": 9,
+     "wrong": 10,
+     "precision": 0.9375,
+     "recall": 0.9433962264150944,
+     "f1": 0.9404388714733543
+    }
+   },
+   "handed_over": 301
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.2,
+    "unsure_from": 0.03
+   },
+   "upper": {
+    "hit": 321,
+    "missed": 21,
+    "wrong": 31,
+    "precision": 0.9119318181818182,
+    "recall": 0.9385964912280702,
+    "f1": 0.9250720461095101
+   },
+   "by_answers": {
+    "3": {
+     "hit": 172,
+     "missed": 11,
+     "wrong": 23,
+     "precision": 0.882051282051282,
+     "recall": 0.9398907103825137,
+     "f1": 0.9100529100529101
+    },
+    "4": {
+     "hit": 149,
+     "missed": 10,
+     "wrong": 8,
+     "precision": 0.9490445859872612,
+     "recall": 0.9371069182389937,
+     "f1": 0.9430379746835443
+    }
+   },
+   "handed_over": 336
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.3,
+    "unsure_from": 0.03
+   },
+   "upper": {
+    "hit": 320,
+    "missed": 22,
+    "wrong": 28,
+    "precision": 0.9195402298850575,
+    "recall": 0.935672514619883,
+    "f1": 0.927536231884058
+   },
+   "by_answers": {
+    "3": {
+     "hit": 172,
+     "missed": 11,
+     "wrong": 20,
+     "precision": 0.8958333333333334,
+     "recall": 0.9398907103825137,
+     "f1": 0.9173333333333333
+    },
+    "4": {
+     "hit": 148,
+     "missed": 11,
+     "wrong": 8,
+     "precision": 0.9487179487179487,
+     "recall": 0.9308176100628931,
+     "f1": 0.9396825396825397
+    }
+   },
+   "handed_over": 383
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.5,
+    "unsure_from": 0.03
+   },
+   "upper": {
+    "hit": 318,
+    "missed": 24,
+    "wrong": 28,
+    "precision": 0.9190751445086706,
+    "recall": 0.9298245614035088,
+    "f1": 0.9244186046511629
+   },
+   "by_answers": {
+    "3": {
+     "hit": 172,
+     "missed": 11,
+     "wrong": 20,
+     "precision": 0.8958333333333334,
+     "recall": 0.9398907103825137,
+     "f1": 0.9173333333333333
+    },
+    "4": {
+     "hit": 146,
+     "missed": 13,
+     "wrong": 8,
+     "precision": 0.948051948051948,
+     "recall": 0.9182389937106918,
+     "f1": 0.9329073482428114
+    }
+   },
+   "handed_over": 449
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.15,
+    "unsure_from": 0.05
+   },
+   "upper": {
+    "hit": 318,
+    "missed": 24,
+    "wrong": 26,
+    "precision": 0.9244186046511628,
+    "recall": 0.9298245614035088,
+    "f1": 0.9271137026239067
+   },
+   "by_answers": {
+    "3": {
+     "hit": 170,
+     "missed": 13,
+     "wrong": 18,
+     "precision": 0.9042553191489362,
+     "recall": 0.9289617486338798,
+     "f1": 0.9164420485175202
+    },
+    "4": {
+     "hit": 148,
+     "missed": 11,
+     "wrong": 8,
+     "precision": 0.9487179487179487,
+     "recall": 0.9308176100628931,
+     "f1": 0.9396825396825397
+    }
+   },
+   "handed_over": 191
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.2,
+    "unsure_from": 0.05
+   },
+   "upper": {
+    "hit": 317,
+    "missed": 25,
+    "wrong": 24,
+    "precision": 0.9296187683284457,
+    "recall": 0.9269005847953217,
+    "f1": 0.9282576866764275
+   },
+   "by_answers": {
+    "3": {
+     "hit": 170,
+     "missed": 13,
+     "wrong": 18,
+     "precision": 0.9042553191489362,
+     "recall": 0.9289617486338798,
+     "f1": 0.9164420485175202
+    },
+    "4": {
+     "hit": 147,
+     "missed": 12,
+     "wrong": 6,
+     "precision": 0.9607843137254902,
+     "recall": 0.9245283018867925,
+     "f1": 0.9423076923076923
+    }
+   },
+   "handed_over": 231
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.3,
+    "unsure_from": 0.05
+   },
+   "upper": {
+    "hit": 316,
+    "missed": 26,
+    "wrong": 20,
+    "precision": 0.9404761904761905,
+    "recall": 0.9239766081871345,
+    "f1": 0.9321533923303835
+   },
+   "by_answers": {
+    "3": {
+     "hit": 171,
+     "missed": 12,
+     "wrong": 14,
+     "precision": 0.9243243243243243,
+     "recall": 0.9344262295081968,
+     "f1": 0.9293478260869565
+    },
+    "4": {
+     "hit": 145,
+     "missed": 14,
+     "wrong": 6,
+     "precision": 0.9602649006622517,
+     "recall": 0.9119496855345912,
+     "f1": 0.935483870967742
+    }
+   },
+   "handed_over": 284
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.5,
+    "unsure_from": 0.05
+   },
+   "upper": {
+    "hit": 314,
+    "missed": 28,
+    "wrong": 20,
+    "precision": 0.9401197604790419,
+    "recall": 0.9181286549707602,
+    "f1": 0.9289940828402367
+   },
+   "by_answers": {
+    "3": {
+     "hit": 171,
+     "missed": 12,
+     "wrong": 14,
+     "precision": 0.9243243243243243,
+     "recall": 0.9344262295081968,
+     "f1": 0.9293478260869565
+    },
+    "4": {
+     "hit": 143,
+     "missed": 16,
+     "wrong": 6,
+     "precision": 0.959731543624161,
+     "recall": 0.89937106918239,
+     "f1": 0.9285714285714286
+    }
+   },
+   "handed_over": 364
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.15,
+    "unsure_from": 0.1
+   },
+   "upper": {
+    "hit": 303,
+    "missed": 39,
+    "wrong": 20,
+    "precision": 0.9380804953560371,
+    "recall": 0.8859649122807017,
+    "f1": 0.9112781954887217
+   },
+   "by_answers": {
+    "3": {
+     "hit": 163,
+     "missed": 20,
+     "wrong": 14,
+     "precision": 0.9209039548022598,
+     "recall": 0.8907103825136612,
+     "f1": 0.9055555555555554
+    },
+    "4": {
+     "hit": 140,
+     "missed": 19,
+     "wrong": 6,
+     "precision": 0.958904109589041,
+     "recall": 0.8805031446540881,
+     "f1": 0.9180327868852458
+    }
+   },
+   "handed_over": 57
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.2,
+    "unsure_from": 0.1
+   },
+   "upper": {
+    "hit": 303,
+    "missed": 39,
+    "wrong": 16,
+    "precision": 0.9498432601880877,
+    "recall": 0.8859649122807017,
+    "f1": 0.9167927382753402
+   },
+   "by_answers": {
+    "3": {
+     "hit": 163,
+     "missed": 20,
+     "wrong": 13,
+     "precision": 0.9261363636363636,
+     "recall": 0.8907103825136612,
+     "f1": 0.9080779944289693
+    },
+    "4": {
+     "hit": 140,
+     "missed": 19,
+     "wrong": 3,
+     "precision": 0.9790209790209791,
+     "recall": 0.8805031446540881,
+     "f1": 0.9271523178807948
+    }
+   },
+   "handed_over": 104
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.3,
+    "unsure_from": 0.1
+   },
+   "upper": {
+    "hit": 304,
+    "missed": 38,
+    "wrong": 11,
+    "precision": 0.9650793650793651,
+    "recall": 0.8888888888888888,
+    "f1": 0.9254185692541856
+   },
+   "by_answers": {
+    "3": {
+     "hit": 166,
+     "missed": 17,
+     "wrong": 8,
+     "precision": 0.9540229885057471,
+     "recall": 0.907103825136612,
+     "f1": 0.9299719887955182
+    },
+    "4": {
+     "hit": 138,
+     "missed": 21,
+     "wrong": 3,
+     "precision": 0.9787234042553191,
+     "recall": 0.8679245283018868,
+     "f1": 0.9199999999999999
+    }
+   },
+   "handed_over": 170
+  },
+  {
+   "design": {
+    "kind": "ngram+llm",
+    "threshold": 0.5,
+    "unsure_from": 0.1
+   },
+   "upper": {
+    "hit": 300,
+    "missed": 42,
+    "wrong": 11,
+    "precision": 0.9646302250803859,
+    "recall": 0.8771929824561403,
+    "f1": 0.9188361408882083
+   },
+   "by_answers": {
+    "3": {
+     "hit": 166,
+     "missed": 17,
+     "wrong": 8,
+     "precision": 0.9540229885057471,
+     "recall": 0.907103825136612,
+     "f1": 0.9299719887955182
+    },
+    "4": {
+     "hit": 134,
+     "missed": 25,
+     "wrong": 3,
+     "precision": 0.9781021897810219,
+     "recall": 0.8427672955974843,
+     "f1": 0.9054054054054054
+    }
+   },
+   "handed_over": 259
+  }
+ ],
+ "verdicts": [
+  {
+   "kind": "ngram",
+   "chosen": null,
+   "passes_gate": false,
+   "cross_checks": [
+    {
+     "chosen_on": 3,
+     "checked_on": 4,
+     "design": null,
+     "upper": null,
+     "holds": false
+    },
+    {
+     "chosen_on": 4,
+     "checked_on": 3,
+     "design": {
+      "kind": "ngram",
+      "threshold": 0.05,
+      "unsure_from": null
+     },
+     "upper": {
+      "hit": 171,
+      "missed": 12,
+      "wrong": 49,
+      "precision": 0.7772727272727272,
+      "recall": 0.9344262295081968,
+      "f1": 0.8486352357320099
+     },
+     "holds": false
+    }
+   ],
+   "opens_gate": false,
+   "tags": null
+  },
+  {
+   "kind": "vector",
+   "chosen": null,
+   "passes_gate": false,
+   "cross_checks": [
+    {
+     "chosen_on": 3,
+     "checked_on": 4,
+     "design": null,
+     "upper": null,
+     "holds": false
+    },
+    {
+     "chosen_on": 4,
+     "checked_on": 3,
+     "design": null,
+     "upper": null,
+     "holds": false
+    }
+   ],
+   "opens_gate": false,
+   "tags": null
+  },
+  {
+   "kind": "mean",
+   "chosen": {
+    "design": {
+     "kind": "mean",
+     "threshold": 0.2,
+     "unsure_from": null
+    },
+    "upper": {
+     "hit": 315,
+     "missed": 27,
+     "wrong": 40,
+     "precision": 0.8873239436619719,
+     "recall": 0.9210526315789473,
+     "f1": 0.9038737446197991
+    },
+    "by_answers": {
+     "3": {
+      "hit": 167,
+      "missed": 16,
+      "wrong": 21,
+      "precision": 0.8882978723404256,
+      "recall": 0.912568306010929,
+      "f1": 0.9002695417789758
+     },
+     "4": {
+      "hit": 148,
+      "missed": 11,
+      "wrong": 19,
+      "precision": 0.8862275449101796,
+      "recall": 0.9308176100628931,
+      "f1": 0.9079754601226994
+     }
+    },
+    "handed_over": 0
+   },
+   "passes_gate": true,
+   "cross_checks": [
+    {
+     "chosen_on": 3,
+     "checked_on": 4,
+     "design": {
+      "kind": "mean",
+      "threshold": 0.2,
+      "unsure_from": null
+     },
+     "upper": {
+      "hit": 148,
+      "missed": 11,
+      "wrong": 19,
+      "precision": 0.8862275449101796,
+      "recall": 0.9308176100628931,
+      "f1": 0.9079754601226994
+     },
+     "holds": true
+    },
+    {
+     "chosen_on": 4,
+     "checked_on": 3,
+     "design": {
+      "kind": "mean",
+      "threshold": 0.2,
+      "unsure_from": null
+     },
+     "upper": {
+      "hit": 167,
+      "missed": 16,
+      "wrong": 21,
+      "precision": 0.8882978723404256,
+      "recall": 0.912568306010929,
+      "f1": 0.9002695417789758
+     },
+     "holds": true
+    }
+   ],
+   "opens_gate": true,
+   "tags": {
+    "news:005930:6077a55324447c0a": [],
+    "news:005930:21ef7ded528a64ec": [],
+    "news:005930:3d41a267d105e307": [
+     "반도체"
+    ],
+    "news:005930:9dc9896df137b663": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:005930:71ea4b691084ac7b": [],
+    "news:005930:e005a96fa3f9a9fe": [],
+    "news:005930:3185a7041625267e": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:005930:015497ef340b6d0a": [
+     "AI·데이터센터"
+    ],
+    "news:005930:154577c06f4471df": [
+     "AI·데이터센터"
+    ],
+    "news:005930:b1044fb91c7dce94": [
+     "AI·데이터센터"
+    ],
+    "news:005930:21dd2c17ce0790f4": [],
+    "news:005930:bbe4b9bdc24bbb39": [],
+    "news:005930:721e5e0609b3afbf": [
+     "AI·데이터센터"
+    ],
+    "news:005930:7b0eb82f5244dad4": [],
+    "news:005930:1dcc7ff16bb56121": [
+     "AI·데이터센터"
+    ],
+    "news:005930:355d06ac8cc56d93": [],
+    "news:005930:73136ab1a6a0c032": [],
+    "news:005930:662414c8e932ffc5": [],
+    "news:005930:28b65ac09f5c8689": [
+     "반도체"
+    ],
+    "news:005930:50a3fc844feb5dc7": [],
+    "news:005930:58d8a140230bd761": [
+     "AI·데이터센터"
+    ],
+    "news:005930:09f3a13437db4d5e": [
+     "반도체"
+    ],
+    "news:005930:361321b10d00481a": [
+     "반도체"
+    ],
+    "news:005930:d7ad307636f113b0": [],
+    "news:005930:dfb37b50a4f00362": [
+     "AI·데이터센터"
+    ],
+    "news:005930:b4904e5f983b346e": [],
+    "news:005930:039021a882d97f44": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:005930:7e8e9a5e8dc74655": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:005930:d7c84b45cb1edbc9": [],
+    "news:005930:29f6bbf0c7cd2828": [
+     "AI·데이터센터"
+    ],
+    "news:005930:6a95cd945208e127": [],
+    "news:005930:69ba81a0e7cd956b": [],
+    "news:005930:c00d551c6d88382a": [
+     "반도체"
+    ],
+    "news:005930:6a41b6307fb659d7": [
+     "AI·데이터센터"
+    ],
+    "news:005930:7b374be4ff7c4c35": [],
+    "news:005930:ec2cd1a509e7ef62": [
+     "AI·데이터센터"
+    ],
+    "news:005930:d435b09f20c4ed56": [
+     "반도체"
+    ],
+    "news:005930:63cfdca5ca2e245f": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:34ff2d80a73e6e07": [
+     "반도체"
+    ],
+    "news:005930:b1981a48340abd24": [
+     "반도체"
+    ],
+    "news:005930:59c2c70285005b18": [],
+    "news:005930:4e651a69edc193c5": [],
+    "news:005930:beeee79813cb0558": [],
+    "news:005930:1c61a725a7b7159c": [
+     "반도체"
+    ],
+    "news:005930:611b020e722065f0": [
+     "AI·데이터센터"
+    ],
+    "news:000660:286d26a3ce9dfebf": [
+     "반도체"
+    ],
+    "news:000660:3da4238bc915828d": [
+     "반도체"
+    ],
+    "news:000660:d07cb717258eb5c7": [
+     "반도체"
+    ],
+    "news:000660:0d61436a56f9a894": [
+     "반도체"
+    ],
+    "news:000660:8eee9c4620f6078e": [
+     "반도체"
+    ],
+    "news:000660:2ffd0bbf889ac0a1": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:fb7e6799d750fa03": [
+     "반도체"
+    ],
+    "news:000660:582eab6868734fd1": [
+     "반도체"
+    ],
+    "news:000660:8c82209b39b9036c": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:131d62000d94c819": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:a760676c550c7687": [
+     "반도체"
+    ],
+    "news:000660:7f3ab19e517c8b42": [
+     "2차전지",
+     "반도체"
+    ],
+    "news:000660:bddbd81afd162dc1": [
+     "반도체"
+    ],
+    "news:000660:b37fd6463422655b": [
+     "2차전지",
+     "반도체"
+    ],
+    "news:000660:950efb7313625ba6": [
+     "반도체"
+    ],
+    "news:000660:e2720b8c30f1307f": [
+     "반도체"
+    ],
+    "news:000660:59a8db21ce906362": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:d7d0344779bb2cc8": [
+     "반도체"
+    ],
+    "news:000660:c2916db29537a644": [
+     "2차전지",
+     "반도체"
+    ],
+    "news:000660:68f214fe11c29ee6": [
+     "2차전지",
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:0d5ccaaac6dd2c5e": [
+     "반도체"
+    ],
+    "news:000660:aa6db12a7229623b": [],
+    "news:000660:ee5ca0b893b1ee25": [
+     "반도체"
+    ],
+    "news:000660:409d8103f2cc7e8d": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:30bdf8cb3d2c4508": [
+     "반도체"
+    ],
+    "news:000660:17161a50b06cab3a": [
+     "반도체"
+    ],
+    "news:000660:5d4cd5247d9ef29e": [
+     "반도체"
+    ],
+    "news:000660:166f46929cb17025": [
+     "반도체"
+    ],
+    "news:000660:8ad14f448c3e5edd": [
+     "반도체"
+    ],
+    "news:000660:561d3e935a6e052b": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:f88b1fcb359a9d4e": [],
+    "news:000660:229d66d602fbbdbe": [
+     "반도체"
+    ],
+    "news:000660:0496ea6747d3de34": [],
+    "news:000660:7f978f7e0a4ff6c5": [
+     "반도체"
+    ],
+    "news:000660:ed487f877abaef6e": [
+     "반도체"
+    ],
+    "news:000660:f740a9bccaea6fb5": [
+     "반도체"
+    ],
+    "news:000660:69c7320f5c09fb5a": [],
+    "news:000660:78b033f5c0f78b5c": [
+     "반도체"
+    ],
+    "news:000660:acbcfe8bdde6fcac": [
+     "반도체"
+    ],
+    "news:000660:eedf8779d7777cb0": [],
+    "news:000660:66162a7e95ca6cf6": [],
+    "news:000660:860f3bb228da168a": [
+     "반도체"
+    ],
+    "news:000660:9125c1aa7a95f5d1": [],
+    "news:000660:6271099368c99ada": [
+     "반도체"
+    ],
+    "news:000660:9e6286caf55dbf34": [],
+    "news:373220:1d652cfd322e73e4": [
+     "2차전지"
+    ],
+    "news:373220:cafe473f5a0145b7": [],
+    "news:373220:014b8b537cabced0": [],
+    "news:373220:a5a27779fe91c57b": [],
+    "news:373220:b53ef8ec9e25e687": [
+     "2차전지"
+    ],
+    "news:373220:715e47c6fb1b5555": [
+     "2차전지",
+     "AI·데이터센터"
+    ],
+    "news:373220:13d32fb9fba28a5e": [
+     "2차전지"
+    ],
+    "news:373220:a52c516eb7765e3c": [
+     "2차전지"
+    ],
+    "news:373220:ab7e21b14984a76c": [
+     "2차전지"
+    ],
+    "news:373220:dd507628f33b16a2": [],
+    "news:373220:414a7082975c6d98": [
+     "2차전지"
+    ],
+    "news:373220:7a21fbf7535dd37d": [
+     "2차전지"
+    ],
+    "news:373220:8b671d7da32ebe56": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:373220:3386d978a4a6123a": [
+     "2차전지"
+    ],
+    "news:373220:9c608c231000b298": [
+     "2차전지"
+    ],
+    "news:373220:ff3b815e6c5463af": [
+     "2차전지"
+    ],
+    "news:373220:6f6e7a8e62b5e4df": [],
+    "news:373220:857d3650f0a0e1c0": [],
+    "news:373220:40f387e0d03a8d56": [],
+    "news:373220:9c66cd162257afab": [
+     "2차전지"
+    ],
+    "news:373220:ccd86696f0fa7c89": [
+     "AI·데이터센터"
+    ],
+    "news:373220:b24edaf841fb86f2": [],
+    "news:373220:c8cec40748c1d7e3": [],
+    "news:373220:4bac1c26a0f10f21": [],
+    "news:373220:3454def2ef07dc4f": [
+     "2차전지",
+     "자동차"
+    ],
+    "news:373220:fcd8ac5adc34f9a6": [
+     "우주항공"
+    ],
+    "news:373220:d24d03f6f0db9c0c": [],
+    "news:373220:b35397cb6f75dfeb": [],
+    "news:373220:33276c2eeaad7908": [],
+    "news:373220:b620c62a55bb94d8": [],
+    "news:373220:aabd138bcc22b0ae": [],
+    "news:207940:03a1175703d419cc": [
+     "바이오"
+    ],
+    "news:207940:a134ff01e1cd9fc3": [
+     "바이오"
+    ],
+    "news:207940:a8e9ba9f3fe77f95": [
+     "바이오"
+    ],
+    "news:207940:a2e5c8a2eceeb2fb": [
+     "바이오"
+    ],
+    "news:207940:f63b3509a3319323": [
+     "바이오"
+    ],
+    "news:207940:3aafd109d68ff055": [
+     "바이오"
+    ],
+    "news:207940:80bc520644b21216": [
+     "바이오"
+    ],
+    "news:207940:822305fcfafd93da": [
+     "바이오"
+    ],
+    "news:207940:0eceb5319e5f7eef": [
+     "바이오"
+    ],
+    "news:207940:da4b0ac90aaa5d23": [
+     "바이오"
+    ],
+    "news:207940:3f37117bd6ee0bbd": [
+     "바이오"
+    ],
+    "news:207940:dd2de2a9431fd6bc": [
+     "바이오"
+    ],
+    "news:207940:d46042264845d7b4": [
+     "바이오"
+    ],
+    "news:207940:0ee5fe8b25e51cbb": [
+     "바이오"
+    ],
+    "news:207940:7f8643d7926610c3": [
+     "바이오"
+    ],
+    "news:207940:fccfa0abbefe3e1c": [
+     "바이오"
+    ],
+    "news:207940:b0f436042858e56f": [
+     "바이오"
+    ],
+    "news:207940:b7683e35fe0d42bd": [
+     "바이오"
+    ],
+    "news:207940:3888b01928451deb": [],
+    "news:207940:f16908939159f79a": [
+     "바이오"
+    ],
+    "news:207940:db7ca150f23e2b73": [],
+    "news:207940:91665e413dfca589": [],
+    "news:207940:fe5ae90836e81273": [
+     "바이오"
+    ],
+    "news:207940:33ac068cf20162b5": [],
+    "news:207940:9d3002e2c6527a4c": [],
+    "news:207940:27d78aa85e0f6e2e": [],
+    "news:207940:9cba7199360058aa": [],
+    "news:207940:20780bd58ddf8ebd": [],
+    "news:207940:de1bc8631b96b798": [],
+    "news:207940:261f866276a7e6b9": [],
+    "news:207940:79482247c6d091f4": [],
+    "news:207940:dd5043307cf95bc9": [],
+    "news:207940:e54f672aeecc9556": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:005380:965d3fdae6db0985": [
+     "자동차"
+    ],
+    "news:005380:c85348d34d43628f": [
+     "자동차"
+    ],
+    "news:005380:b06e4bbd85d52015": [
+     "자동차"
+    ],
+    "news:005380:3ef329e20ca15d9e": [
+     "AI·데이터센터"
+    ],
+    "news:005380:aacbc3adaa728c31": [
+     "자동차"
+    ],
+    "news:005380:c7140ca26590b9d0": [],
+    "news:005380:d9bb5d7593ce41c8": [
+     "금융",
+     "자동차"
+    ],
+    "news:005380:3e10a51c34dacc27": [
+     "자동차"
+    ],
+    "news:005380:552a67d9ae3c7b50": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:f83f963dc192873a": [
+     "금융",
+     "자동차"
+    ],
+    "news:005380:89d41992fbc25f93": [
+     "로봇"
+    ],
+    "news:005380:f6c28621413d4f46": [
+     "자동차"
+    ],
+    "news:005380:67948cc72217c556": [
+     "자동차"
+    ],
+    "news:005380:91112622b2c9e1ab": [
+     "자동차"
+    ],
+    "news:005380:08ecd9c5422ffb33": [
+     "자동차"
+    ],
+    "news:005380:821328157d83489a": [
+     "자동차"
+    ],
+    "news:005380:51bfdc380940393b": [],
+    "news:005380:bccf929e9d77c1ad": [
+     "자동차"
+    ],
+    "news:005380:09287615ee29684d": [
+     "AI·데이터센터",
+     "자동차"
+    ],
+    "news:005380:bd1ba1bd92a14be0": [
+     "자동차"
+    ],
+    "news:005380:025a0e268eaa6794": [],
+    "news:005380:a49b9c9dd7c0e32b": [],
+    "news:005380:8c392f3cc9e99fea": [
+     "자동차"
+    ],
+    "news:005380:654ab75223aeb413": [
+     "자동차"
+    ],
+    "news:005380:412d59029a85a4aa": [
+     "자동차"
+    ],
+    "news:005380:ccaf92bf3cb7ea51": [
+     "자동차"
+    ],
+    "news:005380:9581d5321f2f5856": [
+     "AI·데이터센터",
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:bc22bd92704e21d4": [
+     "자동차"
+    ],
+    "news:005380:61159aaebd15dd2f": [
+     "자동차"
+    ],
+    "news:005380:8c987529c9ce8066": [
+     "자동차"
+    ],
+    "news:005380:1f841cc496c7ba29": [
+     "로봇"
+    ],
+    "news:005380:393bce59431dcf9f": [
+     "자동차"
+    ],
+    "news:005380:968acc50ab2b51e0": [],
+    "news:005380:b7f97843043d034c": [
+     "AI·데이터센터"
+    ],
+    "news:005380:100981b172d168ee": [],
+    "news:005380:4bfc99a1ef937fe6": [
+     "자동차"
+    ],
+    "news:005380:cb5e03841c7c4419": [],
+    "news:005380:0f0336df553a8d5e": [
+     "반도체"
+    ],
+    "news:005380:8acd8bcf5cb1699a": [
+     "자동차"
+    ],
+    "news:005380:52d58abf149e80d9": [
+     "반도체"
+    ],
+    "news:005380:3240614836467c83": [
+     "자동차"
+    ],
+    "news:005380:7cf1be86990ab901": [
+     "자동차"
+    ],
+    "news:005380:cc3088433a22e29a": [
+     "로봇"
+    ],
+    "news:005380:ca7080bd927276a9": [],
+    "news:005380:1b1a937a38c02c6e": [
+     "자동차"
+    ],
+    "news:068270:6ec1a860015434c0": [],
+    "news:068270:188de1c9ead3b202": [
+     "바이오"
+    ],
+    "news:068270:e18c57145f6d34fb": [
+     "바이오"
+    ],
+    "news:068270:5e0621f4807b7a7a": [
+     "바이오"
+    ],
+    "news:068270:2a68bd2b95a6b222": [
+     "바이오"
+    ],
+    "news:068270:2adcd1a3637ef1dc": [
+     "바이오"
+    ],
+    "news:068270:2e114b2f66a55a6d": [
+     "바이오"
+    ],
+    "news:068270:046581e5a288cf90": [
+     "바이오"
+    ],
+    "news:068270:d04d79bd2656b52c": [
+     "바이오"
+    ],
+    "news:068270:cd659e64933b9aa0": [
+     "바이오"
+    ],
+    "news:068270:cab4546c07a1f1b5": [
+     "바이오"
+    ],
+    "news:068270:c467437ad0ec69cf": [
+     "바이오"
+    ],
+    "news:068270:9a55bed2838c5e9a": [
+     "바이오"
+    ],
+    "news:068270:af942e7679df123e": [
+     "바이오"
+    ],
+    "news:068270:15517ed3cab049e4": [
+     "바이오"
+    ],
+    "news:068270:c3a32ab65998d094": [
+     "바이오"
+    ],
+    "news:068270:b51b7fd33a2f1b59": [
+     "바이오"
+    ],
+    "news:068270:32e0e3784056c101": [
+     "바이오"
+    ],
+    "news:068270:0b92809fe3319051": [],
+    "news:068270:a1024408898d8d98": [
+     "바이오"
+    ],
+    "news:068270:42c7fd0781be4fa7": [
+     "바이오"
+    ],
+    "news:068270:e27f5ebdf8650cb2": [
+     "바이오"
+    ],
+    "news:068270:7479293e3399200f": [
+     "바이오"
+    ],
+    "news:068270:2657b239d05364e0": [
+     "바이오"
+    ],
+    "news:068270:f46063c486f8d4ba": [
+     "바이오"
+    ],
+    "news:068270:c104ead0bda7393c": [
+     "바이오"
+    ],
+    "news:068270:62a0694222cf33c9": [
+     "바이오"
+    ],
+    "news:068270:9d120fd865156fc5": [
+     "바이오"
+    ],
+    "news:068270:2902175fc15bc77d": [
+     "바이오"
+    ],
+    "news:068270:cad64ecc77ba7a9f": [
+     "바이오"
+    ],
+    "news:068270:0af488a4f503faab": [],
+    "news:068270:0f7a4c130de3fade": [],
+    "news:068270:503da6e008d83805": [],
+    "news:068270:627e86c2f4346d4d": [
+     "바이오"
+    ],
+    "news:068270:375522cc65c26867": [],
+    "news:068270:e86d06635f0f6f52": [],
+    "news:068270:3b71700ce8599a83": [],
+    "news:068270:a8bcce187e24efa2": [
+     "바이오"
+    ],
+    "news:068270:f622f75f7d91f224": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:068270:bbe1c2ccae937e1d": [],
+    "news:068270:3197801e1c41a162": [
+     "바이오"
+    ],
+    "news:068270:4ccd747b5fe340bb": [
+     "바이오"
+    ],
+    "news:068270:b2fbc3359d614680": [
+     "바이오"
+    ],
+    "news:068270:2c61f311d087e024": [],
+    "news:068270:aedf30234ccd0e88": [
+     "2차전지",
+     "반도체"
+    ],
+    "news:105560:2c6906f9f507d3a5": [
+     "금융"
+    ],
+    "news:105560:451145f29d4102d4": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:b921a5a274e04d74": [
+     "금융"
+    ],
+    "news:105560:835e49aa0b0ef5c3": [
+     "금융"
+    ],
+    "news:105560:010d9825797cb9a3": [
+     "금융"
+    ],
+    "news:105560:2d9045be2bb5c6a8": [
+     "금융"
+    ],
+    "news:105560:19b973709169edfc": [
+     "금융"
+    ],
+    "news:105560:d7654f475af389bd": [
+     "금융"
+    ],
+    "news:105560:1098a16b3ac22350": [
+     "금융"
+    ],
+    "news:105560:1cbb825a8ea163f0": [
+     "금융"
+    ],
+    "news:105560:76fcec5513aaa9c7": [
+     "금융"
+    ],
+    "news:105560:2c506e34c55fbfc6": [
+     "금융"
+    ],
+    "news:105560:fdb8dc739bcf4d5d": [
+     "금융"
+    ],
+    "news:105560:a789dd4aa2fc5f3f": [
+     "금융"
+    ],
+    "news:105560:cc2b6fa3ed3b4f1d": [
+     "금융"
+    ],
+    "news:105560:1dd1df28437e7478": [
+     "금융"
+    ],
+    "news:105560:39ccebe72b312348": [
+     "금융"
+    ],
+    "news:105560:d52d6efc09916e38": [
+     "금융"
+    ],
+    "news:105560:aa7f9431a6bdb913": [
+     "금융"
+    ],
+    "news:105560:119f3af639fab4b8": [
+     "금융"
+    ],
+    "news:105560:ddf719bffaebeb3d": [
+     "금융"
+    ],
+    "news:105560:896ed04eb01fd806": [
+     "금융"
+    ],
+    "news:105560:94d309d31a1307e6": [
+     "금융"
+    ],
+    "news:105560:78a9e5551930b377": [
+     "금융"
+    ],
+    "news:105560:b3c350ea7cbc2283": [
+     "금융"
+    ],
+    "news:105560:30bc98728357e71f": [
+     "금융"
+    ],
+    "news:105560:c33b0319e988e852": [
+     "금융"
+    ],
+    "news:105560:0c6483335b0f4f4a": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:6b99236c1cb6a556": [
+     "AI·데이터센터",
+     "금융",
+     "조선"
+    ],
+    "news:105560:4d13bc7d544bcbe9": [
+     "금융"
+    ],
+    "news:105560:588f1dbb7b5cfa9a": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:105560:80fecdb3dd56947b": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:52f493f05d047358": [],
+    "news:105560:a18e830d7ff7e092": [],
+    "news:105560:acf809d3a8fba2ad": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:f8ce3e22680cf00d": [
+     "금융"
+    ],
+    "news:105560:96cc4a4030cb0844": [],
+    "news:105560:16c0ecaeb1a44884": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:c95fb0215d62aea7": [],
+    "news:105560:0730b082b11b6ab3": [
+     "AI·데이터센터"
+    ],
+    "news:105560:b993fdd1629ae4f2": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:8dd2ab0cdb2759bd": [
+     "금융"
+    ],
+    "news:105560:4683e1fe7c5751da": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:c708624abba5e22f": [
+     "금융"
+    ],
+    "news:105560:9054f6c2cf9492ff": [
+     "금융"
+    ],
+    "news:005490:d54a54874f67b898": [],
+    "news:005490:ec3437e38e97c7a2": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:005490:b6f4c17ff4f5c3c2": [],
+    "news:005490:9292f0b92afc7539": [
+     "철강·소재"
+    ],
+    "news:005490:645ee35e687b210f": [],
+    "news:005490:e986d9ea9e0a5231": [],
+    "news:005490:6ce0450c58579a19": [],
+    "news:005490:26f57bd918a53893": [],
+    "news:005490:52a45e3cfd8bc974": [
+     "2차전지"
+    ],
+    "news:005490:5c2df0bd261e3e86": [
+     "철강·소재"
+    ],
+    "news:005490:fdbad098e0fcd42b": [],
+    "news:005490:8147bcd2ddda2d35": [
+     "반도체"
+    ],
+    "news:005490:f2c928c0dcc9030f": [
+     "에너지"
+    ],
+    "news:005490:adc0d620dc357b81": [],
+    "news:005490:62fc38d7b55002a8": [
+     "철강·소재"
+    ],
+    "news:005490:cd4d71122ff124ef": [
+     "철강·소재"
+    ],
+    "news:005490:413b5ae42f2ff301": [
+     "철강·소재"
+    ],
+    "news:005490:dcfee671a69cc021": [],
+    "news:012450:501e8b7f108a9dc8": [],
+    "news:012450:664727a1d43a609c": [],
+    "news:012450:05a0f1296eadfa01": [
+     "방산"
+    ],
+    "news:012450:ff3f8ee9caf49fb8": [
+     "우주항공"
+    ],
+    "news:012450:83d572a9e3d84999": [],
+    "news:012450:349572898c545984": [
+     "방산"
+    ],
+    "news:012450:206811fe17796c44": [],
+    "news:012450:84e55e40f9da547d": [
+     "방산"
+    ],
+    "news:012450:a968e1e5985e3b53": [
+     "방산"
+    ],
+    "news:012450:a57da539a4a612a4": [],
+    "news:012450:c99466559773b1d9": [
+     "방산"
+    ],
+    "news:012450:574981d499fc74d7": [],
+    "news:012450:486e1d44b8b78224": [],
+    "news:012450:8b6e1a55c551e83b": [],
+    "news:012450:143583807ec39d0f": [],
+    "news:012450:bbb0f0f2bc4fe93d": [],
+    "news:012450:8acab69e145fc1a0": [
+     "방산",
+     "우주항공"
+    ],
+    "news:012450:90652ec645886d72": [
+     "우주항공"
+    ],
+    "news:012450:9bd6cb0e3362f781": [],
+    "news:012450:b041eb93b83c4b1b": [
+     "에너지"
+    ],
+    "news:012450:e2ed1b2838289f85": [
+     "방산"
+    ],
+    "news:012450:3ff22f6dd8ded7c9": [],
+    "news:012450:0555eb63d1a098d9": [],
+    "news:012450:0511040e43e26ed0": [],
+    "news:012450:4d832b4a22e8b472": [
+     "방산",
+     "자동차"
+    ],
+    "news:012450:a6a06be93103a207": [],
+    "news:012450:5cda1d18ee83aec7": [
+     "금융",
+     "바이오"
+    ],
+    "news:012450:b874369957e15c64": [],
+    "news:012450:450f6403c29077f1": [
+     "반도체"
+    ],
+    "news:012450:7f72225e651d2c5c": [],
+    "news:012450:6ababa8df91af708": [
+     "금융"
+    ],
+    "news:012450:7c2e701545147a0d": [],
+    "news:012450:85b5509ee753dba5": [],
+    "news:012450:e8be480e3f6f8c29": [
+     "방산"
+    ],
+    "news:012450:8ab43b3742cc7164": [
+     "우주항공"
+    ],
+    "news:012450:7b384e372d8303b4": [
+     "AI·데이터센터",
+     "방산"
+    ],
+    "news:012450:444a41d5ae2371ef": [],
+    "news:012450:234311769993afa5": [],
+    "news:012450:c6f7e1ee1c7c65d7": [],
+    "news:329180:3b7b7f1f18f1cff4": [],
+    "news:329180:187220331da05a0b": [],
+    "news:329180:4283085eee208084": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:5679fabbb1163c1e": [
+     "조선"
+    ],
+    "news:329180:6271a3d514047ad3": [
+     "조선"
+    ],
+    "news:329180:90d31694801b1e2f": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:29d1d86d9e7f0879": [],
+    "news:329180:a4bccb3ee972335f": [
+     "조선"
+    ],
+    "news:329180:b2e8b172fc52c349": [
+     "조선"
+    ],
+    "news:329180:707562145692f74d": [
+     "조선"
+    ],
+    "news:329180:c14b9b11d2a93417": [
+     "조선"
+    ],
+    "news:329180:258ba01acf90f8af": [
+     "조선"
+    ],
+    "news:329180:886846aebeb3aac8": [
+     "방산"
+    ],
+    "news:329180:f0b254740342a781": [],
+    "news:329180:87eb91f00c55dd04": [
+     "조선"
+    ],
+    "news:329180:383f60b967685a61": [
+     "조선"
+    ],
+    "news:329180:d8346b26222d2b9a": [],
+    "news:329180:2221b87aed97f20a": [],
+    "news:329180:94ba8cdbdd077d93": [],
+    "news:329180:4c611f70237209e9": [
+     "조선"
+    ],
+    "news:329180:ba1969b50726017a": [
+     "조선"
+    ],
+    "news:329180:8ac04724a313790b": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:8359f6f4eee5022a": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:9bea407285c395e9": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cf4cd8f3e74fd7b9": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:494e352d5e2f002c": [],
+    "news:329180:ade401339317af0c": [
+     "조선"
+    ],
+    "news:329180:05fa0057b163c133": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:8f289cfe3d2501ad": [
+     "조선"
+    ],
+    "news:329180:02dfe1978a63c7e9": [],
+    "news:329180:8710fb4502a7ff09": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:87941b9872cc8382": [
+     "자동차"
+    ],
+    "news:329180:b6d2ee359f1c5b12": [],
+    "news:329180:98a1d902ce5da72b": [],
+    "news:329180:6403892d8356662e": [],
+    "news:329180:77ce4c9be4846684": [
+     "금융"
+    ],
+    "news:329180:b9b0ef3517248ad0": [
+     "자동차"
+    ],
+    "news:329180:8a63a1248be1ae4b": [],
+    "news:329180:ac1930a44953f09e": [],
+    "news:329180:9ee7978f62dae665": [
+     "조선"
+    ],
+    "news:329180:0b82775bfa3f70bb": [
+     "조선"
+    ],
+    "news:329180:96541f2dd99b738c": [
+     "금융"
+    ],
+    "news:329180:1ee86014bfaa83e1": [],
+    "news:329180:cd9c70a3f0975d01": [
+     "조선"
+    ],
+    "news:329180:538e83e5ec4abdf6": [],
+    "news:005930:b790676d97ccebf6": [
+     "AI·데이터센터"
+    ],
+    "news:005930:9cdf96caf8ec679f": [
+     "에너지"
+    ],
+    "news:005930:9d49f554cd6b5287": [
+     "반도체"
+    ],
+    "news:005930:73486f3d62484c73": [],
+    "news:005930:029452b86ee3a58a": [],
+    "news:005930:16000fde89e4d06d": [],
+    "news:005930:aea3663512c47eae": [
+     "반도체"
+    ],
+    "news:005930:96d2e0b46c7f0c0d": [],
+    "news:005930:9c43f6d256699368": [
+     "AI·데이터센터"
+    ],
+    "news:005930:7e7ec10f5eb87c3b": [],
+    "news:005930:0a2b5db86f453a96": [],
+    "news:005930:16842badf441e332": [],
+    "news:005930:160e90f7c0b9cb9d": [
+     "반도체"
+    ],
+    "news:005930:89100bfb83be9f85": [
+     "AI·데이터센터"
+    ],
+    "news:005930:3ea3253457e13bb3": [],
+    "news:005930:618bce26814677c5": [],
+    "news:005930:6766d166b90abff0": [],
+    "news:005930:fc8c47604d63f0e4": [],
+    "news:005930:2dda83d20eb3abdd": [],
+    "news:005930:9162a2691358f4b7": [],
+    "news:005930:a17f0fec96552330": [
+     "AI·데이터센터"
+    ],
+    "news:005930:75b77250e2252754": [
+     "AI·데이터센터"
+    ],
+    "news:005930:d10a13c1fcea116f": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:005930:77cc5ac5d50dd360": [],
+    "news:005930:c4e350b9019d7cd3": [
+     "AI·데이터센터"
+    ],
+    "news:005930:4f47b699b6ec2f9e": [
+     "AI·데이터센터"
+    ],
+    "news:005930:278e64d26837937f": [
+     "AI·데이터센터"
+    ],
+    "news:005930:551a90d6408b22a7": [
+     "반도체"
+    ],
+    "news:005930:6cb1694a4d2a4e00": [],
+    "news:005930:5026ba1b1f85e237": [],
+    "news:005930:83cd00c8d9284980": [],
+    "news:005930:95749f747ab97839": [
+     "반도체"
+    ],
+    "news:005930:03a492f1a1f3a620": [],
+    "news:005930:a4819b5e8586911b": [
+     "반도체"
+    ],
+    "news:005930:7eed7ebb491e6d53": [],
+    "news:005930:accd03430e0b9083": [],
+    "news:005930:7f92ec8998d3a0ec": [
+     "AI·데이터센터"
+    ],
+    "news:005930:9bdfc8cda27306e8": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:5f03ab8dd13a479b": [
+     "반도체"
+    ],
+    "news:005930:99e85ff68239331b": [
+     "반도체"
+    ],
+    "news:005930:ed280735b38aa2bd": [
+     "반도체"
+    ],
+    "news:005930:12cd3f59eab941ee": [],
+    "news:005930:849bd5c82c35d8dc": [
+     "AI·데이터센터"
+    ],
+    "news:005930:e8247b1287c55994": [
+     "AI·데이터센터"
+    ],
+    "news:005930:a311704c4ef97361": [
+     "자동차"
+    ],
+    "news:000660:42f0d3fd2804fae5": [
+     "반도체"
+    ],
+    "news:000660:bb5851cf5b94927e": [
+     "반도체"
+    ],
+    "news:000660:9220fb4982b70db7": [
+     "반도체"
+    ],
+    "news:000660:efc10ce1b435a32a": [
+     "반도체"
+    ],
+    "news:000660:c8895173644fd315": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:18561579c7301378": [
+     "반도체"
+    ],
+    "news:000660:5442b90fb83612d1": [
+     "반도체"
+    ],
+    "news:000660:94e701ec5a20505c": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:b4ce4a13b2aa7ccc": [
+     "반도체"
+    ],
+    "news:000660:e4e197862e77fe5e": [
+     "반도체"
+    ],
+    "news:000660:b44b1eece5982a3b": [
+     "반도체"
+    ],
+    "news:000660:6c5e5f42a6190bd7": [
+     "반도체"
+    ],
+    "news:000660:2b68ca9b0fa1abe4": [
+     "반도체"
+    ],
+    "news:000660:b5e9522b25cfd477": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:08e6d426f40c92ba": [
+     "반도체"
+    ],
+    "news:000660:d6b4c07bfa18bea1": [
+     "반도체"
+    ],
+    "news:000660:f58930b00d967c43": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:243394bd7114d461": [
+     "반도체"
+    ],
+    "news:000660:cbafd98067328197": [
+     "반도체"
+    ],
+    "news:000660:44562f8496cda5ff": [
+     "반도체"
+    ],
+    "news:000660:1253cbb4b02cd52a": [
+     "반도체"
+    ],
+    "news:000660:91174f5d0ba8b3eb": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:63dadb6ce43e80df": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:21010e665e9f0264": [
+     "반도체"
+    ],
+    "news:000660:2461a7f1e8032e92": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:bd30a0827245bfde": [
+     "반도체"
+    ],
+    "news:000660:6f1810fbb6cd5eb4": [
+     "반도체"
+    ],
+    "news:000660:5d0230300b1fc37f": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:44659a3c73f090cb": [
+     "반도체"
+    ],
+    "news:000660:cb77d5c8e5c7eabb": [
+     "반도체"
+    ],
+    "news:000660:49ce239ba9b1befd": [
+     "반도체"
+    ],
+    "news:000660:b0163dbd1ff184f0": [],
+    "news:000660:0ab508d31c3cd215": [],
+    "news:000660:8f0986567eb7d161": [],
+    "news:000660:3e86966ad352bf4b": [
+     "반도체"
+    ],
+    "news:000660:3151bd295230aada": [
+     "금융"
+    ],
+    "news:000660:1a676c88457468cc": [
+     "반도체"
+    ],
+    "news:000660:a985ec1117b859db": [],
+    "news:000660:f67b41e3cc4a4b86": [
+     "반도체"
+    ],
+    "news:000660:7b849124b5cb9d1e": [],
+    "news:000660:757fc90458507a09": [
+     "자동차"
+    ],
+    "news:000660:73ca8ca5d5689ea6": [
+     "반도체"
+    ],
+    "news:000660:44cbe369f8e92673": [
+     "반도체"
+    ],
+    "news:000660:f71e9c9a13aae5f2": [],
+    "news:000660:bc1e8ef293a07bc6": [],
+    "news:373220:adccd00032b5d3ff": [
+     "자동차"
+    ],
+    "news:373220:86a4602e7a55f5c9": [
+     "AI·데이터센터"
+    ],
+    "news:373220:7811831d35f2b44d": [],
+    "news:373220:a165529cd9678f11": [],
+    "news:373220:8a18aa01e9ca70cf": [],
+    "news:373220:b453163c205c3a47": [],
+    "news:373220:1d8e18d5de6ad93f": [],
+    "news:373220:de0befcb59aa849b": [
+     "AI·데이터센터"
+    ],
+    "news:373220:fd8b94eec12260f7": [],
+    "news:373220:177e34b2cc6831ad": [
+     "2차전지"
+    ],
+    "news:373220:2ce587cf26432617": [],
+    "news:373220:2898ca1cf6ed8835": [],
+    "news:373220:c5a02b14c08cf6f4": [],
+    "news:373220:c42b96ac9dc4b9aa": [
+     "반도체"
+    ],
+    "news:373220:cb72cc0454724452": [
+     "2차전지"
+    ],
+    "news:207940:bbc223cc410f2c88": [],
+    "news:207940:e12f265407a5bec3": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:207940:4dfd3cb5099ffa30": [],
+    "news:207940:91831219afce5224": [],
+    "news:207940:e0a0e9ad04567093": [],
+    "news:207940:0197793517f56cfd": [],
+    "news:207940:23d3602f956108a9": [],
+    "news:207940:e41f53b53fb84ecb": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:207940:14b136076b5b250d": [],
+    "news:207940:d8c13b53e196b847": [
+     "바이오"
+    ],
+    "news:207940:5e2b14367e2a4fa4": [],
+    "news:207940:8a65d27f80a95e1c": [],
+    "news:207940:413dd18f02155c5a": [],
+    "news:207940:f44f9648b27da200": [],
+    "news:207940:389cd51f94fafc10": [],
+    "news:005380:54cd8a6eb297b4b0": [],
+    "news:005380:95ec1915b76319da": [
+     "우주항공"
+    ],
+    "news:005380:c7b70076795fd090": [
+     "자동차"
+    ],
+    "news:005380:414760a2560da8fc": [
+     "자동차"
+    ],
+    "news:005380:8152e83c65322bd2": [
+     "자동차"
+    ],
+    "news:005380:c5fa95c537c45ab4": [
+     "자동차"
+    ],
+    "news:005380:07f2048f5291db73": [
+     "자동차"
+    ],
+    "news:005380:b5b58518537d8e6e": [
+     "자동차"
+    ],
+    "news:005380:bce66938292a3827": [
+     "자동차"
+    ],
+    "news:005380:3b1a3aa2232b9e46": [
+     "자동차"
+    ],
+    "news:005380:167edb410ded9273": [
+     "자동차"
+    ],
+    "news:005380:c7e4af07046389a8": [
+     "자동차"
+    ],
+    "news:005380:4f54612c6d78c1a8": [
+     "자동차"
+    ],
+    "news:005380:52b57fe288826677": [
+     "자동차"
+    ],
+    "news:005380:c5fe6654c1b98d3e": [
+     "자동차"
+    ],
+    "news:005380:7fd98411d504c654": [
+     "자동차"
+    ],
+    "news:005380:3b3d8556d323af03": [
+     "자동차"
+    ],
+    "news:005380:da25d8597dcc7ff1": [
+     "자동차"
+    ],
+    "news:005380:f98e2dc540184afa": [
+     "자동차"
+    ],
+    "news:005380:528de976dda6bcbd": [
+     "자동차"
+    ],
+    "news:005380:494a120af66c7d9d": [
+     "자동차"
+    ],
+    "news:005380:dc869284538be12f": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:bc2bdc24e9cfc9c3": [
+     "자동차"
+    ],
+    "news:005380:78f95c86061b2a2b": [
+     "자동차"
+    ],
+    "news:005380:94fe86ea093046b0": [
+     "자동차"
+    ],
+    "news:005380:e1c450fd861ea0e8": [
+     "자동차"
+    ],
+    "news:005380:cfc87beca67bd2fb": [
+     "자동차"
+    ],
+    "news:005380:e68931e4be1b3d1e": [
+     "자동차"
+    ],
+    "news:005380:906ba93900400855": [
+     "자동차"
+    ],
+    "news:005380:374b94f15122b0d5": [
+     "자동차"
+    ],
+    "news:005380:020318c4f93259bd": [
+     "2차전지",
+     "자동차"
+    ],
+    "news:005380:ccf1720605a8ccb2": [
+     "금융"
+    ],
+    "news:005380:a5f41d9f228c2780": [
+     "자동차"
+    ],
+    "news:005380:9d660bf78ba8f7df": [],
+    "news:005380:192d0129d425e75c": [
+     "자동차"
+    ],
+    "news:005380:a4d7bcd2e79c3ba9": [
+     "자동차"
+    ],
+    "news:005380:0eb897005eb4fd91": [],
+    "news:005380:19cb86cf5af3f0d2": [
+     "자동차"
+    ],
+    "news:005380:159f520a1c2e16f2": [],
+    "news:005380:69dc14b0a17f3a13": [
+     "자동차"
+    ],
+    "news:005380:68eb5178fc819b6b": [],
+    "news:005380:a5ff3263acfc3d37": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:005380:8cd11625fdb7d93a": [
+     "2차전지",
+     "자동차"
+    ],
+    "news:005380:c13e623fbe204c92": [],
+    "news:005380:8349f4f74b66a26a": [],
+    "news:068270:cd184875bfe47b7a": [
+     "바이오"
+    ],
+    "news:068270:1d47678b8c152122": [
+     "바이오"
+    ],
+    "news:068270:bbad34b540fb54b5": [
+     "바이오"
+    ],
+    "news:068270:eed8b422f184b5c9": [
+     "바이오"
+    ],
+    "news:068270:71af3d6ed9dc1d92": [
+     "바이오"
+    ],
+    "news:068270:fb72755da5fd0ef1": [
+     "바이오"
+    ],
+    "news:068270:a5eb9e8bd8a73484": [
+     "바이오"
+    ],
+    "news:068270:ecb91a1e41c96bcf": [
+     "바이오"
+    ],
+    "news:068270:73fd98442d52a260": [
+     "바이오"
+    ],
+    "news:068270:a91d9fa38873c6fc": [
+     "바이오"
+    ],
+    "news:068270:66b778f2f8c511db": [
+     "바이오"
+    ],
+    "news:068270:7b305b46228d4765": [
+     "바이오"
+    ],
+    "news:068270:95108a3f5f54f25c": [
+     "바이오"
+    ],
+    "news:068270:644d0a07f4a0d15f": [
+     "바이오"
+    ],
+    "news:068270:f0fbdb649629e7d9": [
+     "바이오"
+    ],
+    "news:068270:42585c944e7aee32": [
+     "바이오"
+    ],
+    "news:068270:def95f9e0de17b09": [
+     "바이오"
+    ],
+    "news:068270:38c4f521eeb65bb4": [
+     "바이오"
+    ],
+    "news:068270:52ca62c262e587e3": [
+     "바이오"
+    ],
+    "news:068270:c751f7377f8e7aed": [
+     "바이오"
+    ],
+    "news:068270:dcfeb83551976d98": [
+     "바이오"
+    ],
+    "news:068270:855d9df8ffc78c4b": [
+     "바이오"
+    ],
+    "news:068270:9d790a05ea87a40d": [
+     "바이오"
+    ],
+    "news:068270:4fc96e03d46ab2c1": [
+     "바이오"
+    ],
+    "news:068270:e2a11d5e3abffe8b": [
+     "바이오"
+    ],
+    "news:068270:261ccb0f78537566": [
+     "바이오"
+    ],
+    "news:068270:70b1c5a16339d3ad": [
+     "바이오"
+    ],
+    "news:068270:d1afba35b2deaa9d": [
+     "바이오"
+    ],
+    "news:068270:b48479ed0b720ca1": [
+     "바이오"
+    ],
+    "news:068270:150bb29e9cd53346": [
+     "바이오"
+    ],
+    "news:068270:fd8b826224847bd4": [
+     "반도체"
+    ],
+    "news:068270:91f2ab91413cdfaa": [
+     "AI·데이터센터"
+    ],
+    "news:068270:213cc187f23cde41": [
+     "바이오"
+    ],
+    "news:068270:7259fa66176a46b0": [],
+    "news:068270:3399e63bdcd8c5d6": [],
+    "news:068270:a0b1471c164d45b6": [
+     "바이오"
+    ],
+    "news:068270:ae064be4fef7b60b": [],
+    "news:068270:a756e55ab5de72de": [],
+    "news:068270:8176bb812a9be523": [
+     "바이오"
+    ],
+    "news:068270:95e6847701047b42": [],
+    "news:068270:6c1967c90580d557": [
+     "금융"
+    ],
+    "news:068270:ffb45efccf5e615e": [],
+    "news:068270:3a71237e3b6a84de": [],
+    "news:068270:a1e414b74225144e": [],
+    "news:068270:56ab6708a3860825": [],
+    "news:105560:fe00f89cfbebe6a0": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:0a6fb5b6abb69c27": [
+     "금융"
+    ],
+    "news:105560:18cde8e913db6751": [
+     "금융"
+    ],
+    "news:105560:d3d210931b7c8d75": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:bb7afe9141bd3dcf": [
+     "금융"
+    ],
+    "news:105560:cd88f578a0e5a02a": [
+     "금융"
+    ],
+    "news:105560:0e966f9e0f95bc45": [
+     "금융"
+    ],
+    "news:105560:d25da1e433db71df": [
+     "금융"
+    ],
+    "news:105560:14502adbc647d059": [
+     "금융"
+    ],
+    "news:105560:6ebb6e4fa742764d": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:8029ee9dc2fc8fb7": [
+     "금융"
+    ],
+    "news:105560:2481c4d90a9b9742": [
+     "금융"
+    ],
+    "news:105560:3edf5c137f9fe37a": [
+     "금융"
+    ],
+    "news:105560:845c5429fabf3dfe": [
+     "금융"
+    ],
+    "news:105560:3ed6bc85c437f2bf": [
+     "금융"
+    ],
+    "news:105560:01c0d013b7f2560e": [
+     "금융"
+    ],
+    "news:105560:77dfbb9070c276f1": [
+     "금융"
+    ],
+    "news:105560:9bfb1d23ed297e87": [
+     "금융"
+    ],
+    "news:105560:ba3d35b27a423c2a": [
+     "금융"
+    ],
+    "news:105560:48cc3ef31782714e": [
+     "금융"
+    ],
+    "news:105560:cfd7cd518cbdf04a": [
+     "금융"
+    ],
+    "news:105560:d97526ff2fe917c6": [
+     "금융"
+    ],
+    "news:105560:90f814619fbe687d": [
+     "AI·데이터센터",
+     "금융",
+     "반도체"
+    ],
+    "news:105560:1e7bc80a09b71b94": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:1a9e9e677a1883b2": [
+     "금융"
+    ],
+    "news:105560:0170b1e2d1700c69": [
+     "금융"
+    ],
+    "news:105560:8bf3a62c190f0b10": [
+     "금융"
+    ],
+    "news:105560:84d6b7346d445b68": [
+     "금융"
+    ],
+    "news:105560:40486268d24f1e27": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:2a8b34d12efa2a16": [
+     "금융"
+    ],
+    "news:105560:069c45ee1faa4128": [],
+    "news:105560:168243ef7b46df3f": [
+     "금융"
+    ],
+    "news:105560:4a5c6086da3e6f46": [
+     "AI·데이터센터"
+    ],
+    "news:105560:12009cfb78c9f595": [],
+    "news:105560:2e40f5f0ca9ac933": [
+     "금융"
+    ],
+    "news:105560:ecb930de8fd8bf91": [
+     "금융"
+    ],
+    "news:105560:ad93a49eb9284464": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:35b7024fdc7c326c": [
+     "금융"
+    ],
+    "news:105560:013e77ccdf7605a2": [
+     "금융"
+    ],
+    "news:105560:e82c05487b872c30": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:40e1b09e98366370": [],
+    "news:105560:cb9e199e515990fd": [
+     "금융"
+    ],
+    "news:105560:618c95634291959b": [
+     "금융"
+    ],
+    "news:105560:91d252c6b9cdee16": [],
+    "news:105560:2d7f15b2610aef77": [
+     "금융"
+    ],
+    "news:005490:206a223a4ec3b5df": [],
+    "news:005490:024e50120d26cc8b": [],
+    "news:005490:d5b34b4d8829b5de": [],
+    "news:005490:3b367e8a8182a757": [],
+    "news:005490:1567d203ee11d259": [
+     "철강·소재"
+    ],
+    "news:005490:8669bd42027c6084": [
+     "철강·소재"
+    ],
+    "news:005490:f25a5636361e13e5": [
+     "AI·데이터센터"
+    ],
+    "news:005490:2a5247c7f6fbd2ce": [],
+    "news:005490:4ce34fce369213e6": [],
+    "news:005490:2b9ab3da9fb32668": [],
+    "news:005490:e674924c61f8d00a": [],
+    "news:005490:01c0a275a2498d62": [
+     "철강·소재"
+    ],
+    "news:005490:07b8be5debac91ce": [
+     "반도체"
+    ],
+    "news:005490:c19949f440e44fb7": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:005490:d550936f9f9f27ba": [],
+    "news:012450:dec94f783e11d249": [],
+    "news:012450:e2da37fd2c7ce7bf": [],
+    "news:012450:e5885a805919a0cf": [],
+    "news:012450:376969e2d72b9a82": [
+     "방산"
+    ],
+    "news:012450:0ef5108d52bf464a": [],
+    "news:012450:3391b11ff50d26d8": [
+     "방산"
+    ],
+    "news:012450:69061494ed6b2cb0": [
+     "우주항공"
+    ],
+    "news:012450:12110717e5cf790f": [],
+    "news:012450:b07ca1ca47d35163": [],
+    "news:012450:d083f7dfe98f626b": [
+     "우주항공"
+    ],
+    "news:012450:9233bfd2312997d3": [],
+    "news:012450:d164c3c12f4abc80": [],
+    "news:012450:518d737547a7dcfb": [
+     "반도체"
+    ],
+    "news:012450:b33ae367c584de79": [
+     "방산"
+    ],
+    "news:012450:bb3f2aa89b14d115": [],
+    "news:329180:81f75e81212a4b79": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cfa06af374e6c2cf": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:90efffcf6cde3c21": [
+     "조선"
+    ],
+    "news:329180:26fba63cd693b9ca": [],
+    "news:329180:06c39af9d91ea200": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cfe756066e4d1bc2": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:1ce21bd554f3fc0e": [
+     "조선"
+    ],
+    "news:329180:ac97d9f3d2e1d37c": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:2453b9d000d32494": [],
+    "news:329180:a40d93160dabb1fa": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:842072751b5e24ff": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:682a5848cc5284bd": [],
+    "news:329180:06464f8c4b540b5a": [
+     "조선"
+    ],
+    "news:329180:382d2078fafd74bf": [],
+    "news:329180:bc387dcb01c56912": [
+     "조선"
+    ],
+    "news:329180:4122c45222920fc4": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:daeb9fb9ab83ed6c": [],
+    "news:329180:0b034f49988069db": [
+     "조선"
+    ],
+    "news:329180:655de34e8f16b202": [],
+    "news:329180:a6762e6ab8a9bd54": [],
+    "news:329180:df7298d165b4d218": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:e9d97be8ae7b5506": [],
+    "news:329180:e5208589e05ba10f": [
+     "방산"
+    ],
+    "news:329180:227e79ac2e46caf7": [
+     "조선"
+    ],
+    "news:329180:59ef016c00534920": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:bf88939cf6e35c42": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:3ffceb3c25dccd74": [
+     "조선"
+    ],
+    "news:329180:0fa5526fa4be413b": [
+     "조선"
+    ],
+    "news:329180:a37b9e9dce78bddf": [],
+    "news:329180:14cbfc48ffa15137": [],
+    "news:329180:0d5b82b1dc5182ef": [],
+    "news:329180:a7cc09d4e11b9622": [],
+    "news:329180:1700c0bb20226657": [
+     "금융"
+    ],
+    "news:329180:c416f8de7a9ae028": [
+     "에너지"
+    ],
+    "news:329180:d562bde0dca2c0da": [],
+    "news:329180:54e39bdca1f14855": [
+     "AI·데이터센터"
+    ],
+    "news:329180:5c8d9759300999fa": [
+     "조선"
+    ],
+    "news:329180:6166b0df69b0171c": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:329180:f730a93bbba40ea9": [],
+    "news:329180:b00bce219b138514": [],
+    "news:329180:c0f464a3b188e179": [
+     "방산"
+    ],
+    "news:329180:762fa8f5e4d997c6": [],
+    "news:329180:86f0da9e660799c2": [
+     "자동차"
+    ],
+    "news:329180:5cf835dff9351bcd": [],
+    "news:329180:ebb10950d28ca485": [
+     "반도체"
+    ]
+   }
+  },
+  {
+   "kind": "ngram+words",
+   "chosen": {
+    "design": {
+     "kind": "ngram+words",
+     "threshold": 0.15,
+     "unsure_from": null
+    },
+    "upper": {
+     "hit": 315,
+     "missed": 27,
+     "wrong": 27,
+     "precision": 0.9210526315789473,
+     "recall": 0.9210526315789473,
+     "f1": 0.9210526315789473
+    },
+    "by_answers": {
+     "3": {
+      "hit": 173,
+      "missed": 10,
+      "wrong": 18,
+      "precision": 0.9057591623036649,
+      "recall": 0.9453551912568307,
+      "f1": 0.9251336898395723
+     },
+     "4": {
+      "hit": 142,
+      "missed": 17,
+      "wrong": 9,
+      "precision": 0.9403973509933775,
+      "recall": 0.8930817610062893,
+      "f1": 0.9161290322580645
+     }
+    },
+    "handed_over": 0
+   },
+   "passes_gate": true,
+   "cross_checks": [
+    {
+     "chosen_on": 3,
+     "checked_on": 4,
+     "design": {
+      "kind": "ngram+words",
+      "threshold": 0.15,
+      "unsure_from": null
+     },
+     "upper": {
+      "hit": 142,
+      "missed": 17,
+      "wrong": 9,
+      "precision": 0.9403973509933775,
+      "recall": 0.8930817610062893,
+      "f1": 0.9161290322580645
+     },
+     "holds": false
+    },
+    {
+     "chosen_on": 4,
+     "checked_on": 3,
+     "design": {
+      "kind": "ngram+words",
+      "threshold": 0.1,
+      "unsure_from": null
+     },
+     "upper": {
+      "hit": 176,
+      "missed": 7,
+      "wrong": 28,
+      "precision": 0.8627450980392157,
+      "recall": 0.9617486338797814,
+      "f1": 0.9095607235142119
+     },
+     "holds": true
+    }
+   ],
+   "opens_gate": false,
+   "tags": {
+    "news:005930:6077a55324447c0a": [
+     "반도체"
+    ],
+    "news:005930:21ef7ded528a64ec": [],
+    "news:005930:3d41a267d105e307": [
+     "반도체"
+    ],
+    "news:005930:9dc9896df137b663": [],
+    "news:005930:71ea4b691084ac7b": [
+     "로봇"
+    ],
+    "news:005930:e005a96fa3f9a9fe": [],
+    "news:005930:3185a7041625267e": [],
+    "news:005930:015497ef340b6d0a": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:154577c06f4471df": [],
+    "news:005930:b1044fb91c7dce94": [],
+    "news:005930:21dd2c17ce0790f4": [],
+    "news:005930:bbe4b9bdc24bbb39": [],
+    "news:005930:721e5e0609b3afbf": [],
+    "news:005930:7b0eb82f5244dad4": [],
+    "news:005930:1dcc7ff16bb56121": [],
+    "news:005930:355d06ac8cc56d93": [],
+    "news:005930:73136ab1a6a0c032": [],
+    "news:005930:662414c8e932ffc5": [],
+    "news:005930:28b65ac09f5c8689": [
+     "반도체"
+    ],
+    "news:005930:50a3fc844feb5dc7": [],
+    "news:005930:58d8a140230bd761": [],
+    "news:005930:09f3a13437db4d5e": [
+     "반도체"
+    ],
+    "news:005930:361321b10d00481a": [
+     "반도체"
+    ],
+    "news:005930:d7ad307636f113b0": [],
+    "news:005930:dfb37b50a4f00362": [],
+    "news:005930:b4904e5f983b346e": [
+     "반도체"
+    ],
+    "news:005930:039021a882d97f44": [],
+    "news:005930:7e8e9a5e8dc74655": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:005930:d7c84b45cb1edbc9": [],
+    "news:005930:29f6bbf0c7cd2828": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:6a95cd945208e127": [
+     "금융"
+    ],
+    "news:005930:69ba81a0e7cd956b": [],
+    "news:005930:c00d551c6d88382a": [
+     "반도체"
+    ],
+    "news:005930:6a41b6307fb659d7": [
+     "AI·데이터센터"
+    ],
+    "news:005930:7b374be4ff7c4c35": [],
+    "news:005930:ec2cd1a509e7ef62": [
+     "AI·데이터센터"
+    ],
+    "news:005930:d435b09f20c4ed56": [
+     "반도체"
+    ],
+    "news:005930:63cfdca5ca2e245f": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:34ff2d80a73e6e07": [
+     "반도체"
+    ],
+    "news:005930:b1981a48340abd24": [
+     "반도체"
+    ],
+    "news:005930:59c2c70285005b18": [],
+    "news:005930:4e651a69edc193c5": [
+     "로봇"
+    ],
+    "news:005930:beeee79813cb0558": [],
+    "news:005930:1c61a725a7b7159c": [
+     "반도체"
+    ],
+    "news:005930:611b020e722065f0": [
+     "AI·데이터센터"
+    ],
+    "news:000660:286d26a3ce9dfebf": [
+     "반도체"
+    ],
+    "news:000660:3da4238bc915828d": [
+     "반도체"
+    ],
+    "news:000660:d07cb717258eb5c7": [
+     "반도체"
+    ],
+    "news:000660:0d61436a56f9a894": [
+     "반도체"
+    ],
+    "news:000660:8eee9c4620f6078e": [],
+    "news:000660:2ffd0bbf889ac0a1": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:fb7e6799d750fa03": [
+     "반도체"
+    ],
+    "news:000660:582eab6868734fd1": [],
+    "news:000660:8c82209b39b9036c": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:131d62000d94c819": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:a760676c550c7687": [
+     "반도체"
+    ],
+    "news:000660:7f3ab19e517c8b42": [
+     "반도체"
+    ],
+    "news:000660:bddbd81afd162dc1": [
+     "반도체"
+    ],
+    "news:000660:b37fd6463422655b": [
+     "반도체"
+    ],
+    "news:000660:950efb7313625ba6": [
+     "반도체"
+    ],
+    "news:000660:e2720b8c30f1307f": [
+     "반도체"
+    ],
+    "news:000660:59a8db21ce906362": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:d7d0344779bb2cc8": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:c2916db29537a644": [
+     "반도체"
+    ],
+    "news:000660:68f214fe11c29ee6": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:0d5ccaaac6dd2c5e": [
+     "반도체"
+    ],
+    "news:000660:aa6db12a7229623b": [],
+    "news:000660:ee5ca0b893b1ee25": [
+     "반도체"
+    ],
+    "news:000660:409d8103f2cc7e8d": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:30bdf8cb3d2c4508": [
+     "반도체"
+    ],
+    "news:000660:17161a50b06cab3a": [
+     "반도체"
+    ],
+    "news:000660:5d4cd5247d9ef29e": [
+     "반도체"
+    ],
+    "news:000660:166f46929cb17025": [],
+    "news:000660:8ad14f448c3e5edd": [
+     "반도체"
+    ],
+    "news:000660:561d3e935a6e052b": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:f88b1fcb359a9d4e": [],
+    "news:000660:229d66d602fbbdbe": [
+     "반도체"
+    ],
+    "news:000660:0496ea6747d3de34": [],
+    "news:000660:7f978f7e0a4ff6c5": [
+     "반도체"
+    ],
+    "news:000660:ed487f877abaef6e": [
+     "반도체"
+    ],
+    "news:000660:f740a9bccaea6fb5": [
+     "반도체"
+    ],
+    "news:000660:69c7320f5c09fb5a": [],
+    "news:000660:78b033f5c0f78b5c": [
+     "반도체"
+    ],
+    "news:000660:acbcfe8bdde6fcac": [
+     "반도체"
+    ],
+    "news:000660:eedf8779d7777cb0": [],
+    "news:000660:66162a7e95ca6cf6": [],
+    "news:000660:860f3bb228da168a": [
+     "반도체"
+    ],
+    "news:000660:9125c1aa7a95f5d1": [],
+    "news:000660:6271099368c99ada": [
+     "반도체"
+    ],
+    "news:000660:9e6286caf55dbf34": [],
+    "news:373220:1d652cfd322e73e4": [
+     "에너지"
+    ],
+    "news:373220:cafe473f5a0145b7": [
+     "에너지"
+    ],
+    "news:373220:014b8b537cabced0": [
+     "에너지"
+    ],
+    "news:373220:a5a27779fe91c57b": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:373220:b53ef8ec9e25e687": [
+     "2차전지",
+     "우주항공"
+    ],
+    "news:373220:715e47c6fb1b5555": [
+     "2차전지",
+     "AI·데이터센터",
+     "자동차"
+    ],
+    "news:373220:13d32fb9fba28a5e": [
+     "2차전지"
+    ],
+    "news:373220:a52c516eb7765e3c": [
+     "2차전지"
+    ],
+    "news:373220:ab7e21b14984a76c": [
+     "2차전지"
+    ],
+    "news:373220:dd507628f33b16a2": [
+     "에너지"
+    ],
+    "news:373220:414a7082975c6d98": [
+     "2차전지",
+     "에너지"
+    ],
+    "news:373220:7a21fbf7535dd37d": [
+     "2차전지"
+    ],
+    "news:373220:8b671d7da32ebe56": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:373220:3386d978a4a6123a": [
+     "2차전지"
+    ],
+    "news:373220:9c608c231000b298": [
+     "2차전지",
+     "에너지"
+    ],
+    "news:373220:ff3b815e6c5463af": [
+     "2차전지"
+    ],
+    "news:373220:6f6e7a8e62b5e4df": [],
+    "news:373220:857d3650f0a0e1c0": [],
+    "news:373220:40f387e0d03a8d56": [],
+    "news:373220:9c66cd162257afab": [
+     "2차전지"
+    ],
+    "news:373220:ccd86696f0fa7c89": [
+     "AI·데이터센터"
+    ],
+    "news:373220:b24edaf841fb86f2": [],
+    "news:373220:c8cec40748c1d7e3": [],
+    "news:373220:4bac1c26a0f10f21": [],
+    "news:373220:3454def2ef07dc4f": [
+     "2차전지"
+    ],
+    "news:373220:fcd8ac5adc34f9a6": [
+     "우주항공"
+    ],
+    "news:373220:d24d03f6f0db9c0c": [],
+    "news:373220:b35397cb6f75dfeb": [],
+    "news:373220:33276c2eeaad7908": [],
+    "news:373220:b620c62a55bb94d8": [],
+    "news:373220:aabd138bcc22b0ae": [],
+    "news:207940:03a1175703d419cc": [
+     "바이오"
+    ],
+    "news:207940:a134ff01e1cd9fc3": [
+     "바이오"
+    ],
+    "news:207940:a8e9ba9f3fe77f95": [
+     "바이오"
+    ],
+    "news:207940:a2e5c8a2eceeb2fb": [
+     "바이오"
+    ],
+    "news:207940:f63b3509a3319323": [
+     "바이오"
+    ],
+    "news:207940:3aafd109d68ff055": [
+     "바이오"
+    ],
+    "news:207940:80bc520644b21216": [
+     "바이오"
+    ],
+    "news:207940:822305fcfafd93da": [
+     "바이오"
+    ],
+    "news:207940:0eceb5319e5f7eef": [
+     "바이오"
+    ],
+    "news:207940:da4b0ac90aaa5d23": [
+     "바이오"
+    ],
+    "news:207940:3f37117bd6ee0bbd": [
+     "바이오"
+    ],
+    "news:207940:dd2de2a9431fd6bc": [
+     "바이오"
+    ],
+    "news:207940:d46042264845d7b4": [
+     "바이오"
+    ],
+    "news:207940:0ee5fe8b25e51cbb": [
+     "바이오"
+    ],
+    "news:207940:7f8643d7926610c3": [
+     "바이오"
+    ],
+    "news:207940:fccfa0abbefe3e1c": [
+     "바이오"
+    ],
+    "news:207940:b0f436042858e56f": [
+     "바이오"
+    ],
+    "news:207940:b7683e35fe0d42bd": [
+     "바이오"
+    ],
+    "news:207940:3888b01928451deb": [],
+    "news:207940:f16908939159f79a": [
+     "바이오"
+    ],
+    "news:207940:db7ca150f23e2b73": [],
+    "news:207940:91665e413dfca589": [],
+    "news:207940:fe5ae90836e81273": [
+     "바이오"
+    ],
+    "news:207940:33ac068cf20162b5": [
+     "반도체"
+    ],
+    "news:207940:9d3002e2c6527a4c": [],
+    "news:207940:27d78aa85e0f6e2e": [],
+    "news:207940:9cba7199360058aa": [
+     "반도체"
+    ],
+    "news:207940:20780bd58ddf8ebd": [],
+    "news:207940:de1bc8631b96b798": [],
+    "news:207940:261f866276a7e6b9": [],
+    "news:207940:79482247c6d091f4": [],
+    "news:207940:dd5043307cf95bc9": [],
+    "news:207940:e54f672aeecc9556": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:005380:965d3fdae6db0985": [
+     "자동차"
+    ],
+    "news:005380:c85348d34d43628f": [
+     "자동차"
+    ],
+    "news:005380:b06e4bbd85d52015": [
+     "자동차"
+    ],
+    "news:005380:3ef329e20ca15d9e": [
+     "AI·데이터센터",
+     "자동차"
+    ],
+    "news:005380:aacbc3adaa728c31": [
+     "자동차"
+    ],
+    "news:005380:c7140ca26590b9d0": [
+     "자동차"
+    ],
+    "news:005380:d9bb5d7593ce41c8": [
+     "금융",
+     "자동차"
+    ],
+    "news:005380:3e10a51c34dacc27": [
+     "자동차"
+    ],
+    "news:005380:552a67d9ae3c7b50": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:f83f963dc192873a": [
+     "금융",
+     "자동차"
+    ],
+    "news:005380:89d41992fbc25f93": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:f6c28621413d4f46": [
+     "자동차"
+    ],
+    "news:005380:67948cc72217c556": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:91112622b2c9e1ab": [
+     "자동차"
+    ],
+    "news:005380:08ecd9c5422ffb33": [
+     "자동차"
+    ],
+    "news:005380:821328157d83489a": [
+     "자동차"
+    ],
+    "news:005380:51bfdc380940393b": [],
+    "news:005380:bccf929e9d77c1ad": [
+     "자동차"
+    ],
+    "news:005380:09287615ee29684d": [
+     "AI·데이터센터",
+     "자동차"
+    ],
+    "news:005380:bd1ba1bd92a14be0": [
+     "자동차"
+    ],
+    "news:005380:025a0e268eaa6794": [],
+    "news:005380:a49b9c9dd7c0e32b": [
+     "자동차"
+    ],
+    "news:005380:8c392f3cc9e99fea": [
+     "자동차"
+    ],
+    "news:005380:654ab75223aeb413": [
+     "자동차"
+    ],
+    "news:005380:412d59029a85a4aa": [
+     "자동차"
+    ],
+    "news:005380:ccaf92bf3cb7ea51": [
+     "자동차"
+    ],
+    "news:005380:9581d5321f2f5856": [
+     "AI·데이터센터",
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:bc22bd92704e21d4": [
+     "자동차"
+    ],
+    "news:005380:61159aaebd15dd2f": [
+     "자동차"
+    ],
+    "news:005380:8c987529c9ce8066": [
+     "자동차"
+    ],
+    "news:005380:1f841cc496c7ba29": [
+     "로봇"
+    ],
+    "news:005380:393bce59431dcf9f": [],
+    "news:005380:968acc50ab2b51e0": [],
+    "news:005380:b7f97843043d034c": [
+     "AI·데이터센터"
+    ],
+    "news:005380:100981b172d168ee": [],
+    "news:005380:4bfc99a1ef937fe6": [
+     "자동차"
+    ],
+    "news:005380:cb5e03841c7c4419": [],
+    "news:005380:0f0336df553a8d5e": [
+     "반도체"
+    ],
+    "news:005380:8acd8bcf5cb1699a": [],
+    "news:005380:52d58abf149e80d9": [
+     "반도체"
+    ],
+    "news:005380:3240614836467c83": [
+     "자동차"
+    ],
+    "news:005380:7cf1be86990ab901": [
+     "자동차"
+    ],
+    "news:005380:cc3088433a22e29a": [
+     "로봇"
+    ],
+    "news:005380:ca7080bd927276a9": [],
+    "news:005380:1b1a937a38c02c6e": [
+     "자동차"
+    ],
+    "news:068270:6ec1a860015434c0": [],
+    "news:068270:188de1c9ead3b202": [
+     "바이오"
+    ],
+    "news:068270:e18c57145f6d34fb": [
+     "바이오"
+    ],
+    "news:068270:5e0621f4807b7a7a": [
+     "바이오"
+    ],
+    "news:068270:2a68bd2b95a6b222": [
+     "바이오"
+    ],
+    "news:068270:2adcd1a3637ef1dc": [
+     "바이오"
+    ],
+    "news:068270:2e114b2f66a55a6d": [
+     "바이오"
+    ],
+    "news:068270:046581e5a288cf90": [
+     "바이오"
+    ],
+    "news:068270:d04d79bd2656b52c": [
+     "바이오"
+    ],
+    "news:068270:cd659e64933b9aa0": [
+     "금융",
+     "바이오"
+    ],
+    "news:068270:cab4546c07a1f1b5": [
+     "바이오"
+    ],
+    "news:068270:c467437ad0ec69cf": [
+     "바이오"
+    ],
+    "news:068270:9a55bed2838c5e9a": [
+     "바이오"
+    ],
+    "news:068270:af942e7679df123e": [
+     "바이오"
+    ],
+    "news:068270:15517ed3cab049e4": [
+     "바이오"
+    ],
+    "news:068270:c3a32ab65998d094": [
+     "바이오"
+    ],
+    "news:068270:b51b7fd33a2f1b59": [
+     "바이오"
+    ],
+    "news:068270:32e0e3784056c101": [
+     "바이오"
+    ],
+    "news:068270:0b92809fe3319051": [
+     "금융"
+    ],
+    "news:068270:a1024408898d8d98": [
+     "바이오"
+    ],
+    "news:068270:42c7fd0781be4fa7": [
+     "바이오"
+    ],
+    "news:068270:e27f5ebdf8650cb2": [
+     "바이오"
+    ],
+    "news:068270:7479293e3399200f": [
+     "바이오"
+    ],
+    "news:068270:2657b239d05364e0": [
+     "바이오"
+    ],
+    "news:068270:f46063c486f8d4ba": [
+     "바이오"
+    ],
+    "news:068270:c104ead0bda7393c": [
+     "바이오"
+    ],
+    "news:068270:62a0694222cf33c9": [
+     "바이오"
+    ],
+    "news:068270:9d120fd865156fc5": [
+     "바이오"
+    ],
+    "news:068270:2902175fc15bc77d": [
+     "바이오"
+    ],
+    "news:068270:cad64ecc77ba7a9f": [
+     "바이오"
+    ],
+    "news:068270:0af488a4f503faab": [],
+    "news:068270:0f7a4c130de3fade": [
+     "2차전지",
+     "바이오"
+    ],
+    "news:068270:503da6e008d83805": [
+     "반도체"
+    ],
+    "news:068270:627e86c2f4346d4d": [
+     "바이오"
+    ],
+    "news:068270:375522cc65c26867": [],
+    "news:068270:e86d06635f0f6f52": [],
+    "news:068270:3b71700ce8599a83": [],
+    "news:068270:a8bcce187e24efa2": [
+     "바이오"
+    ],
+    "news:068270:f622f75f7d91f224": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:068270:bbe1c2ccae937e1d": [],
+    "news:068270:3197801e1c41a162": [
+     "바이오"
+    ],
+    "news:068270:4ccd747b5fe340bb": [
+     "바이오"
+    ],
+    "news:068270:b2fbc3359d614680": [
+     "금융",
+     "바이오"
+    ],
+    "news:068270:2c61f311d087e024": [],
+    "news:068270:aedf30234ccd0e88": [
+     "2차전지",
+     "반도체",
+     "에너지"
+    ],
+    "news:105560:2c6906f9f507d3a5": [
+     "금융"
+    ],
+    "news:105560:451145f29d4102d4": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:b921a5a274e04d74": [
+     "금융"
+    ],
+    "news:105560:835e49aa0b0ef5c3": [
+     "금융"
+    ],
+    "news:105560:010d9825797cb9a3": [
+     "금융"
+    ],
+    "news:105560:2d9045be2bb5c6a8": [
+     "금융"
+    ],
+    "news:105560:19b973709169edfc": [
+     "금융"
+    ],
+    "news:105560:d7654f475af389bd": [
+     "금융"
+    ],
+    "news:105560:1098a16b3ac22350": [
+     "금융"
+    ],
+    "news:105560:1cbb825a8ea163f0": [
+     "금융"
+    ],
+    "news:105560:76fcec5513aaa9c7": [
+     "금융"
+    ],
+    "news:105560:2c506e34c55fbfc6": [
+     "금융"
+    ],
+    "news:105560:fdb8dc739bcf4d5d": [
+     "금융"
+    ],
+    "news:105560:a789dd4aa2fc5f3f": [
+     "금융"
+    ],
+    "news:105560:cc2b6fa3ed3b4f1d": [
+     "금융"
+    ],
+    "news:105560:1dd1df28437e7478": [
+     "금융"
+    ],
+    "news:105560:39ccebe72b312348": [
+     "금융"
+    ],
+    "news:105560:d52d6efc09916e38": [
+     "금융"
+    ],
+    "news:105560:aa7f9431a6bdb913": [
+     "금융"
+    ],
+    "news:105560:119f3af639fab4b8": [
+     "금융"
+    ],
+    "news:105560:ddf719bffaebeb3d": [
+     "금융"
+    ],
+    "news:105560:896ed04eb01fd806": [
+     "금융"
+    ],
+    "news:105560:94d309d31a1307e6": [
+     "금융"
+    ],
+    "news:105560:78a9e5551930b377": [
+     "금융"
+    ],
+    "news:105560:b3c350ea7cbc2283": [
+     "금융"
+    ],
+    "news:105560:30bc98728357e71f": [
+     "금융"
+    ],
+    "news:105560:c33b0319e988e852": [
+     "금융"
+    ],
+    "news:105560:0c6483335b0f4f4a": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:6b99236c1cb6a556": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:4d13bc7d544bcbe9": [
+     "금융"
+    ],
+    "news:105560:588f1dbb7b5cfa9a": [
+     "AI·데이터센터"
+    ],
+    "news:105560:80fecdb3dd56947b": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:52f493f05d047358": [],
+    "news:105560:a18e830d7ff7e092": [],
+    "news:105560:acf809d3a8fba2ad": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:f8ce3e22680cf00d": [
+     "금융"
+    ],
+    "news:105560:96cc4a4030cb0844": [],
+    "news:105560:16c0ecaeb1a44884": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:c95fb0215d62aea7": [],
+    "news:105560:0730b082b11b6ab3": [
+     "AI·데이터센터"
+    ],
+    "news:105560:b993fdd1629ae4f2": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:8dd2ab0cdb2759bd": [
+     "금융"
+    ],
+    "news:105560:4683e1fe7c5751da": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:c708624abba5e22f": [
+     "금융"
+    ],
+    "news:105560:9054f6c2cf9492ff": [
+     "금융"
+    ],
+    "news:005490:d54a54874f67b898": [
+     "철강·소재"
+    ],
+    "news:005490:ec3437e38e97c7a2": [
+     "철강·소재"
+    ],
+    "news:005490:b6f4c17ff4f5c3c2": [],
+    "news:005490:9292f0b92afc7539": [],
+    "news:005490:645ee35e687b210f": [],
+    "news:005490:e986d9ea9e0a5231": [],
+    "news:005490:6ce0450c58579a19": [],
+    "news:005490:26f57bd918a53893": [],
+    "news:005490:52a45e3cfd8bc974": [
+     "2차전지"
+    ],
+    "news:005490:5c2df0bd261e3e86": [
+     "방산",
+     "철강·소재"
+    ],
+    "news:005490:fdbad098e0fcd42b": [],
+    "news:005490:8147bcd2ddda2d35": [
+     "반도체"
+    ],
+    "news:005490:f2c928c0dcc9030f": [
+     "자동차",
+     "철강·소재"
+    ],
+    "news:005490:adc0d620dc357b81": [
+     "철강·소재"
+    ],
+    "news:005490:62fc38d7b55002a8": [
+     "철강·소재"
+    ],
+    "news:005490:cd4d71122ff124ef": [
+     "철강·소재"
+    ],
+    "news:005490:413b5ae42f2ff301": [],
+    "news:005490:dcfee671a69cc021": [],
+    "news:012450:501e8b7f108a9dc8": [],
+    "news:012450:664727a1d43a609c": [
+     "로봇",
+     "방산"
+    ],
+    "news:012450:05a0f1296eadfa01": [],
+    "news:012450:ff3f8ee9caf49fb8": [],
+    "news:012450:83d572a9e3d84999": [
+     "방산"
+    ],
+    "news:012450:349572898c545984": [
+     "방산"
+    ],
+    "news:012450:206811fe17796c44": [],
+    "news:012450:84e55e40f9da547d": [
+     "방산"
+    ],
+    "news:012450:a968e1e5985e3b53": [
+     "방산"
+    ],
+    "news:012450:a57da539a4a612a4": [
+     "방산"
+    ],
+    "news:012450:c99466559773b1d9": [],
+    "news:012450:574981d499fc74d7": [],
+    "news:012450:486e1d44b8b78224": [],
+    "news:012450:8b6e1a55c551e83b": [],
+    "news:012450:143583807ec39d0f": [],
+    "news:012450:bbb0f0f2bc4fe93d": [
+     "방산"
+    ],
+    "news:012450:8acab69e145fc1a0": [
+     "방산",
+     "우주항공"
+    ],
+    "news:012450:90652ec645886d72": [
+     "방산",
+     "우주항공"
+    ],
+    "news:012450:9bd6cb0e3362f781": [],
+    "news:012450:b041eb93b83c4b1b": [],
+    "news:012450:e2ed1b2838289f85": [
+     "방산"
+    ],
+    "news:012450:3ff22f6dd8ded7c9": [
+     "방산"
+    ],
+    "news:012450:0555eb63d1a098d9": [],
+    "news:012450:0511040e43e26ed0": [],
+    "news:012450:4d832b4a22e8b472": [
+     "방산",
+     "에너지",
+     "자동차"
+    ],
+    "news:012450:a6a06be93103a207": [],
+    "news:012450:5cda1d18ee83aec7": [
+     "금융",
+     "바이오",
+     "방산"
+    ],
+    "news:012450:b874369957e15c64": [
+     "에너지",
+     "철강·소재"
+    ],
+    "news:012450:450f6403c29077f1": [
+     "반도체",
+     "우주항공"
+    ],
+    "news:012450:7f72225e651d2c5c": [
+     "우주항공"
+    ],
+    "news:012450:6ababa8df91af708": [],
+    "news:012450:7c2e701545147a0d": [
+     "방산",
+     "자동차"
+    ],
+    "news:012450:85b5509ee753dba5": [],
+    "news:012450:e8be480e3f6f8c29": [],
+    "news:012450:8ab43b3742cc7164": [
+     "우주항공"
+    ],
+    "news:012450:7b384e372d8303b4": [
+     "AI·데이터센터",
+     "방산"
+    ],
+    "news:012450:444a41d5ae2371ef": [
+     "에너지"
+    ],
+    "news:012450:234311769993afa5": [],
+    "news:012450:c6f7e1ee1c7c65d7": [],
+    "news:329180:3b7b7f1f18f1cff4": [
+     "조선"
+    ],
+    "news:329180:187220331da05a0b": [],
+    "news:329180:4283085eee208084": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:5679fabbb1163c1e": [
+     "조선"
+    ],
+    "news:329180:6271a3d514047ad3": [
+     "조선"
+    ],
+    "news:329180:90d31694801b1e2f": [
+     "방산"
+    ],
+    "news:329180:29d1d86d9e7f0879": [],
+    "news:329180:a4bccb3ee972335f": [],
+    "news:329180:b2e8b172fc52c349": [
+     "조선"
+    ],
+    "news:329180:707562145692f74d": [
+     "조선"
+    ],
+    "news:329180:c14b9b11d2a93417": [
+     "조선"
+    ],
+    "news:329180:258ba01acf90f8af": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:886846aebeb3aac8": [
+     "방산"
+    ],
+    "news:329180:f0b254740342a781": [],
+    "news:329180:87eb91f00c55dd04": [
+     "조선"
+    ],
+    "news:329180:383f60b967685a61": [],
+    "news:329180:d8346b26222d2b9a": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:2221b87aed97f20a": [],
+    "news:329180:94ba8cdbdd077d93": [],
+    "news:329180:4c611f70237209e9": [
+     "조선"
+    ],
+    "news:329180:ba1969b50726017a": [
+     "조선"
+    ],
+    "news:329180:8ac04724a313790b": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:8359f6f4eee5022a": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:9bea407285c395e9": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cf4cd8f3e74fd7b9": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:494e352d5e2f002c": [],
+    "news:329180:ade401339317af0c": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:05fa0057b163c133": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:8f289cfe3d2501ad": [
+     "조선"
+    ],
+    "news:329180:02dfe1978a63c7e9": [],
+    "news:329180:8710fb4502a7ff09": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:87941b9872cc8382": [
+     "자동차",
+     "조선"
+    ],
+    "news:329180:b6d2ee359f1c5b12": [],
+    "news:329180:98a1d902ce5da72b": [],
+    "news:329180:6403892d8356662e": [],
+    "news:329180:77ce4c9be4846684": [],
+    "news:329180:b9b0ef3517248ad0": [
+     "자동차"
+    ],
+    "news:329180:8a63a1248be1ae4b": [],
+    "news:329180:ac1930a44953f09e": [],
+    "news:329180:9ee7978f62dae665": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:0b82775bfa3f70bb": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:96541f2dd99b738c": [],
+    "news:329180:1ee86014bfaa83e1": [],
+    "news:329180:cd9c70a3f0975d01": [
+     "조선"
+    ],
+    "news:329180:538e83e5ec4abdf6": [],
+    "news:005930:b790676d97ccebf6": [],
+    "news:005930:9cdf96caf8ec679f": [],
+    "news:005930:9d49f554cd6b5287": [
+     "반도체"
+    ],
+    "news:005930:73486f3d62484c73": [],
+    "news:005930:029452b86ee3a58a": [],
+    "news:005930:16000fde89e4d06d": [],
+    "news:005930:aea3663512c47eae": [
+     "반도체"
+    ],
+    "news:005930:96d2e0b46c7f0c0d": [
+     "반도체"
+    ],
+    "news:005930:9c43f6d256699368": [],
+    "news:005930:7e7ec10f5eb87c3b": [],
+    "news:005930:0a2b5db86f453a96": [],
+    "news:005930:16842badf441e332": [],
+    "news:005930:160e90f7c0b9cb9d": [
+     "반도체"
+    ],
+    "news:005930:89100bfb83be9f85": [
+     "반도체"
+    ],
+    "news:005930:3ea3253457e13bb3": [],
+    "news:005930:618bce26814677c5": [],
+    "news:005930:6766d166b90abff0": [],
+    "news:005930:fc8c47604d63f0e4": [],
+    "news:005930:2dda83d20eb3abdd": [],
+    "news:005930:9162a2691358f4b7": [],
+    "news:005930:a17f0fec96552330": [],
+    "news:005930:75b77250e2252754": [],
+    "news:005930:d10a13c1fcea116f": [
+     "반도체"
+    ],
+    "news:005930:77cc5ac5d50dd360": [
+     "금융"
+    ],
+    "news:005930:c4e350b9019d7cd3": [
+     "반도체"
+    ],
+    "news:005930:4f47b699b6ec2f9e": [],
+    "news:005930:278e64d26837937f": [],
+    "news:005930:551a90d6408b22a7": [
+     "반도체"
+    ],
+    "news:005930:6cb1694a4d2a4e00": [],
+    "news:005930:5026ba1b1f85e237": [],
+    "news:005930:83cd00c8d9284980": [],
+    "news:005930:95749f747ab97839": [],
+    "news:005930:03a492f1a1f3a620": [],
+    "news:005930:a4819b5e8586911b": [
+     "반도체"
+    ],
+    "news:005930:7eed7ebb491e6d53": [
+     "로봇"
+    ],
+    "news:005930:accd03430e0b9083": [],
+    "news:005930:7f92ec8998d3a0ec": [],
+    "news:005930:9bdfc8cda27306e8": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:5f03ab8dd13a479b": [
+     "반도체"
+    ],
+    "news:005930:99e85ff68239331b": [
+     "반도체"
+    ],
+    "news:005930:ed280735b38aa2bd": [
+     "반도체"
+    ],
+    "news:005930:12cd3f59eab941ee": [],
+    "news:005930:849bd5c82c35d8dc": [
+     "로봇"
+    ],
+    "news:005930:e8247b1287c55994": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:a311704c4ef97361": [],
+    "news:000660:42f0d3fd2804fae5": [],
+    "news:000660:bb5851cf5b94927e": [
+     "반도체"
+    ],
+    "news:000660:9220fb4982b70db7": [
+     "반도체"
+    ],
+    "news:000660:efc10ce1b435a32a": [
+     "반도체"
+    ],
+    "news:000660:c8895173644fd315": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:18561579c7301378": [
+     "반도체"
+    ],
+    "news:000660:5442b90fb83612d1": [
+     "반도체"
+    ],
+    "news:000660:94e701ec5a20505c": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:b4ce4a13b2aa7ccc": [
+     "반도체"
+    ],
+    "news:000660:e4e197862e77fe5e": [
+     "반도체"
+    ],
+    "news:000660:b44b1eece5982a3b": [
+     "반도체"
+    ],
+    "news:000660:6c5e5f42a6190bd7": [
+     "반도체"
+    ],
+    "news:000660:2b68ca9b0fa1abe4": [
+     "반도체"
+    ],
+    "news:000660:b5e9522b25cfd477": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:08e6d426f40c92ba": [
+     "반도체"
+    ],
+    "news:000660:d6b4c07bfa18bea1": [
+     "반도체"
+    ],
+    "news:000660:f58930b00d967c43": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:243394bd7114d461": [],
+    "news:000660:cbafd98067328197": [],
+    "news:000660:44562f8496cda5ff": [
+     "반도체"
+    ],
+    "news:000660:1253cbb4b02cd52a": [],
+    "news:000660:91174f5d0ba8b3eb": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:63dadb6ce43e80df": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:21010e665e9f0264": [
+     "반도체"
+    ],
+    "news:000660:2461a7f1e8032e92": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:bd30a0827245bfde": [
+     "반도체"
+    ],
+    "news:000660:6f1810fbb6cd5eb4": [
+     "반도체"
+    ],
+    "news:000660:5d0230300b1fc37f": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:44659a3c73f090cb": [
+     "반도체"
+    ],
+    "news:000660:cb77d5c8e5c7eabb": [
+     "반도체"
+    ],
+    "news:000660:49ce239ba9b1befd": [
+     "반도체"
+    ],
+    "news:000660:b0163dbd1ff184f0": [],
+    "news:000660:0ab508d31c3cd215": [],
+    "news:000660:8f0986567eb7d161": [],
+    "news:000660:3e86966ad352bf4b": [
+     "반도체"
+    ],
+    "news:000660:3151bd295230aada": [
+     "금융"
+    ],
+    "news:000660:1a676c88457468cc": [
+     "반도체"
+    ],
+    "news:000660:a985ec1117b859db": [],
+    "news:000660:f67b41e3cc4a4b86": [
+     "반도체"
+    ],
+    "news:000660:7b849124b5cb9d1e": [],
+    "news:000660:757fc90458507a09": [
+     "자동차"
+    ],
+    "news:000660:73ca8ca5d5689ea6": [
+     "반도체"
+    ],
+    "news:000660:44cbe369f8e92673": [
+     "반도체"
+    ],
+    "news:000660:f71e9c9a13aae5f2": [],
+    "news:000660:bc1e8ef293a07bc6": [],
+    "news:373220:adccd00032b5d3ff": [
+     "자동차"
+    ],
+    "news:373220:86a4602e7a55f5c9": [
+     "AI·데이터센터"
+    ],
+    "news:373220:7811831d35f2b44d": [
+     "반도체"
+    ],
+    "news:373220:a165529cd9678f11": [
+     "철강·소재"
+    ],
+    "news:373220:8a18aa01e9ca70cf": [],
+    "news:373220:b453163c205c3a47": [],
+    "news:373220:1d8e18d5de6ad93f": [],
+    "news:373220:de0befcb59aa849b": [
+     "AI·데이터센터"
+    ],
+    "news:373220:fd8b94eec12260f7": [],
+    "news:373220:177e34b2cc6831ad": [
+     "2차전지"
+    ],
+    "news:373220:2ce587cf26432617": [],
+    "news:373220:2898ca1cf6ed8835": [],
+    "news:373220:c5a02b14c08cf6f4": [],
+    "news:373220:c42b96ac9dc4b9aa": [
+     "반도체"
+    ],
+    "news:373220:cb72cc0454724452": [
+     "2차전지"
+    ],
+    "news:207940:bbc223cc410f2c88": [],
+    "news:207940:e12f265407a5bec3": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:207940:4dfd3cb5099ffa30": [
+     "반도체"
+    ],
+    "news:207940:91831219afce5224": [],
+    "news:207940:e0a0e9ad04567093": [
+     "반도체"
+    ],
+    "news:207940:0197793517f56cfd": [],
+    "news:207940:23d3602f956108a9": [],
+    "news:207940:e41f53b53fb84ecb": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:207940:14b136076b5b250d": [],
+    "news:207940:d8c13b53e196b847": [
+     "바이오"
+    ],
+    "news:207940:5e2b14367e2a4fa4": [],
+    "news:207940:8a65d27f80a95e1c": [],
+    "news:207940:413dd18f02155c5a": [],
+    "news:207940:f44f9648b27da200": [],
+    "news:207940:389cd51f94fafc10": [],
+    "news:005380:54cd8a6eb297b4b0": [],
+    "news:005380:95ec1915b76319da": [
+     "우주항공",
+     "자동차"
+    ],
+    "news:005380:c7b70076795fd090": [
+     "자동차"
+    ],
+    "news:005380:414760a2560da8fc": [
+     "자동차"
+    ],
+    "news:005380:8152e83c65322bd2": [
+     "자동차"
+    ],
+    "news:005380:c5fa95c537c45ab4": [
+     "자동차"
+    ],
+    "news:005380:07f2048f5291db73": [
+     "자동차"
+    ],
+    "news:005380:b5b58518537d8e6e": [
+     "자동차"
+    ],
+    "news:005380:bce66938292a3827": [
+     "자동차"
+    ],
+    "news:005380:3b1a3aa2232b9e46": [
+     "자동차"
+    ],
+    "news:005380:167edb410ded9273": [
+     "자동차"
+    ],
+    "news:005380:c7e4af07046389a8": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:4f54612c6d78c1a8": [
+     "자동차"
+    ],
+    "news:005380:52b57fe288826677": [
+     "자동차"
+    ],
+    "news:005380:c5fe6654c1b98d3e": [
+     "자동차"
+    ],
+    "news:005380:7fd98411d504c654": [
+     "자동차"
+    ],
+    "news:005380:3b3d8556d323af03": [
+     "자동차"
+    ],
+    "news:005380:da25d8597dcc7ff1": [
+     "자동차"
+    ],
+    "news:005380:f98e2dc540184afa": [
+     "자동차"
+    ],
+    "news:005380:528de976dda6bcbd": [
+     "자동차"
+    ],
+    "news:005380:494a120af66c7d9d": [
+     "자동차"
+    ],
+    "news:005380:dc869284538be12f": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:bc2bdc24e9cfc9c3": [
+     "자동차"
+    ],
+    "news:005380:78f95c86061b2a2b": [
+     "자동차"
+    ],
+    "news:005380:94fe86ea093046b0": [
+     "자동차"
+    ],
+    "news:005380:e1c450fd861ea0e8": [
+     "자동차"
+    ],
+    "news:005380:cfc87beca67bd2fb": [
+     "자동차"
+    ],
+    "news:005380:e68931e4be1b3d1e": [
+     "자동차"
+    ],
+    "news:005380:906ba93900400855": [
+     "자동차"
+    ],
+    "news:005380:374b94f15122b0d5": [
+     "자동차"
+    ],
+    "news:005380:020318c4f93259bd": [
+     "2차전지",
+     "자동차"
+    ],
+    "news:005380:ccf1720605a8ccb2": [],
+    "news:005380:a5f41d9f228c2780": [],
+    "news:005380:9d660bf78ba8f7df": [],
+    "news:005380:192d0129d425e75c": [
+     "자동차"
+    ],
+    "news:005380:a4d7bcd2e79c3ba9": [],
+    "news:005380:0eb897005eb4fd91": [],
+    "news:005380:19cb86cf5af3f0d2": [
+     "자동차"
+    ],
+    "news:005380:159f520a1c2e16f2": [],
+    "news:005380:69dc14b0a17f3a13": [
+     "자동차"
+    ],
+    "news:005380:68eb5178fc819b6b": [],
+    "news:005380:a5ff3263acfc3d37": [
+     "AI·데이터센터",
+     "반도체",
+     "조선"
+    ],
+    "news:005380:8cd11625fdb7d93a": [],
+    "news:005380:c13e623fbe204c92": [
+     "자동차"
+    ],
+    "news:005380:8349f4f74b66a26a": [],
+    "news:068270:cd184875bfe47b7a": [
+     "바이오"
+    ],
+    "news:068270:1d47678b8c152122": [
+     "바이오"
+    ],
+    "news:068270:bbad34b540fb54b5": [
+     "바이오"
+    ],
+    "news:068270:eed8b422f184b5c9": [
+     "바이오"
+    ],
+    "news:068270:71af3d6ed9dc1d92": [
+     "바이오"
+    ],
+    "news:068270:fb72755da5fd0ef1": [
+     "바이오"
+    ],
+    "news:068270:a5eb9e8bd8a73484": [
+     "바이오"
+    ],
+    "news:068270:ecb91a1e41c96bcf": [
+     "바이오"
+    ],
+    "news:068270:73fd98442d52a260": [
+     "바이오"
+    ],
+    "news:068270:a91d9fa38873c6fc": [
+     "바이오"
+    ],
+    "news:068270:66b778f2f8c511db": [],
+    "news:068270:7b305b46228d4765": [
+     "바이오"
+    ],
+    "news:068270:95108a3f5f54f25c": [
+     "바이오"
+    ],
+    "news:068270:644d0a07f4a0d15f": [
+     "바이오"
+    ],
+    "news:068270:f0fbdb649629e7d9": [
+     "바이오"
+    ],
+    "news:068270:42585c944e7aee32": [
+     "바이오"
+    ],
+    "news:068270:def95f9e0de17b09": [],
+    "news:068270:38c4f521eeb65bb4": [
+     "바이오"
+    ],
+    "news:068270:52ca62c262e587e3": [
+     "바이오"
+    ],
+    "news:068270:c751f7377f8e7aed": [
+     "바이오"
+    ],
+    "news:068270:dcfeb83551976d98": [
+     "바이오"
+    ],
+    "news:068270:855d9df8ffc78c4b": [
+     "바이오"
+    ],
+    "news:068270:9d790a05ea87a40d": [
+     "바이오"
+    ],
+    "news:068270:4fc96e03d46ab2c1": [
+     "바이오"
+    ],
+    "news:068270:e2a11d5e3abffe8b": [
+     "바이오"
+    ],
+    "news:068270:261ccb0f78537566": [
+     "바이오"
+    ],
+    "news:068270:70b1c5a16339d3ad": [
+     "바이오"
+    ],
+    "news:068270:d1afba35b2deaa9d": [
+     "바이오"
+    ],
+    "news:068270:b48479ed0b720ca1": [
+     "바이오"
+    ],
+    "news:068270:150bb29e9cd53346": [
+     "바이오"
+    ],
+    "news:068270:fd8b826224847bd4": [
+     "반도체"
+    ],
+    "news:068270:91f2ab91413cdfaa": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:068270:213cc187f23cde41": [
+     "바이오"
+    ],
+    "news:068270:7259fa66176a46b0": [],
+    "news:068270:3399e63bdcd8c5d6": [],
+    "news:068270:a0b1471c164d45b6": [
+     "바이오"
+    ],
+    "news:068270:ae064be4fef7b60b": [
+     "바이오"
+    ],
+    "news:068270:a756e55ab5de72de": [],
+    "news:068270:8176bb812a9be523": [
+     "바이오"
+    ],
+    "news:068270:95e6847701047b42": [
+     "반도체"
+    ],
+    "news:068270:6c1967c90580d557": [
+     "금융"
+    ],
+    "news:068270:ffb45efccf5e615e": [],
+    "news:068270:3a71237e3b6a84de": [],
+    "news:068270:a1e414b74225144e": [],
+    "news:068270:56ab6708a3860825": [],
+    "news:105560:fe00f89cfbebe6a0": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:0a6fb5b6abb69c27": [
+     "금융"
+    ],
+    "news:105560:18cde8e913db6751": [
+     "금융"
+    ],
+    "news:105560:d3d210931b7c8d75": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:bb7afe9141bd3dcf": [
+     "금융"
+    ],
+    "news:105560:cd88f578a0e5a02a": [
+     "금융"
+    ],
+    "news:105560:0e966f9e0f95bc45": [
+     "금융"
+    ],
+    "news:105560:d25da1e433db71df": [
+     "AI·데이터센터",
+     "금융",
+     "바이오"
+    ],
+    "news:105560:14502adbc647d059": [
+     "금융"
+    ],
+    "news:105560:6ebb6e4fa742764d": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:8029ee9dc2fc8fb7": [
+     "금융"
+    ],
+    "news:105560:2481c4d90a9b9742": [
+     "금융"
+    ],
+    "news:105560:3edf5c137f9fe37a": [
+     "금융"
+    ],
+    "news:105560:845c5429fabf3dfe": [
+     "금융"
+    ],
+    "news:105560:3ed6bc85c437f2bf": [
+     "금융"
+    ],
+    "news:105560:01c0d013b7f2560e": [
+     "금융"
+    ],
+    "news:105560:77dfbb9070c276f1": [
+     "금융"
+    ],
+    "news:105560:9bfb1d23ed297e87": [
+     "금융"
+    ],
+    "news:105560:ba3d35b27a423c2a": [
+     "금융"
+    ],
+    "news:105560:48cc3ef31782714e": [
+     "금융"
+    ],
+    "news:105560:cfd7cd518cbdf04a": [
+     "금융"
+    ],
+    "news:105560:d97526ff2fe917c6": [
+     "금융"
+    ],
+    "news:105560:90f814619fbe687d": [
+     "AI·데이터센터",
+     "금융",
+     "반도체",
+     "에너지"
+    ],
+    "news:105560:1e7bc80a09b71b94": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:1a9e9e677a1883b2": [
+     "금융"
+    ],
+    "news:105560:0170b1e2d1700c69": [
+     "금융"
+    ],
+    "news:105560:8bf3a62c190f0b10": [
+     "금융"
+    ],
+    "news:105560:84d6b7346d445b68": [
+     "금융"
+    ],
+    "news:105560:40486268d24f1e27": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:2a8b34d12efa2a16": [
+     "금융"
+    ],
+    "news:105560:069c45ee1faa4128": [],
+    "news:105560:168243ef7b46df3f": [
+     "금융"
+    ],
+    "news:105560:4a5c6086da3e6f46": [
+     "AI·데이터센터"
+    ],
+    "news:105560:12009cfb78c9f595": [
+     "자동차"
+    ],
+    "news:105560:2e40f5f0ca9ac933": [
+     "금융"
+    ],
+    "news:105560:ecb930de8fd8bf91": [
+     "금융"
+    ],
+    "news:105560:ad93a49eb9284464": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:35b7024fdc7c326c": [
+     "금융"
+    ],
+    "news:105560:013e77ccdf7605a2": [
+     "금융"
+    ],
+    "news:105560:e82c05487b872c30": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:40e1b09e98366370": [],
+    "news:105560:cb9e199e515990fd": [
+     "금융"
+    ],
+    "news:105560:618c95634291959b": [
+     "금융"
+    ],
+    "news:105560:91d252c6b9cdee16": [
+     "금융"
+    ],
+    "news:105560:2d7f15b2610aef77": [
+     "금융"
+    ],
+    "news:005490:206a223a4ec3b5df": [
+     "철강·소재"
+    ],
+    "news:005490:024e50120d26cc8b": [],
+    "news:005490:d5b34b4d8829b5de": [],
+    "news:005490:3b367e8a8182a757": [],
+    "news:005490:1567d203ee11d259": [
+     "에너지",
+     "철강·소재"
+    ],
+    "news:005490:8669bd42027c6084": [
+     "철강·소재"
+    ],
+    "news:005490:f25a5636361e13e5": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005490:2a5247c7f6fbd2ce": [],
+    "news:005490:4ce34fce369213e6": [
+     "철강·소재"
+    ],
+    "news:005490:2b9ab3da9fb32668": [],
+    "news:005490:e674924c61f8d00a": [],
+    "news:005490:01c0a275a2498d62": [
+     "철강·소재"
+    ],
+    "news:005490:07b8be5debac91ce": [
+     "반도체"
+    ],
+    "news:005490:c19949f440e44fb7": [
+     "철강·소재"
+    ],
+    "news:005490:d550936f9f9f27ba": [],
+    "news:012450:dec94f783e11d249": [],
+    "news:012450:e2da37fd2c7ce7bf": [
+     "방산"
+    ],
+    "news:012450:e5885a805919a0cf": [],
+    "news:012450:376969e2d72b9a82": [
+     "방산"
+    ],
+    "news:012450:0ef5108d52bf464a": [],
+    "news:012450:3391b11ff50d26d8": [
+     "방산"
+    ],
+    "news:012450:69061494ed6b2cb0": [
+     "우주항공"
+    ],
+    "news:012450:12110717e5cf790f": [],
+    "news:012450:b07ca1ca47d35163": [],
+    "news:012450:d083f7dfe98f626b": [
+     "우주항공"
+    ],
+    "news:012450:9233bfd2312997d3": [
+     "반도체"
+    ],
+    "news:012450:d164c3c12f4abc80": [],
+    "news:012450:518d737547a7dcfb": [
+     "반도체"
+    ],
+    "news:012450:b33ae367c584de79": [
+     "방산"
+    ],
+    "news:012450:bb3f2aa89b14d115": [],
+    "news:329180:81f75e81212a4b79": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cfa06af374e6c2cf": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:90efffcf6cde3c21": [
+     "조선"
+    ],
+    "news:329180:26fba63cd693b9ca": [],
+    "news:329180:06c39af9d91ea200": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cfe756066e4d1bc2": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:1ce21bd554f3fc0e": [
+     "조선"
+    ],
+    "news:329180:ac97d9f3d2e1d37c": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:2453b9d000d32494": [],
+    "news:329180:a40d93160dabb1fa": [
+     "방산",
+     "에너지",
+     "조선"
+    ],
+    "news:329180:842072751b5e24ff": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:682a5848cc5284bd": [],
+    "news:329180:06464f8c4b540b5a": [
+     "조선"
+    ],
+    "news:329180:382d2078fafd74bf": [],
+    "news:329180:bc387dcb01c56912": [
+     "조선"
+    ],
+    "news:329180:4122c45222920fc4": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:daeb9fb9ab83ed6c": [],
+    "news:329180:0b034f49988069db": [],
+    "news:329180:655de34e8f16b202": [],
+    "news:329180:a6762e6ab8a9bd54": [],
+    "news:329180:df7298d165b4d218": [
+     "방산"
+    ],
+    "news:329180:e9d97be8ae7b5506": [],
+    "news:329180:e5208589e05ba10f": [
+     "방산"
+    ],
+    "news:329180:227e79ac2e46caf7": [
+     "조선"
+    ],
+    "news:329180:59ef016c00534920": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:bf88939cf6e35c42": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:3ffceb3c25dccd74": [],
+    "news:329180:0fa5526fa4be413b": [
+     "조선"
+    ],
+    "news:329180:a37b9e9dce78bddf": [],
+    "news:329180:14cbfc48ffa15137": [],
+    "news:329180:0d5b82b1dc5182ef": [],
+    "news:329180:a7cc09d4e11b9622": [],
+    "news:329180:1700c0bb20226657": [
+     "금융"
+    ],
+    "news:329180:c416f8de7a9ae028": [
+     "에너지"
+    ],
+    "news:329180:d562bde0dca2c0da": [],
+    "news:329180:54e39bdca1f14855": [
+     "AI·데이터센터"
+    ],
+    "news:329180:5c8d9759300999fa": [
+     "조선"
+    ],
+    "news:329180:6166b0df69b0171c": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:329180:f730a93bbba40ea9": [],
+    "news:329180:b00bce219b138514": [
+     "에너지"
+    ],
+    "news:329180:c0f464a3b188e179": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:329180:762fa8f5e4d997c6": [],
+    "news:329180:86f0da9e660799c2": [
+     "반도체",
+     "자동차"
+    ],
+    "news:329180:5cf835dff9351bcd": [
+     "2차전지",
+     "자동차"
+    ],
+    "news:329180:ebb10950d28ca485": [
+     "반도체"
+    ]
+   }
+  },
+  {
+   "kind": "ngram+llm",
+   "chosen": {
+    "design": {
+     "kind": "ngram+llm",
+     "threshold": 0.3,
+     "unsure_from": 0.05
+    },
+    "upper": {
+     "hit": 316,
+     "missed": 26,
+     "wrong": 20,
+     "precision": 0.9404761904761905,
+     "recall": 0.9239766081871345,
+     "f1": 0.9321533923303835
+    },
+    "by_answers": {
+     "3": {
+      "hit": 171,
+      "missed": 12,
+      "wrong": 14,
+      "precision": 0.9243243243243243,
+      "recall": 0.9344262295081968,
+      "f1": 0.9293478260869565
+     },
+     "4": {
+      "hit": 145,
+      "missed": 14,
+      "wrong": 6,
+      "precision": 0.9602649006622517,
+      "recall": 0.9119496855345912,
+      "f1": 0.935483870967742
+     }
+    },
+    "handed_over": 284
+   },
+   "passes_gate": true,
+   "cross_checks": [
+    {
+     "chosen_on": 3,
+     "checked_on": 4,
+     "design": {
+      "kind": "ngram+llm",
+      "threshold": 0.3,
+      "unsure_from": 0.1
+     },
+     "upper": {
+      "hit": 138,
+      "missed": 21,
+      "wrong": 3,
+      "precision": 0.9787234042553191,
+      "recall": 0.8679245283018868,
+      "f1": 0.9199999999999999
+     },
+     "holds": false
+    },
+    {
+     "chosen_on": 4,
+     "checked_on": 3,
+     "design": {
+      "kind": "ngram+llm",
+      "threshold": 0.2,
+      "unsure_from": 0.03
+     },
+     "upper": {
+      "hit": 172,
+      "missed": 11,
+      "wrong": 23,
+      "precision": 0.882051282051282,
+      "recall": 0.9398907103825137,
+      "f1": 0.9100529100529101
+     },
+     "holds": true
+    }
+   ],
+   "opens_gate": false,
+   "tags": {
+    "news:005930:6077a55324447c0a": [
+     "반도체"
+    ],
+    "news:005930:21ef7ded528a64ec": [
+     "에너지"
+    ],
+    "news:005930:3d41a267d105e307": [
+     "반도체"
+    ],
+    "news:005930:9dc9896df137b663": [
+     "에너지"
+    ],
+    "news:005930:71ea4b691084ac7b": [
+     "로봇"
+    ],
+    "news:005930:e005a96fa3f9a9fe": [],
+    "news:005930:3185a7041625267e": [],
+    "news:005930:015497ef340b6d0a": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:154577c06f4471df": [],
+    "news:005930:b1044fb91c7dce94": [],
+    "news:005930:21dd2c17ce0790f4": [],
+    "news:005930:bbe4b9bdc24bbb39": [],
+    "news:005930:721e5e0609b3afbf": [],
+    "news:005930:7b0eb82f5244dad4": [],
+    "news:005930:1dcc7ff16bb56121": [],
+    "news:005930:355d06ac8cc56d93": [],
+    "news:005930:73136ab1a6a0c032": [],
+    "news:005930:662414c8e932ffc5": [],
+    "news:005930:28b65ac09f5c8689": [
+     "반도체"
+    ],
+    "news:005930:50a3fc844feb5dc7": [],
+    "news:005930:58d8a140230bd761": [],
+    "news:005930:09f3a13437db4d5e": [
+     "반도체"
+    ],
+    "news:005930:361321b10d00481a": [
+     "반도체"
+    ],
+    "news:005930:d7ad307636f113b0": [],
+    "news:005930:dfb37b50a4f00362": [
+     "에너지"
+    ],
+    "news:005930:b4904e5f983b346e": [],
+    "news:005930:039021a882d97f44": [],
+    "news:005930:7e8e9a5e8dc74655": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:005930:d7c84b45cb1edbc9": [
+     "에너지"
+    ],
+    "news:005930:29f6bbf0c7cd2828": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:6a95cd945208e127": [
+     "금융"
+    ],
+    "news:005930:69ba81a0e7cd956b": [],
+    "news:005930:c00d551c6d88382a": [
+     "반도체"
+    ],
+    "news:005930:6a41b6307fb659d7": [
+     "AI·데이터센터"
+    ],
+    "news:005930:7b374be4ff7c4c35": [],
+    "news:005930:ec2cd1a509e7ef62": [
+     "AI·데이터센터"
+    ],
+    "news:005930:d435b09f20c4ed56": [
+     "반도체"
+    ],
+    "news:005930:63cfdca5ca2e245f": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:34ff2d80a73e6e07": [
+     "반도체"
+    ],
+    "news:005930:b1981a48340abd24": [
+     "반도체"
+    ],
+    "news:005930:59c2c70285005b18": [],
+    "news:005930:4e651a69edc193c5": [
+     "로봇"
+    ],
+    "news:005930:beeee79813cb0558": [],
+    "news:005930:1c61a725a7b7159c": [
+     "반도체"
+    ],
+    "news:005930:611b020e722065f0": [
+     "AI·데이터센터"
+    ],
+    "news:000660:286d26a3ce9dfebf": [
+     "반도체"
+    ],
+    "news:000660:3da4238bc915828d": [
+     "반도체"
+    ],
+    "news:000660:d07cb717258eb5c7": [
+     "반도체"
+    ],
+    "news:000660:0d61436a56f9a894": [
+     "반도체"
+    ],
+    "news:000660:8eee9c4620f6078e": [
+     "반도체"
+    ],
+    "news:000660:2ffd0bbf889ac0a1": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:fb7e6799d750fa03": [
+     "반도체"
+    ],
+    "news:000660:582eab6868734fd1": [
+     "반도체"
+    ],
+    "news:000660:8c82209b39b9036c": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:131d62000d94c819": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:a760676c550c7687": [
+     "반도체"
+    ],
+    "news:000660:7f3ab19e517c8b42": [
+     "반도체"
+    ],
+    "news:000660:bddbd81afd162dc1": [
+     "반도체"
+    ],
+    "news:000660:b37fd6463422655b": [
+     "반도체"
+    ],
+    "news:000660:950efb7313625ba6": [
+     "반도체"
+    ],
+    "news:000660:e2720b8c30f1307f": [
+     "반도체"
+    ],
+    "news:000660:59a8db21ce906362": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:d7d0344779bb2cc8": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:c2916db29537a644": [
+     "반도체"
+    ],
+    "news:000660:68f214fe11c29ee6": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:0d5ccaaac6dd2c5e": [
+     "반도체"
+    ],
+    "news:000660:aa6db12a7229623b": [],
+    "news:000660:ee5ca0b893b1ee25": [
+     "반도체"
+    ],
+    "news:000660:409d8103f2cc7e8d": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:30bdf8cb3d2c4508": [
+     "반도체"
+    ],
+    "news:000660:17161a50b06cab3a": [
+     "반도체"
+    ],
+    "news:000660:5d4cd5247d9ef29e": [
+     "반도체"
+    ],
+    "news:000660:166f46929cb17025": [
+     "반도체"
+    ],
+    "news:000660:8ad14f448c3e5edd": [
+     "반도체"
+    ],
+    "news:000660:561d3e935a6e052b": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:f88b1fcb359a9d4e": [],
+    "news:000660:229d66d602fbbdbe": [
+     "반도체"
+    ],
+    "news:000660:0496ea6747d3de34": [],
+    "news:000660:7f978f7e0a4ff6c5": [
+     "반도체"
+    ],
+    "news:000660:ed487f877abaef6e": [
+     "반도체"
+    ],
+    "news:000660:f740a9bccaea6fb5": [
+     "반도체"
+    ],
+    "news:000660:69c7320f5c09fb5a": [],
+    "news:000660:78b033f5c0f78b5c": [
+     "반도체"
+    ],
+    "news:000660:acbcfe8bdde6fcac": [
+     "반도체"
+    ],
+    "news:000660:eedf8779d7777cb0": [],
+    "news:000660:66162a7e95ca6cf6": [],
+    "news:000660:860f3bb228da168a": [
+     "반도체"
+    ],
+    "news:000660:9125c1aa7a95f5d1": [],
+    "news:000660:6271099368c99ada": [
+     "반도체"
+    ],
+    "news:000660:9e6286caf55dbf34": [],
+    "news:373220:1d652cfd322e73e4": [],
+    "news:373220:cafe473f5a0145b7": [],
+    "news:373220:014b8b537cabced0": [
+     "2차전지",
+     "에너지"
+    ],
+    "news:373220:a5a27779fe91c57b": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:373220:b53ef8ec9e25e687": [
+     "2차전지"
+    ],
+    "news:373220:715e47c6fb1b5555": [
+     "2차전지",
+     "AI·데이터센터"
+    ],
+    "news:373220:13d32fb9fba28a5e": [
+     "2차전지"
+    ],
+    "news:373220:a52c516eb7765e3c": [
+     "2차전지"
+    ],
+    "news:373220:ab7e21b14984a76c": [
+     "2차전지"
+    ],
+    "news:373220:dd507628f33b16a2": [],
+    "news:373220:414a7082975c6d98": [
+     "2차전지"
+    ],
+    "news:373220:7a21fbf7535dd37d": [
+     "2차전지"
+    ],
+    "news:373220:8b671d7da32ebe56": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:373220:3386d978a4a6123a": [
+     "2차전지"
+    ],
+    "news:373220:9c608c231000b298": [
+     "2차전지"
+    ],
+    "news:373220:ff3b815e6c5463af": [
+     "2차전지"
+    ],
+    "news:373220:6f6e7a8e62b5e4df": [],
+    "news:373220:857d3650f0a0e1c0": [],
+    "news:373220:40f387e0d03a8d56": [],
+    "news:373220:9c66cd162257afab": [
+     "2차전지"
+    ],
+    "news:373220:ccd86696f0fa7c89": [
+     "AI·데이터센터"
+    ],
+    "news:373220:b24edaf841fb86f2": [],
+    "news:373220:c8cec40748c1d7e3": [],
+    "news:373220:4bac1c26a0f10f21": [],
+    "news:373220:3454def2ef07dc4f": [
+     "2차전지"
+    ],
+    "news:373220:fcd8ac5adc34f9a6": [
+     "우주항공"
+    ],
+    "news:373220:d24d03f6f0db9c0c": [],
+    "news:373220:b35397cb6f75dfeb": [],
+    "news:373220:33276c2eeaad7908": [],
+    "news:373220:b620c62a55bb94d8": [],
+    "news:373220:aabd138bcc22b0ae": [],
+    "news:207940:03a1175703d419cc": [
+     "바이오"
+    ],
+    "news:207940:a134ff01e1cd9fc3": [
+     "바이오"
+    ],
+    "news:207940:a8e9ba9f3fe77f95": [
+     "바이오"
+    ],
+    "news:207940:a2e5c8a2eceeb2fb": [
+     "바이오"
+    ],
+    "news:207940:f63b3509a3319323": [
+     "바이오"
+    ],
+    "news:207940:3aafd109d68ff055": [
+     "바이오"
+    ],
+    "news:207940:80bc520644b21216": [
+     "바이오"
+    ],
+    "news:207940:822305fcfafd93da": [
+     "바이오"
+    ],
+    "news:207940:0eceb5319e5f7eef": [
+     "바이오"
+    ],
+    "news:207940:da4b0ac90aaa5d23": [
+     "바이오"
+    ],
+    "news:207940:3f37117bd6ee0bbd": [
+     "바이오"
+    ],
+    "news:207940:dd2de2a9431fd6bc": [
+     "바이오"
+    ],
+    "news:207940:d46042264845d7b4": [
+     "바이오"
+    ],
+    "news:207940:0ee5fe8b25e51cbb": [
+     "바이오"
+    ],
+    "news:207940:7f8643d7926610c3": [
+     "바이오"
+    ],
+    "news:207940:fccfa0abbefe3e1c": [
+     "바이오"
+    ],
+    "news:207940:b0f436042858e56f": [
+     "바이오"
+    ],
+    "news:207940:b7683e35fe0d42bd": [
+     "바이오"
+    ],
+    "news:207940:3888b01928451deb": [],
+    "news:207940:f16908939159f79a": [
+     "바이오"
+    ],
+    "news:207940:db7ca150f23e2b73": [],
+    "news:207940:91665e413dfca589": [],
+    "news:207940:fe5ae90836e81273": [
+     "바이오"
+    ],
+    "news:207940:33ac068cf20162b5": [],
+    "news:207940:9d3002e2c6527a4c": [],
+    "news:207940:27d78aa85e0f6e2e": [],
+    "news:207940:9cba7199360058aa": [],
+    "news:207940:20780bd58ddf8ebd": [],
+    "news:207940:de1bc8631b96b798": [],
+    "news:207940:261f866276a7e6b9": [],
+    "news:207940:79482247c6d091f4": [],
+    "news:207940:dd5043307cf95bc9": [],
+    "news:207940:e54f672aeecc9556": [
+     "바이오"
+    ],
+    "news:005380:965d3fdae6db0985": [
+     "자동차"
+    ],
+    "news:005380:c85348d34d43628f": [
+     "자동차"
+    ],
+    "news:005380:b06e4bbd85d52015": [
+     "자동차"
+    ],
+    "news:005380:3ef329e20ca15d9e": [
+     "AI·데이터센터"
+    ],
+    "news:005380:aacbc3adaa728c31": [
+     "자동차"
+    ],
+    "news:005380:c7140ca26590b9d0": [],
+    "news:005380:d9bb5d7593ce41c8": [
+     "금융"
+    ],
+    "news:005380:3e10a51c34dacc27": [
+     "자동차"
+    ],
+    "news:005380:552a67d9ae3c7b50": [
+     "로봇",
+     "자동차"
+    ],
+    "news:005380:f83f963dc192873a": [
+     "금융"
+    ],
+    "news:005380:89d41992fbc25f93": [
+     "로봇"
+    ],
+    "news:005380:f6c28621413d4f46": [
+     "자동차"
+    ],
+    "news:005380:67948cc72217c556": [
+     "로봇"
+    ],
+    "news:005380:91112622b2c9e1ab": [],
+    "news:005380:08ecd9c5422ffb33": [
+     "자동차"
+    ],
+    "news:005380:821328157d83489a": [
+     "자동차"
+    ],
+    "news:005380:51bfdc380940393b": [],
+    "news:005380:bccf929e9d77c1ad": [
+     "자동차"
+    ],
+    "news:005380:09287615ee29684d": [
+     "AI·데이터센터"
+    ],
+    "news:005380:bd1ba1bd92a14be0": [
+     "자동차"
+    ],
+    "news:005380:025a0e268eaa6794": [],
+    "news:005380:a49b9c9dd7c0e32b": [],
+    "news:005380:8c392f3cc9e99fea": [
+     "자동차"
+    ],
+    "news:005380:654ab75223aeb413": [
+     "자동차"
+    ],
+    "news:005380:412d59029a85a4aa": [
+     "자동차"
+    ],
+    "news:005380:ccaf92bf3cb7ea51": [
+     "자동차"
+    ],
+    "news:005380:9581d5321f2f5856": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005380:bc22bd92704e21d4": [
+     "자동차"
+    ],
+    "news:005380:61159aaebd15dd2f": [
+     "자동차"
+    ],
+    "news:005380:8c987529c9ce8066": [
+     "자동차"
+    ],
+    "news:005380:1f841cc496c7ba29": [
+     "로봇"
+    ],
+    "news:005380:393bce59431dcf9f": [],
+    "news:005380:968acc50ab2b51e0": [],
+    "news:005380:b7f97843043d034c": [
+     "AI·데이터센터"
+    ],
+    "news:005380:100981b172d168ee": [],
+    "news:005380:4bfc99a1ef937fe6": [
+     "자동차"
+    ],
+    "news:005380:cb5e03841c7c4419": [],
+    "news:005380:0f0336df553a8d5e": [
+     "반도체"
+    ],
+    "news:005380:8acd8bcf5cb1699a": [],
+    "news:005380:52d58abf149e80d9": [
+     "반도체"
+    ],
+    "news:005380:3240614836467c83": [
+     "자동차"
+    ],
+    "news:005380:7cf1be86990ab901": [
+     "자동차"
+    ],
+    "news:005380:cc3088433a22e29a": [
+     "로봇"
+    ],
+    "news:005380:ca7080bd927276a9": [],
+    "news:005380:1b1a937a38c02c6e": [
+     "자동차"
+    ],
+    "news:068270:6ec1a860015434c0": [],
+    "news:068270:188de1c9ead3b202": [
+     "바이오"
+    ],
+    "news:068270:e18c57145f6d34fb": [
+     "바이오"
+    ],
+    "news:068270:5e0621f4807b7a7a": [
+     "바이오"
+    ],
+    "news:068270:2a68bd2b95a6b222": [
+     "바이오"
+    ],
+    "news:068270:2adcd1a3637ef1dc": [
+     "바이오"
+    ],
+    "news:068270:2e114b2f66a55a6d": [
+     "바이오"
+    ],
+    "news:068270:046581e5a288cf90": [
+     "바이오"
+    ],
+    "news:068270:d04d79bd2656b52c": [
+     "바이오"
+    ],
+    "news:068270:cd659e64933b9aa0": [
+     "바이오"
+    ],
+    "news:068270:cab4546c07a1f1b5": [
+     "바이오"
+    ],
+    "news:068270:c467437ad0ec69cf": [
+     "바이오"
+    ],
+    "news:068270:9a55bed2838c5e9a": [
+     "바이오"
+    ],
+    "news:068270:af942e7679df123e": [
+     "바이오"
+    ],
+    "news:068270:15517ed3cab049e4": [
+     "바이오"
+    ],
+    "news:068270:c3a32ab65998d094": [
+     "바이오"
+    ],
+    "news:068270:b51b7fd33a2f1b59": [
+     "바이오"
+    ],
+    "news:068270:32e0e3784056c101": [
+     "바이오"
+    ],
+    "news:068270:0b92809fe3319051": [],
+    "news:068270:a1024408898d8d98": [
+     "바이오"
+    ],
+    "news:068270:42c7fd0781be4fa7": [
+     "바이오"
+    ],
+    "news:068270:e27f5ebdf8650cb2": [
+     "바이오"
+    ],
+    "news:068270:7479293e3399200f": [
+     "바이오"
+    ],
+    "news:068270:2657b239d05364e0": [
+     "바이오"
+    ],
+    "news:068270:f46063c486f8d4ba": [
+     "바이오"
+    ],
+    "news:068270:c104ead0bda7393c": [
+     "바이오"
+    ],
+    "news:068270:62a0694222cf33c9": [
+     "바이오"
+    ],
+    "news:068270:9d120fd865156fc5": [
+     "바이오"
+    ],
+    "news:068270:2902175fc15bc77d": [
+     "바이오"
+    ],
+    "news:068270:cad64ecc77ba7a9f": [
+     "바이오"
+    ],
+    "news:068270:0af488a4f503faab": [],
+    "news:068270:0f7a4c130de3fade": [],
+    "news:068270:503da6e008d83805": [],
+    "news:068270:627e86c2f4346d4d": [
+     "바이오"
+    ],
+    "news:068270:375522cc65c26867": [],
+    "news:068270:e86d06635f0f6f52": [],
+    "news:068270:3b71700ce8599a83": [],
+    "news:068270:a8bcce187e24efa2": [],
+    "news:068270:f622f75f7d91f224": [
+     "바이오"
+    ],
+    "news:068270:bbe1c2ccae937e1d": [],
+    "news:068270:3197801e1c41a162": [
+     "바이오"
+    ],
+    "news:068270:4ccd747b5fe340bb": [
+     "바이오"
+    ],
+    "news:068270:b2fbc3359d614680": [
+     "금융",
+     "바이오"
+    ],
+    "news:068270:2c61f311d087e024": [],
+    "news:068270:aedf30234ccd0e88": [
+     "반도체"
+    ],
+    "news:105560:2c6906f9f507d3a5": [
+     "금융"
+    ],
+    "news:105560:451145f29d4102d4": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:b921a5a274e04d74": [
+     "금융"
+    ],
+    "news:105560:835e49aa0b0ef5c3": [
+     "금융"
+    ],
+    "news:105560:010d9825797cb9a3": [
+     "금융"
+    ],
+    "news:105560:2d9045be2bb5c6a8": [
+     "금융"
+    ],
+    "news:105560:19b973709169edfc": [
+     "금융"
+    ],
+    "news:105560:d7654f475af389bd": [
+     "금융"
+    ],
+    "news:105560:1098a16b3ac22350": [
+     "금융"
+    ],
+    "news:105560:1cbb825a8ea163f0": [
+     "금융"
+    ],
+    "news:105560:76fcec5513aaa9c7": [
+     "금융"
+    ],
+    "news:105560:2c506e34c55fbfc6": [
+     "금융"
+    ],
+    "news:105560:fdb8dc739bcf4d5d": [
+     "금융"
+    ],
+    "news:105560:a789dd4aa2fc5f3f": [
+     "금융"
+    ],
+    "news:105560:cc2b6fa3ed3b4f1d": [
+     "금융"
+    ],
+    "news:105560:1dd1df28437e7478": [
+     "금융"
+    ],
+    "news:105560:39ccebe72b312348": [
+     "금융"
+    ],
+    "news:105560:d52d6efc09916e38": [
+     "금융"
+    ],
+    "news:105560:aa7f9431a6bdb913": [
+     "금융"
+    ],
+    "news:105560:119f3af639fab4b8": [
+     "금융"
+    ],
+    "news:105560:ddf719bffaebeb3d": [
+     "금융"
+    ],
+    "news:105560:896ed04eb01fd806": [
+     "금융"
+    ],
+    "news:105560:94d309d31a1307e6": [
+     "금융"
+    ],
+    "news:105560:78a9e5551930b377": [
+     "금융"
+    ],
+    "news:105560:b3c350ea7cbc2283": [
+     "금융"
+    ],
+    "news:105560:30bc98728357e71f": [
+     "금융"
+    ],
+    "news:105560:c33b0319e988e852": [
+     "금융"
+    ],
+    "news:105560:0c6483335b0f4f4a": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:6b99236c1cb6a556": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:4d13bc7d544bcbe9": [
+     "금융"
+    ],
+    "news:105560:588f1dbb7b5cfa9a": [
+     "AI·데이터센터"
+    ],
+    "news:105560:80fecdb3dd56947b": [
+     "금융"
+    ],
+    "news:105560:52f493f05d047358": [
+     "바이오"
+    ],
+    "news:105560:a18e830d7ff7e092": [],
+    "news:105560:acf809d3a8fba2ad": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:f8ce3e22680cf00d": [
+     "금융"
+    ],
+    "news:105560:96cc4a4030cb0844": [],
+    "news:105560:16c0ecaeb1a44884": [
+     "금융"
+    ],
+    "news:105560:c95fb0215d62aea7": [],
+    "news:105560:0730b082b11b6ab3": [
+     "AI·데이터센터"
+    ],
+    "news:105560:b993fdd1629ae4f2": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:8dd2ab0cdb2759bd": [
+     "금융"
+    ],
+    "news:105560:4683e1fe7c5751da": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:c708624abba5e22f": [],
+    "news:105560:9054f6c2cf9492ff": [
+     "금융"
+    ],
+    "news:005490:d54a54874f67b898": [],
+    "news:005490:ec3437e38e97c7a2": [
+     "철강·소재"
+    ],
+    "news:005490:b6f4c17ff4f5c3c2": [],
+    "news:005490:9292f0b92afc7539": [],
+    "news:005490:645ee35e687b210f": [],
+    "news:005490:e986d9ea9e0a5231": [],
+    "news:005490:6ce0450c58579a19": [],
+    "news:005490:26f57bd918a53893": [],
+    "news:005490:52a45e3cfd8bc974": [
+     "2차전지"
+    ],
+    "news:005490:5c2df0bd261e3e86": [
+     "2차전지",
+     "철강·소재"
+    ],
+    "news:005490:fdbad098e0fcd42b": [
+     "철강·소재"
+    ],
+    "news:005490:8147bcd2ddda2d35": [
+     "반도체"
+    ],
+    "news:005490:f2c928c0dcc9030f": [
+     "철강·소재"
+    ],
+    "news:005490:adc0d620dc357b81": [],
+    "news:005490:62fc38d7b55002a8": [],
+    "news:005490:cd4d71122ff124ef": [
+     "철강·소재"
+    ],
+    "news:005490:413b5ae42f2ff301": [],
+    "news:005490:dcfee671a69cc021": [],
+    "news:012450:501e8b7f108a9dc8": [
+     "방산"
+    ],
+    "news:012450:664727a1d43a609c": [
+     "로봇",
+     "방산"
+    ],
+    "news:012450:05a0f1296eadfa01": [
+     "자동차"
+    ],
+    "news:012450:ff3f8ee9caf49fb8": [
+     "우주항공"
+    ],
+    "news:012450:83d572a9e3d84999": [],
+    "news:012450:349572898c545984": [
+     "방산"
+    ],
+    "news:012450:206811fe17796c44": [],
+    "news:012450:84e55e40f9da547d": [
+     "방산"
+    ],
+    "news:012450:a968e1e5985e3b53": [
+     "로봇",
+     "방산"
+    ],
+    "news:012450:a57da539a4a612a4": [],
+    "news:012450:c99466559773b1d9": [
+     "방산"
+    ],
+    "news:012450:574981d499fc74d7": [],
+    "news:012450:486e1d44b8b78224": [],
+    "news:012450:8b6e1a55c551e83b": [
+     "우주항공"
+    ],
+    "news:012450:143583807ec39d0f": [],
+    "news:012450:bbb0f0f2bc4fe93d": [
+     "우주항공"
+    ],
+    "news:012450:8acab69e145fc1a0": [
+     "방산",
+     "우주항공"
+    ],
+    "news:012450:90652ec645886d72": [
+     "방산",
+     "우주항공"
+    ],
+    "news:012450:9bd6cb0e3362f781": [],
+    "news:012450:b041eb93b83c4b1b": [
+     "에너지"
+    ],
+    "news:012450:e2ed1b2838289f85": [
+     "방산"
+    ],
+    "news:012450:3ff22f6dd8ded7c9": [
+     "방산",
+     "조선"
+    ],
+    "news:012450:0555eb63d1a098d9": [],
+    "news:012450:0511040e43e26ed0": [
+     "우주항공"
+    ],
+    "news:012450:4d832b4a22e8b472": [
+     "방산",
+     "자동차"
+    ],
+    "news:012450:a6a06be93103a207": [],
+    "news:012450:5cda1d18ee83aec7": [
+     "금융",
+     "바이오",
+     "방산"
+    ],
+    "news:012450:b874369957e15c64": [
+     "에너지",
+     "철강·소재"
+    ],
+    "news:012450:450f6403c29077f1": [
+     "반도체"
+    ],
+    "news:012450:7f72225e651d2c5c": [],
+    "news:012450:6ababa8df91af708": [],
+    "news:012450:7c2e701545147a0d": [],
+    "news:012450:85b5509ee753dba5": [],
+    "news:012450:e8be480e3f6f8c29": [
+     "방산"
+    ],
+    "news:012450:8ab43b3742cc7164": [
+     "우주항공"
+    ],
+    "news:012450:7b384e372d8303b4": [
+     "AI·데이터센터",
+     "방산"
+    ],
+    "news:012450:444a41d5ae2371ef": [
+     "에너지"
+    ],
+    "news:012450:234311769993afa5": [],
+    "news:012450:c6f7e1ee1c7c65d7": [],
+    "news:329180:3b7b7f1f18f1cff4": [
+     "조선"
+    ],
+    "news:329180:187220331da05a0b": [],
+    "news:329180:4283085eee208084": [
+     "조선"
+    ],
+    "news:329180:5679fabbb1163c1e": [
+     "조선"
+    ],
+    "news:329180:6271a3d514047ad3": [],
+    "news:329180:90d31694801b1e2f": [
+     "방산"
+    ],
+    "news:329180:29d1d86d9e7f0879": [],
+    "news:329180:a4bccb3ee972335f": [],
+    "news:329180:b2e8b172fc52c349": [
+     "조선"
+    ],
+    "news:329180:707562145692f74d": [
+     "조선"
+    ],
+    "news:329180:c14b9b11d2a93417": [
+     "조선"
+    ],
+    "news:329180:258ba01acf90f8af": [],
+    "news:329180:886846aebeb3aac8": [
+     "방산"
+    ],
+    "news:329180:f0b254740342a781": [],
+    "news:329180:87eb91f00c55dd04": [],
+    "news:329180:383f60b967685a61": [],
+    "news:329180:d8346b26222d2b9a": [],
+    "news:329180:2221b87aed97f20a": [],
+    "news:329180:94ba8cdbdd077d93": [],
+    "news:329180:4c611f70237209e9": [
+     "조선"
+    ],
+    "news:329180:ba1969b50726017a": [],
+    "news:329180:8ac04724a313790b": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:8359f6f4eee5022a": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:9bea407285c395e9": [
+     "조선"
+    ],
+    "news:329180:cf4cd8f3e74fd7b9": [],
+    "news:329180:494e352d5e2f002c": [],
+    "news:329180:ade401339317af0c": [
+     "에너지",
+     "조선"
+    ],
+    "news:329180:05fa0057b163c133": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:8f289cfe3d2501ad": [],
+    "news:329180:02dfe1978a63c7e9": [],
+    "news:329180:8710fb4502a7ff09": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:87941b9872cc8382": [
+     "자동차"
+    ],
+    "news:329180:b6d2ee359f1c5b12": [],
+    "news:329180:98a1d902ce5da72b": [],
+    "news:329180:6403892d8356662e": [
+     "자동차"
+    ],
+    "news:329180:77ce4c9be4846684": [],
+    "news:329180:b9b0ef3517248ad0": [
+     "자동차"
+    ],
+    "news:329180:8a63a1248be1ae4b": [],
+    "news:329180:ac1930a44953f09e": [],
+    "news:329180:9ee7978f62dae665": [
+     "조선"
+    ],
+    "news:329180:0b82775bfa3f70bb": [
+     "조선"
+    ],
+    "news:329180:96541f2dd99b738c": [],
+    "news:329180:1ee86014bfaa83e1": [],
+    "news:329180:cd9c70a3f0975d01": [
+     "조선"
+    ],
+    "news:329180:538e83e5ec4abdf6": [],
+    "news:005930:b790676d97ccebf6": [],
+    "news:005930:9cdf96caf8ec679f": [],
+    "news:005930:9d49f554cd6b5287": [
+     "반도체"
+    ],
+    "news:005930:73486f3d62484c73": [
+     "에너지"
+    ],
+    "news:005930:029452b86ee3a58a": [],
+    "news:005930:16000fde89e4d06d": [],
+    "news:005930:aea3663512c47eae": [
+     "반도체"
+    ],
+    "news:005930:96d2e0b46c7f0c0d": [],
+    "news:005930:9c43f6d256699368": [],
+    "news:005930:7e7ec10f5eb87c3b": [],
+    "news:005930:0a2b5db86f453a96": [],
+    "news:005930:16842badf441e332": [],
+    "news:005930:160e90f7c0b9cb9d": [
+     "반도체"
+    ],
+    "news:005930:89100bfb83be9f85": [],
+    "news:005930:3ea3253457e13bb3": [],
+    "news:005930:618bce26814677c5": [],
+    "news:005930:6766d166b90abff0": [],
+    "news:005930:fc8c47604d63f0e4": [],
+    "news:005930:2dda83d20eb3abdd": [],
+    "news:005930:9162a2691358f4b7": [],
+    "news:005930:a17f0fec96552330": [],
+    "news:005930:75b77250e2252754": [],
+    "news:005930:d10a13c1fcea116f": [
+     "반도체"
+    ],
+    "news:005930:77cc5ac5d50dd360": [],
+    "news:005930:c4e350b9019d7cd3": [],
+    "news:005930:4f47b699b6ec2f9e": [],
+    "news:005930:278e64d26837937f": [],
+    "news:005930:551a90d6408b22a7": [
+     "반도체"
+    ],
+    "news:005930:6cb1694a4d2a4e00": [],
+    "news:005930:5026ba1b1f85e237": [],
+    "news:005930:83cd00c8d9284980": [],
+    "news:005930:95749f747ab97839": [
+     "반도체"
+    ],
+    "news:005930:03a492f1a1f3a620": [],
+    "news:005930:a4819b5e8586911b": [
+     "반도체"
+    ],
+    "news:005930:7eed7ebb491e6d53": [
+     "로봇"
+    ],
+    "news:005930:accd03430e0b9083": [],
+    "news:005930:7f92ec8998d3a0ec": [
+     "자동차"
+    ],
+    "news:005930:9bdfc8cda27306e8": [
+     "AI·데이터센터"
+    ],
+    "news:005930:5f03ab8dd13a479b": [
+     "반도체"
+    ],
+    "news:005930:99e85ff68239331b": [
+     "반도체"
+    ],
+    "news:005930:ed280735b38aa2bd": [
+     "반도체"
+    ],
+    "news:005930:12cd3f59eab941ee": [],
+    "news:005930:849bd5c82c35d8dc": [
+     "로봇"
+    ],
+    "news:005930:e8247b1287c55994": [
+     "AI·데이터센터",
+     "로봇"
+    ],
+    "news:005930:a311704c4ef97361": [
+     "반도체"
+    ],
+    "news:000660:42f0d3fd2804fae5": [
+     "반도체"
+    ],
+    "news:000660:bb5851cf5b94927e": [
+     "반도체"
+    ],
+    "news:000660:9220fb4982b70db7": [
+     "반도체"
+    ],
+    "news:000660:efc10ce1b435a32a": [
+     "반도체"
+    ],
+    "news:000660:c8895173644fd315": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:18561579c7301378": [
+     "반도체"
+    ],
+    "news:000660:5442b90fb83612d1": [
+     "반도체"
+    ],
+    "news:000660:94e701ec5a20505c": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:b4ce4a13b2aa7ccc": [
+     "반도체"
+    ],
+    "news:000660:e4e197862e77fe5e": [
+     "반도체"
+    ],
+    "news:000660:b44b1eece5982a3b": [
+     "반도체"
+    ],
+    "news:000660:6c5e5f42a6190bd7": [
+     "반도체"
+    ],
+    "news:000660:2b68ca9b0fa1abe4": [
+     "반도체"
+    ],
+    "news:000660:b5e9522b25cfd477": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:08e6d426f40c92ba": [
+     "반도체"
+    ],
+    "news:000660:d6b4c07bfa18bea1": [
+     "반도체"
+    ],
+    "news:000660:f58930b00d967c43": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:243394bd7114d461": [
+     "반도체"
+    ],
+    "news:000660:cbafd98067328197": [
+     "반도체"
+    ],
+    "news:000660:44562f8496cda5ff": [
+     "반도체"
+    ],
+    "news:000660:1253cbb4b02cd52a": [
+     "반도체"
+    ],
+    "news:000660:91174f5d0ba8b3eb": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:63dadb6ce43e80df": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:21010e665e9f0264": [
+     "반도체"
+    ],
+    "news:000660:2461a7f1e8032e92": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:bd30a0827245bfde": [
+     "반도체"
+    ],
+    "news:000660:6f1810fbb6cd5eb4": [
+     "반도체"
+    ],
+    "news:000660:5d0230300b1fc37f": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:000660:44659a3c73f090cb": [
+     "반도체"
+    ],
+    "news:000660:cb77d5c8e5c7eabb": [
+     "반도체"
+    ],
+    "news:000660:49ce239ba9b1befd": [
+     "반도체"
+    ],
+    "news:000660:b0163dbd1ff184f0": [],
+    "news:000660:0ab508d31c3cd215": [
+     "방산"
+    ],
+    "news:000660:8f0986567eb7d161": [],
+    "news:000660:3e86966ad352bf4b": [
+     "반도체"
+    ],
+    "news:000660:3151bd295230aada": [
+     "금융"
+    ],
+    "news:000660:1a676c88457468cc": [
+     "반도체"
+    ],
+    "news:000660:a985ec1117b859db": [],
+    "news:000660:f67b41e3cc4a4b86": [
+     "반도체"
+    ],
+    "news:000660:7b849124b5cb9d1e": [],
+    "news:000660:757fc90458507a09": [],
+    "news:000660:73ca8ca5d5689ea6": [
+     "반도체"
+    ],
+    "news:000660:44cbe369f8e92673": [
+     "반도체"
+    ],
+    "news:000660:f71e9c9a13aae5f2": [],
+    "news:000660:bc1e8ef293a07bc6": [],
+    "news:373220:adccd00032b5d3ff": [
+     "자동차"
+    ],
+    "news:373220:86a4602e7a55f5c9": [
+     "AI·데이터센터"
+    ],
+    "news:373220:7811831d35f2b44d": [
+     "반도체"
+    ],
+    "news:373220:a165529cd9678f11": [],
+    "news:373220:8a18aa01e9ca70cf": [],
+    "news:373220:b453163c205c3a47": [],
+    "news:373220:1d8e18d5de6ad93f": [],
+    "news:373220:de0befcb59aa849b": [
+     "AI·데이터센터"
+    ],
+    "news:373220:fd8b94eec12260f7": [],
+    "news:373220:177e34b2cc6831ad": [
+     "2차전지"
+    ],
+    "news:373220:2ce587cf26432617": [],
+    "news:373220:2898ca1cf6ed8835": [],
+    "news:373220:c5a02b14c08cf6f4": [],
+    "news:373220:c42b96ac9dc4b9aa": [
+     "반도체"
+    ],
+    "news:373220:cb72cc0454724452": [
+     "2차전지"
+    ],
+    "news:207940:bbc223cc410f2c88": [],
+    "news:207940:e12f265407a5bec3": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:207940:4dfd3cb5099ffa30": [
+     "반도체"
+    ],
+    "news:207940:91831219afce5224": [],
+    "news:207940:e0a0e9ad04567093": [],
+    "news:207940:0197793517f56cfd": [],
+    "news:207940:23d3602f956108a9": [],
+    "news:207940:e41f53b53fb84ecb": [
+     "AI·데이터센터",
+     "바이오"
+    ],
+    "news:207940:14b136076b5b250d": [],
+    "news:207940:d8c13b53e196b847": [
+     "바이오"
+    ],
+    "news:207940:5e2b14367e2a4fa4": [],
+    "news:207940:8a65d27f80a95e1c": [],
+    "news:207940:413dd18f02155c5a": [],
+    "news:207940:f44f9648b27da200": [],
+    "news:207940:389cd51f94fafc10": [],
+    "news:005380:54cd8a6eb297b4b0": [],
+    "news:005380:95ec1915b76319da": [
+     "우주항공"
+    ],
+    "news:005380:c7b70076795fd090": [
+     "자동차"
+    ],
+    "news:005380:414760a2560da8fc": [
+     "자동차"
+    ],
+    "news:005380:8152e83c65322bd2": [
+     "자동차"
+    ],
+    "news:005380:c5fa95c537c45ab4": [
+     "자동차"
+    ],
+    "news:005380:07f2048f5291db73": [
+     "자동차"
+    ],
+    "news:005380:b5b58518537d8e6e": [
+     "자동차"
+    ],
+    "news:005380:bce66938292a3827": [
+     "자동차"
+    ],
+    "news:005380:3b1a3aa2232b9e46": [
+     "자동차"
+    ],
+    "news:005380:167edb410ded9273": [
+     "자동차"
+    ],
+    "news:005380:c7e4af07046389a8": [
+     "자동차"
+    ],
+    "news:005380:4f54612c6d78c1a8": [
+     "자동차"
+    ],
+    "news:005380:52b57fe288826677": [
+     "자동차"
+    ],
+    "news:005380:c5fe6654c1b98d3e": [
+     "자동차"
+    ],
+    "news:005380:7fd98411d504c654": [
+     "자동차"
+    ],
+    "news:005380:3b3d8556d323af03": [
+     "자동차"
+    ],
+    "news:005380:da25d8597dcc7ff1": [
+     "자동차"
+    ],
+    "news:005380:f98e2dc540184afa": [
+     "자동차"
+    ],
+    "news:005380:528de976dda6bcbd": [
+     "자동차"
+    ],
+    "news:005380:494a120af66c7d9d": [
+     "자동차"
+    ],
+    "news:005380:dc869284538be12f": [
+     "로봇"
+    ],
+    "news:005380:bc2bdc24e9cfc9c3": [
+     "자동차"
+    ],
+    "news:005380:78f95c86061b2a2b": [
+     "자동차"
+    ],
+    "news:005380:94fe86ea093046b0": [
+     "자동차"
+    ],
+    "news:005380:e1c450fd861ea0e8": [
+     "자동차"
+    ],
+    "news:005380:cfc87beca67bd2fb": [
+     "자동차"
+    ],
+    "news:005380:e68931e4be1b3d1e": [
+     "자동차"
+    ],
+    "news:005380:906ba93900400855": [
+     "자동차"
+    ],
+    "news:005380:374b94f15122b0d5": [
+     "자동차"
+    ],
+    "news:005380:020318c4f93259bd": [
+     "2차전지",
+     "자동차"
+    ],
+    "news:005380:ccf1720605a8ccb2": [],
+    "news:005380:a5f41d9f228c2780": [],
+    "news:005380:9d660bf78ba8f7df": [],
+    "news:005380:192d0129d425e75c": [
+     "자동차"
+    ],
+    "news:005380:a4d7bcd2e79c3ba9": [
+     "자동차"
+    ],
+    "news:005380:0eb897005eb4fd91": [],
+    "news:005380:19cb86cf5af3f0d2": [
+     "자동차"
+    ],
+    "news:005380:159f520a1c2e16f2": [],
+    "news:005380:69dc14b0a17f3a13": [
+     "자동차"
+    ],
+    "news:005380:68eb5178fc819b6b": [],
+    "news:005380:a5ff3263acfc3d37": [
+     "AI·데이터센터",
+     "반도체"
+    ],
+    "news:005380:8cd11625fdb7d93a": [
+     "자동차"
+    ],
+    "news:005380:c13e623fbe204c92": [],
+    "news:005380:8349f4f74b66a26a": [],
+    "news:068270:cd184875bfe47b7a": [
+     "바이오"
+    ],
+    "news:068270:1d47678b8c152122": [
+     "바이오"
+    ],
+    "news:068270:bbad34b540fb54b5": [
+     "바이오"
+    ],
+    "news:068270:eed8b422f184b5c9": [],
+    "news:068270:71af3d6ed9dc1d92": [
+     "바이오"
+    ],
+    "news:068270:fb72755da5fd0ef1": [
+     "바이오"
+    ],
+    "news:068270:a5eb9e8bd8a73484": [
+     "바이오"
+    ],
+    "news:068270:ecb91a1e41c96bcf": [
+     "바이오"
+    ],
+    "news:068270:73fd98442d52a260": [],
+    "news:068270:a91d9fa38873c6fc": [
+     "바이오"
+    ],
+    "news:068270:66b778f2f8c511db": [],
+    "news:068270:7b305b46228d4765": [
+     "바이오"
+    ],
+    "news:068270:95108a3f5f54f25c": [
+     "바이오"
+    ],
+    "news:068270:644d0a07f4a0d15f": [
+     "바이오"
+    ],
+    "news:068270:f0fbdb649629e7d9": [
+     "바이오"
+    ],
+    "news:068270:42585c944e7aee32": [
+     "바이오"
+    ],
+    "news:068270:def95f9e0de17b09": [
+     "바이오"
+    ],
+    "news:068270:38c4f521eeb65bb4": [
+     "바이오"
+    ],
+    "news:068270:52ca62c262e587e3": [
+     "바이오"
+    ],
+    "news:068270:c751f7377f8e7aed": [
+     "바이오"
+    ],
+    "news:068270:dcfeb83551976d98": [
+     "바이오"
+    ],
+    "news:068270:855d9df8ffc78c4b": [
+     "바이오"
+    ],
+    "news:068270:9d790a05ea87a40d": [],
+    "news:068270:4fc96e03d46ab2c1": [
+     "바이오"
+    ],
+    "news:068270:e2a11d5e3abffe8b": [
+     "바이오"
+    ],
+    "news:068270:261ccb0f78537566": [
+     "바이오"
+    ],
+    "news:068270:70b1c5a16339d3ad": [
+     "바이오"
+    ],
+    "news:068270:d1afba35b2deaa9d": [
+     "바이오"
+    ],
+    "news:068270:b48479ed0b720ca1": [
+     "바이오"
+    ],
+    "news:068270:150bb29e9cd53346": [
+     "바이오"
+    ],
+    "news:068270:fd8b826224847bd4": [
+     "반도체"
+    ],
+    "news:068270:91f2ab91413cdfaa": [
+     "AI·데이터센터"
+    ],
+    "news:068270:213cc187f23cde41": [
+     "바이오"
+    ],
+    "news:068270:7259fa66176a46b0": [],
+    "news:068270:3399e63bdcd8c5d6": [],
+    "news:068270:a0b1471c164d45b6": [
+     "바이오"
+    ],
+    "news:068270:ae064be4fef7b60b": [
+     "바이오"
+    ],
+    "news:068270:a756e55ab5de72de": [],
+    "news:068270:8176bb812a9be523": [
+     "바이오"
+    ],
+    "news:068270:95e6847701047b42": [],
+    "news:068270:6c1967c90580d557": [
+     "금융"
+    ],
+    "news:068270:ffb45efccf5e615e": [],
+    "news:068270:3a71237e3b6a84de": [],
+    "news:068270:a1e414b74225144e": [],
+    "news:068270:56ab6708a3860825": [],
+    "news:105560:fe00f89cfbebe6a0": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:0a6fb5b6abb69c27": [
+     "금융"
+    ],
+    "news:105560:18cde8e913db6751": [
+     "금융"
+    ],
+    "news:105560:d3d210931b7c8d75": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:bb7afe9141bd3dcf": [
+     "금융"
+    ],
+    "news:105560:cd88f578a0e5a02a": [
+     "금융"
+    ],
+    "news:105560:0e966f9e0f95bc45": [
+     "금융"
+    ],
+    "news:105560:d25da1e433db71df": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:14502adbc647d059": [
+     "금융"
+    ],
+    "news:105560:6ebb6e4fa742764d": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:8029ee9dc2fc8fb7": [
+     "금융"
+    ],
+    "news:105560:2481c4d90a9b9742": [
+     "금융"
+    ],
+    "news:105560:3edf5c137f9fe37a": [
+     "금융"
+    ],
+    "news:105560:845c5429fabf3dfe": [
+     "금융"
+    ],
+    "news:105560:3ed6bc85c437f2bf": [
+     "금융"
+    ],
+    "news:105560:01c0d013b7f2560e": [
+     "금융"
+    ],
+    "news:105560:77dfbb9070c276f1": [
+     "금융"
+    ],
+    "news:105560:9bfb1d23ed297e87": [
+     "금융"
+    ],
+    "news:105560:ba3d35b27a423c2a": [
+     "금융"
+    ],
+    "news:105560:48cc3ef31782714e": [
+     "금융"
+    ],
+    "news:105560:cfd7cd518cbdf04a": [
+     "금융"
+    ],
+    "news:105560:d97526ff2fe917c6": [
+     "금융"
+    ],
+    "news:105560:90f814619fbe687d": [
+     "AI·데이터센터",
+     "금융",
+     "반도체"
+    ],
+    "news:105560:1e7bc80a09b71b94": [
+     "AI·데이터센터"
+    ],
+    "news:105560:1a9e9e677a1883b2": [
+     "금융"
+    ],
+    "news:105560:0170b1e2d1700c69": [
+     "금융"
+    ],
+    "news:105560:8bf3a62c190f0b10": [
+     "금융"
+    ],
+    "news:105560:84d6b7346d445b68": [
+     "금융"
+    ],
+    "news:105560:40486268d24f1e27": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:2a8b34d12efa2a16": [
+     "금융"
+    ],
+    "news:105560:069c45ee1faa4128": [],
+    "news:105560:168243ef7b46df3f": [
+     "금융"
+    ],
+    "news:105560:4a5c6086da3e6f46": [
+     "AI·데이터센터"
+    ],
+    "news:105560:12009cfb78c9f595": [],
+    "news:105560:2e40f5f0ca9ac933": [
+     "금융"
+    ],
+    "news:105560:ecb930de8fd8bf91": [],
+    "news:105560:ad93a49eb9284464": [
+     "AI·데이터센터",
+     "금융"
+    ],
+    "news:105560:35b7024fdc7c326c": [
+     "금융"
+    ],
+    "news:105560:013e77ccdf7605a2": [
+     "금융"
+    ],
+    "news:105560:e82c05487b872c30": [
+     "금융"
+    ],
+    "news:105560:40e1b09e98366370": [],
+    "news:105560:cb9e199e515990fd": [
+     "금융"
+    ],
+    "news:105560:618c95634291959b": [
+     "금융"
+    ],
+    "news:105560:91d252c6b9cdee16": [],
+    "news:105560:2d7f15b2610aef77": [
+     "금융"
+    ],
+    "news:005490:206a223a4ec3b5df": [],
+    "news:005490:024e50120d26cc8b": [],
+    "news:005490:d5b34b4d8829b5de": [
+     "철강·소재"
+    ],
+    "news:005490:3b367e8a8182a757": [],
+    "news:005490:1567d203ee11d259": [
+     "에너지",
+     "철강·소재"
+    ],
+    "news:005490:8669bd42027c6084": [
+     "철강·소재"
+    ],
+    "news:005490:f25a5636361e13e5": [
+     "로봇"
+    ],
+    "news:005490:2a5247c7f6fbd2ce": [],
+    "news:005490:4ce34fce369213e6": [
+     "철강·소재"
+    ],
+    "news:005490:2b9ab3da9fb32668": [],
+    "news:005490:e674924c61f8d00a": [
+     "금융"
+    ],
+    "news:005490:01c0a275a2498d62": [
+     "철강·소재"
+    ],
+    "news:005490:07b8be5debac91ce": [],
+    "news:005490:c19949f440e44fb7": [],
+    "news:005490:d550936f9f9f27ba": [],
+    "news:012450:dec94f783e11d249": [],
+    "news:012450:e2da37fd2c7ce7bf": [],
+    "news:012450:e5885a805919a0cf": [],
+    "news:012450:376969e2d72b9a82": [
+     "방산"
+    ],
+    "news:012450:0ef5108d52bf464a": [],
+    "news:012450:3391b11ff50d26d8": [
+     "방산"
+    ],
+    "news:012450:69061494ed6b2cb0": [
+     "우주항공"
+    ],
+    "news:012450:12110717e5cf790f": [],
+    "news:012450:b07ca1ca47d35163": [],
+    "news:012450:d083f7dfe98f626b": [
+     "우주항공"
+    ],
+    "news:012450:9233bfd2312997d3": [],
+    "news:012450:d164c3c12f4abc80": [],
+    "news:012450:518d737547a7dcfb": [],
+    "news:012450:b33ae367c584de79": [
+     "방산"
+    ],
+    "news:012450:bb3f2aa89b14d115": [],
+    "news:329180:81f75e81212a4b79": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:cfa06af374e6c2cf": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:90efffcf6cde3c21": [],
+    "news:329180:26fba63cd693b9ca": [],
+    "news:329180:06c39af9d91ea200": [
+     "조선"
+    ],
+    "news:329180:cfe756066e4d1bc2": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:1ce21bd554f3fc0e": [],
+    "news:329180:ac97d9f3d2e1d37c": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:2453b9d000d32494": [],
+    "news:329180:a40d93160dabb1fa": [
+     "에너지"
+    ],
+    "news:329180:842072751b5e24ff": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:682a5848cc5284bd": [],
+    "news:329180:06464f8c4b540b5a": [],
+    "news:329180:382d2078fafd74bf": [],
+    "news:329180:bc387dcb01c56912": [
+     "조선"
+    ],
+    "news:329180:4122c45222920fc4": [
+     "조선"
+    ],
+    "news:329180:daeb9fb9ab83ed6c": [],
+    "news:329180:0b034f49988069db": [
+     "조선"
+    ],
+    "news:329180:655de34e8f16b202": [],
+    "news:329180:a6762e6ab8a9bd54": [],
+    "news:329180:df7298d165b4d218": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:e9d97be8ae7b5506": [],
+    "news:329180:e5208589e05ba10f": [
+     "방산"
+    ],
+    "news:329180:227e79ac2e46caf7": [
+     "조선"
+    ],
+    "news:329180:59ef016c00534920": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:bf88939cf6e35c42": [
+     "방산",
+     "조선"
+    ],
+    "news:329180:3ffceb3c25dccd74": [],
+    "news:329180:0fa5526fa4be413b": [
+     "조선"
+    ],
+    "news:329180:a37b9e9dce78bddf": [],
+    "news:329180:14cbfc48ffa15137": [],
+    "news:329180:0d5b82b1dc5182ef": [],
+    "news:329180:a7cc09d4e11b9622": [],
+    "news:329180:1700c0bb20226657": [
+     "금융"
+    ],
+    "news:329180:c416f8de7a9ae028": [
+     "에너지"
+    ],
+    "news:329180:d562bde0dca2c0da": [],
+    "news:329180:54e39bdca1f14855": [
+     "AI·데이터센터"
+    ],
+    "news:329180:5c8d9759300999fa": [],
+    "news:329180:6166b0df69b0171c": [
+     "AI·데이터센터",
+     "에너지"
+    ],
+    "news:329180:f730a93bbba40ea9": [],
+    "news:329180:b00bce219b138514": [
+     "에너지"
+    ],
+    "news:329180:c0f464a3b188e179": [
+     "에너지"
+    ],
+    "news:329180:762fa8f5e4d997c6": [],
+    "news:329180:86f0da9e660799c2": [],
+    "news:329180:5cf835dff9351bcd": [
+     "자동차"
+    ],
+    "news:329180:ebb10950d28ca485": []
+   }
+  }
+ ]
+}
