@@ -1,5 +1,7 @@
 # kr-market-event-classifier
 
+**LLM 기반 공시·뉴스 분류 및 질의응답 서비스**
+
 한국 상장사의 뉴스와 공시 제목에 태그(무슨 산업의 일인지. 예: 반도체, 방산)를 붙이고, 말로 물으면 찾아 주는 1인 프로젝트입니다. 모델은 PC 한 대(그래픽카드 8GB)에서 도는 로컬 LLM(`qwen3:8b`)입니다.
 
 로컬 LLM은 같은 제목에도 답이 달라지고, 틀릴 때도 맞을 때와 같은 말투로 답합니다. 이 저장소는 그 답을 **코드로 된 규칙으로 둘러막고, 합격선을 재기 전에 커밋한 뒤, 처음 보는 뉴스 제목으로 잰 기록**입니다.
@@ -13,27 +15,45 @@
 
 이 문서는 "무엇을 했다"보다 **"그것을 어디서 확인하는가"**를 적습니다. 숫자마다 원본 파일의 자리를 붙였고, 선을 넘지 못한 것과 확인하지 못한 것도 같은 크기로 적었습니다.
 
+이 문서는 쉬운 말로 적었습니다. 흔히 쓰는 말과는 이렇게 이어집니다.
+
+| 이 문서의 말 | 흔히 쓰는 말 |
+|---|---|
+| 도우미, 도구 고르기 | LLM 에이전트, 도구 호출(tool calling) |
+| 코드로 된 규칙 | 가드레일 |
+| 방식 F (두 가지로 묻고 합침) | 결합 방식 |
+| 미세 조정 | 파인튜닝 (QLoRA) |
+| 작은 분류 모델, 두 모델의 점수 평균, 기준값 | 텍스트 분류 모델(PyTorch), 앙상블, 임계값 |
+| 선, 재기 | 합격 기준, 평가 |
+| 함정 | 정답을 아는 테스트 자료 |
+| 말 | 질문 |
+
 **차례**: [1. 한 일마다 확인할 곳](#1-한-일마다-확인할-곳) · [2. 화면](#2-화면) · [3. 전체 흐름](#3-전체-흐름) · [4. 말 하나가 지나가는 길](#4-말-하나가-지나가는-길) · [5. 폴더 구성](#5-폴더-구성) · [6. 재는 규칙](#6-재는-규칙) · [7. 잰 숫자 전부](#7-잰-숫자-전부) · [8. 직접 돌려 보기](#8-직접-돌려-보기) · [9. 한계와 확인하지 못한 것](#9-한계와-확인하지-못한-것) · [10. 더 읽을 곳](#10-더-읽을-곳)
 
 ## 1. 한 일마다 확인할 곳
 
-한 일을 코드, 그 코드의 시험, 숫자의 원본과 이었습니다. 설계 문서의 번호는 [docs/design.md](docs/design.md)의 절 번호입니다.
+한 일을 코드, 그 코드의 시험, 숫자의 원본과 이었습니다. 묶음의 번호와 이름은 이력서의 "주요 역할과 성과" 1 ~ 7번과 같습니다. 설계의 번호는 [docs/design.md](docs/design.md)의 절 번호, 트러블슈팅의 번호는 [docs/troubleshooting.md](docs/troubleshooting.md)의 문제 번호입니다.
 
-| 한 일 | 코드 | 시험 | 숫자의 원본 |
-|---|---|---|---|
-| 같은 제목에 같은 답이 나오게 함 (실행마다 모델을 내렸다가, 늘 같은 물음을 먼저 보냄) | `src/kmec/label/ollama_client.py`의 `FixedStartClient` | `tests/label/test_ollama_client.py` | [트러블슈팅](docs/troubleshooting.md) 1번, `results/2026-12-20-fixed-start/` |
-| 태그를 두 가지로 묻고 합침 (방식 F) | `src/kmec/label/tag_llm.py`, `src/kmec/domain/tags.py`, `configs/tags.toml` | `tests/label/test_tag_llm.py`, `tests/domain/test_tags.py` | 설계 24번, 25번. `results/2026-12-22-tag-methods/` ~ `2026-12-30-tag-methods/` |
-| 모델이 지어 넣은 조건을 버림, 도구 수 상한 | `src/kmec/domain/helper_tools.py`의 `checked_pick` | `tests/domain/test_helper_tools.py` | 설계 27번. `results/2026-12-26-helper-traps/` |
-| 예측·조언을 묻는 말을 모델에 묻기 전에 막음 | `src/kmec/domain/helper_advice.py`, `configs/helper_advice_words.toml` | `tests/domain/test_helper_advice.py` | 같은 곳 |
-| 도구 고르기 (모델이 하는 일은 이것뿐) | `src/kmec/label/tool_picker.py`, `src/kmec/pipelines/helper.py`, `configs/prompts/helper_p2.toml` | `tests/label/test_tool_picker.py`, `tests/pipelines/test_helper.py` | 같은 곳 |
-| 설명은 모델이 쓰지 않고, 출처를 적은 사전에서만 가져옴 | `src/kmec/domain/explanation_lookup.py`, `configs/explanations.toml` | `tests/domain/test_explanation_lookup.py`, `test_explanations.py` | 설계 26번, 트러블슈팅 9번 |
-| 다른 회사의 뉴스를 가려냄 (뉴스 정제) | `src/kmec/collect/normalize.py`, `src/kmec/domain/stocks.py`, `configs/stocks.toml` | `tests/collect/test_normalize_news.py`, `tests/domain/test_stocks.py` | 설계 4번. `configs/news_traps.toml` (명령 `news_traps`) |
-| 무료 한도를 넘기지 않게 요청 수 상한을 둠 | `src/kmec/collect/http.py`의 `RequestBudget`, `configs/base.toml`의 `[naver]`, `[dart]` | `tests/collect/test_http.py` | 설계 23번 |
-| 미세 조정 (쓰지 않음) | `src/kmec/train/tag_tuner.py`, `src/kmec/pipelines/tune_tags.py` | `tests/pipelines/test_tune_tags.py` | 설계 29번, 30번. `results/2026-12-27-tag-tuning/` |
-| 작은 분류 모델 (쓰지 않음) | `src/kmec/train/tag_classifier.py`, `title_ngrams.py`, `src/kmec/pipelines/train_tag_classifier.py` | `tests/train/`, `tests/pipelines/test_train_tag_classifier.py` | 설계 31번, 33번 ~ 35번. `results/2026-12-29-tag-classifier/`, `2026-12-30-tag-designs/` |
-| 맞음·놓침·틀림 세기 | `src/kmec/evaluate/tag_scores.py`, `helper_scores.py` | `tests/evaluate/` | – |
-| 계층이 한쪽으로만 부르게 함 | – | `tests/test_layers.py` | – |
-| 받은 원본·DB·모델·비밀 값이 저장소에 들어오지 않게 함 | `.gitignore` | `tests/test_repo_hygiene.py` | – |
+| 묶음 | 한 일 | 코드 | 시험 | 숫자의 원본 |
+|---|---|---|---|---|
+| **1. LLM 에이전트 · 도구 호출** | 도구 고르기 (모델이 하는 일은 이것뿐) | `src/kmec/label/tool_picker.py`, `src/kmec/pipelines/helper.py`, `configs/prompts/helper_p2.toml` | `tests/label/test_tool_picker.py`, `tests/pipelines/test_helper.py` | 설계 27번, 트러블슈팅 12번, 13번. `results/2026-12-26-helper-traps/` |
+| | 모델이 지어 넣은 조건을 버림, 도구 수 상한 (말 하나에 3개) | `src/kmec/domain/helper_tools.py`의 `checked_pick` | `tests/domain/test_helper_tools.py` | 같은 곳 |
+| | 날짜, 종목, 태그, 사건 종류는 모델에 묻지 않고 코드가 말에서 읽음 | `src/kmec/domain/news_query.py`의 `read_query` | `tests/domain/test_news_query.py` | 설계 23번 |
+| **2. LLM 평가 · 실험 설계** | 태그 정답 다섯 벌(제목 2,513개)과 맞음·놓침·틀림 세기 | `configs/tag_answers_1.toml` ~ `5.toml`, `src/kmec/domain/tag_answers.py`, `src/kmec/evaluate/tag_scores.py`, `helper_scores.py` | `tests/domain/test_tag_answers.py`, `tests/evaluate/` | [6번](#6-재는-규칙), 설계 23번, 24번 |
+| | 방식 다섯을 견주고, 서로 다른 것을 놓치는 둘을 합침 (방식 F) | `src/kmec/label/tag_llm.py`, `src/kmec/domain/tags.py`, `configs/tags.toml` | `tests/label/test_tag_llm.py`, `tests/domain/test_tags.py` | 설계 24번, 25번, 트러블슈팅 7번. `results/2026-12-22-tag-methods/` ~ `2026-12-30-tag-methods/` |
+| **3. 환각 제어 · 가드레일** | 예측·조언을 묻는 말을 모델에 묻기 전에 막음 (문구 62개) | `src/kmec/domain/helper_advice.py`, `configs/helper_advice_words.toml` | `tests/domain/test_helper_advice.py` | 설계 27번, 트러블슈팅 12번 (규칙을 넣기 전에 모델에 직접 물어 본 기록) |
+| | 설명은 모델이 쓰지 않고, 출처를 적은 사전에서만 가져옴 | `src/kmec/domain/explanation_lookup.py`, `configs/explanations.toml` | `tests/domain/test_explanation_lookup.py`, `test_explanations.py` | 설계 26번, 트러블슈팅 9번 |
+| **4. 파인튜닝 · 학습 최적화** | 미세 조정 (쓰지 않음). 학습 메모리를 17,394MiB에서 3,069MiB로 줄임. 정답 580개 가운데 380개만으로 돈 것을 찾아 고침 | `src/kmec/train/tag_tuner.py`, `src/kmec/pipelines/tune_tags.py` | `tests/pipelines/test_tune_tags.py` | 설계 29번, 30번, 트러블슈팅 15번 ~ 17번. `results/2026-12-27-tag-tuning/` |
+| **5. 분류 모델 학습** | 작은 분류 모델 둘 (쓰지 않음). 날짜별로 나눠 재기 | `src/kmec/train/tag_classifier.py`, `title_ngrams.py`, `src/kmec/pipelines/train_tag_classifier.py`, `src/kmec/domain/tag_classifying.py` | `tests/train/`, `tests/pipelines/test_train_tag_classifier.py` | 설계 31번, 33번, 트러블슈팅 15번, 18번. `results/2026-12-29-tag-classifier/` |
+| | 설계 52가지를 견주고, 고른 하나를 새 주의 뉴스로 한 번 잼 | `src/kmec/domain/tag_designs.py`, `src/kmec/pipelines/choose_tag_design.py`, `measure_tag_design.py` | `tests/pipelines/test_choose_tag_design.py`, `test_measure_tag_design.py` | 설계 34번, 35번, 트러블슈팅 20번. `results/2026-12-30-tag-designs/` |
+| **6. 데이터 파이프라인 · 자동 라벨링** | 받기. 무료 한도를 넘기지 않게 요청 수 상한을 둠 (수집 명령: 네이버 실행 한 번 150번, 하루 1,000번. 화면: 띄운 동안 네이버 200번, DART 400번) | `src/kmec/collect/news.py`, `src/kmec/collect/http.py`의 `RequestBudget`, `configs/base.toml`의 `[naver]`, `[dart]`, `[helper]` | `tests/collect/test_news.py`, `tests/collect/test_http.py` | 설계 23번 |
+| | 정제. 받은 것은 문서가 되거나, 까닭과 함께 뺀 목록에 남음. 뉴스는 제목에 회사 이름이 없어도 문서가 됨 | `src/kmec/collect/normalize.py` | `tests/collect/test_normalize_news.py` | 설계 4번, 23번, 트러블슈팅 6번 |
+| | 종목 판정. 제목이 그 회사를 이름으로 부르는지를 찾을 때 가림 (이름이 비슷한 다른 회사는 빼고 봄) | `src/kmec/domain/relation.py`, `src/kmec/domain/stocks.py`, `configs/stocks.toml` | `tests/domain/test_relation.py`, `tests/domain/test_stocks.py` | 설계 23번. `configs/news_traps.toml` (명령 `news_traps`) |
+| | 자동 라벨. 방식 F로 자료 사본의 뉴스 5,044건에 태그를 붙임 | `src/kmec/pipelines/tag_news.py` | `tests/pipelines/test_tag_news.py` | 설계 25번 |
+| **7. 재현성 · 테스트** | 같은 제목에 같은 답이 나오게 함 (실행마다 모델을 내렸다가, 늘 같은 물음을 먼저 보냄) | `src/kmec/label/ollama_client.py`의 `FixedStartClient` | `tests/label/test_ollama_client.py` | 트러블슈팅 1번, `results/2026-12-20-fixed-start/` |
+| | 시험 3,238개. LLM이 필요한 곳은 가짜 Ollama로 시험함. 변이 검사 | `tests/support/` | `tests/` | [7번의 "코드"](#코드), 설계 35번 |
+| | 계층이 한쪽으로만 부르게 함 | – | `tests/test_layers.py` | – |
+| | 받은 원본·DB·모델·비밀 값이 저장소에 들어오지 않게 함 | `.gitignore` | `tests/test_repo_hygiene.py` | – |
 
 ## 2. 화면
 
@@ -56,7 +76,7 @@ flowchart LR
   end
   D --> R[원본 그대로 저장]
   N --> R
-  R --> M[정제: 문서로 바꾸고 건수 검사<br/>뉴스는 회사를 이름으로 부르는지 가림]
+  R --> M[정제: 문서로 바꾸고 건수 검사<br/>받은 것은 문서가 되거나 뺀 목록에 남음]
   M --> L1[사건 종류: 규칙 라벨]
   M --> L2[사건 종류: LLM 라벨]
   M --> T[산업 태그: 방식 F]
@@ -73,6 +93,7 @@ flowchart LR
 
 - 사건 종류는 범주 9개입니다(실적, 배당·자사주, 증자·감자·사채, 수주·공급계약 등. `configs/categories.toml`). 규칙 라벨은 근거 낱말을 함께 남깁니다.
 - 산업 태그는 상위 태그 12개와 그 아래 세부 태그이고, 한 제목에 여럿 붙을 수 있습니다(`configs/tags.toml`).
+- 뉴스는 제목에 회사 이름이 없어도 문서가 됩니다(2026-12-22부터. 그전 규칙으로는 자료 사본의 5,044건 가운데 4,174건이 분류되기 전에 빠졌습니다. 설계 23번). 제목이 그 회사를 이름으로 부르는지는 저장하지 않고 찾을 때 가립니다(`src/kmec/domain/relation.py`). 종목으로 찾을 때는 이름으로 부른 뉴스만 보고, 종목을 말하지 않고 태그로 찾을 때는 가리지 않습니다.
 
 방식 F가 태그를 붙이는 순서:
 
@@ -224,6 +245,8 @@ $ python -m kmec.pipelines.find_filings --demo --company 가나전자
 
 재현율이 0.26 → 0.73 → 0.85로 올랐지만 두 번 모두 재기 전에 정한 선(0.90)을 넘지 못해, 미리 정한 대로 쓰지 않았습니다. 원본: `results/2026-12-27-tag-tuning/`, 설계 29번, 30번.
 
+표의 학습 제목 가운데 100개는 에폭을 고르는 데 쓰려고 떼어 두었습니다. 학습에 들어간 제목은 480개와 934개입니다(설계 30번).
+
 ### 작은 분류 모델 (쓰지 않음)
 
 LLM에 묻지 않고, 제목을 넣으면 상위 태그마다 점수를 내는 선형 모델입니다. `ngram`은 글자 조각, `vector`는 Qwen2.5-1.5B가 낸 문장 벡터를 씁니다.
@@ -234,7 +257,7 @@ LLM에 묻지 않고, 제목을 넣으면 상위 태그마다 점수를 내는 �
 | 3벌 | `vector` (같음) | 0.94 | 0.80 | 선 아래 |
 | 4벌 | 방식 F가 붙인 태그(자동 라벨)를 더해 학습한 넷 (학습 제목 3,488개) | – | 가장 가까운 것이 159개 가운데 139개를 맞힘 (선은 144개) | 넷 모두 선 아래 |
 
-모델 하나로는 넘지 못해, 3벌과 4벌을 "고르는 자료"로 돌리고 이미 있는 것들을 합치는 설계 다섯을 견줬습니다. 미리 커밋한 문을 넘은 것은 "두 모델의 점수 평균" 하나였고, 그것을 어떤 방식도 본 적 없는 5벌로 **한 번만** 쟀습니다.
+모델 하나로는 넘지 못해, 3벌과 4벌을 "고르는 자료"로 돌리고 이미 있는 것들을 합치는 설계 다섯 가지를 값을 바꿔 가며 모두 52가지로 견줬습니다(설계 34번). 미리 커밋한 문을 넘은 것은 "두 모델의 점수 평균" 하나였고, 그것을 어떤 방식도 본 적 없는 5벌로 **한 번만** 쟀습니다.
 
 | 5벌 (758개, 꼭 붙어야 하는 태그 330개) | 정밀도 | 재현율 | 맞음 / 놓침 / 틀림 | 판정 |
 |---|---|---|---|---|
@@ -268,7 +291,9 @@ LLM에 묻지 않고, 제목을 넣으면 상위 태그마다 점수를 내는 �
 | 무엇 | 결과 | 원본 |
 |---|---|---|
 | 남아야 하는 제목 35개와 걸러져야 하는 제목 31개 (함정 66개) | 60개 맞음 | `configs/news_traps.toml`, 명령 `news_traps` |
-| 틀리는 6개 | 정제가 놓치는 것을 알고 넣어 둔 것: 적어 두지 않은 줄인 이름 3개, 이름은 있지만 회사의 일이 아닌 제목 3개 | 같은 곳 |
+| 틀리는 6개 | 지금 규칙이 놓치는 것을 알고 넣어 둔 것: 적어 두지 않은 줄인 이름 3개, 이름은 있지만 회사의 일이 아닌 제목 3개 | 같은 곳 |
+
+가려내는 일은 정제가 아니라 종목 판정이 합니다([3번](#3-전체-흐름)의 풀이). 이 함정 검사는 실제 정제 코드를 돌린 뒤, 문서마다 종목 판정을 봅니다.
 
 ### 코드
 
@@ -445,7 +470,7 @@ $env:PYTHONPATH = ".venv\Lib\site-packages"; .venv-train\Scripts\python.exe -m p
 만들지 않았거나 확인하지 못한 것:
 
 - **지수 보기는 진짜 자료로 한 번도 확인하지 못했습니다.** 가짜 자료의 시험만 통과합니다(공공데이터포털의 활용신청 전. 트러블슈팅 14번).
-- 실제 자료 전체에는 태그를 붙이지 않았습니다. 설정의 태그 방식 값은 재기 전에 둔 임시 값("C") 그대로이고, F로 바꿀지 정하지 않았습니다.
+- 방식 F로 태그를 붙인 것은 자료 사본의 뉴스 5,044건입니다(물은 제목 3,488개, 태그가 붙은 문서 2,305건. 설계 25번). 작은 분류 모델이 학습한 자동 라벨이 이것입니다. 실제 자료(`data/kmec.db`) 전체에는 붙이지 않았습니다. 설정의 태그 방식 값은 재기 전에 둔 임시 값("C") 그대로이고, F로 바꿀지 정하지 않았습니다.
 - 물을 때 새로 받은 뉴스에는 태그가 붙어 있지 않아, 태그 조건으로는 거르지 못합니다.
 - 앞의 말을 이어받지 못합니다. 말 하나에 답 하나입니다.
 - 쉬운 설명 사전에는 범주 9개의 설명만 있습니다. 사전에 없는 낱말은 없다고 답합니다.
